@@ -1,0 +1,13 @@
+# Review independen revisi Kabupaten Kendal
+
+Reviewer Gateway `agent-84fcdda3d499b39ce8e92448d0375f8d`. Review pertama memeriksa `fe58d156763dfe6930095597a545febd8cceccdb` di worktree detached `.worktrees/rev-review`. Pemeriksaan perbaikan memakai worktree baca-saja `.worktrees/rev-review-fixes` pada `fb7af7407ffc52bc21824182c3dd27b2e79c7c3e`, lalu `git show` untuk perubahan `2507a14ce273c4dea54db153b931b1579bbcc309`. Reviewer melaporkan kedua worktree bersih, dengan penghitungan independen lewat Python `-B -I` dan tanpa menjalankan preview.
+
+| Temuan | Tindakan integrasi dan pemeriksaan |
+|---|---|
+| P1 · Sebaran tanpa radius tampak nol atau negatif | Kecamatan dan desa kini mendapat null beralasan ketika sisi alokasi belum diketahui. Delta kabupaten masuk pos belum teralokasi. Audit menyimpan subtotal yang diketahui dan residual setiap sisi. Reviewer mereproduksi dua contoh, termasuk subtotal −2 FTE yang tidak lagi disampaikan sebagai perubahan wilayah. |
+| P1 · Klon menganggap alternatif publik hilang seluruhnya | Nominal yang masih berlanjut dapat diedit pada baseline, rencana dan tekanan. Jadwal alternatif dapat ditentukan sendiri. Reviewer menguji baseline Rp75, rencana Rp40 dan tekanan Rp0 dengan delta masing-masing −Rp35 dan −Rp75. |
+| P1 · Konteks hasil memakai data aktif | Dashboard membaca katalog, satuan dan indeks melalui konteks run tersimpan. Hash batas BIG diperiksa dan snapshot lokal dipakai jika berkas aktif berbeda. Geografi yang berbeda versi menampilkan tabel berkode dari run. Reviewer juga menguji penolakan payload yang hash-nya berubah. |
+| P2 · Defisit yang sudah terbukti tenggelam dalam gap yang belum pasti | Ringkasan pendanaan menunjukkan batas bawah dan tahun defisit pertama yang sudah terukur ketika puncak masih kosong. Ledger masuk CSV dan HTML. Reviewer mereproduksi batas bawah Rp100 pada 2026 untuk fixture pencairan 2028 yang nominalnya kosong. |
+| P2 · Sumber masih terlalu umum dan sitasi bisa tertinggal | Katalog menyimpan daftar isian per metrik. Wizard dapat menautkan sumber berizin dan tanggal ke angka tertentu. Perubahan angka melepas sitasi dari wizard. API menyimpan nilai terikat, mengembalikan 422 bila sitasi lama tidak cocok dengan angka baru, dan menerima penautan ulang pada nilai nol. Jalur ini terverifikasi pada review terakhir. |
+
+Reviewer menghitung NPV Rp4,1322314, IRR 13,0662386%, kebutuhan dana Rp100, gap Rp30 pada 2026, delta emisi +10 tCO₂e dan nilai tambah pemasok Rp10. Ia memeriksa kecocokan hash PMTiles, dua landmark dan tiga model pohon lokal, serta hierarki 20 kecamatan dan 286 desa/kelurahan. Verifikasi terakhir menutup dua temuan sisa. Bukti runtime produksi dilaporkan dalam [penerimaan teknis revisi](rev-acceptance.md).
