@@ -1,0 +1,38 @@
+{
+  "kecamatan": [
+    {
+      "id": "33.24.03",
+      "nama": "Sukorejo",
+      "centroidLat": -7.12884,
+      "centroidLon": 110.00163
+    },
+    {
+      "id": "33.24.20",
+      "nama": "Kaliwungu Selatan",
+      "centroidLat": -7.0006,
+      "centroidLon": 110.24234
+    }
+  ],
+  "desa": [
+    {
+      "id": "33.24.03.2017",
+      "nama": "Sukorejo",
+      "districtId": "33.24.03",
+      "kind": "Desa",
+      "centroidLat": -7.0854,
+      "centroidLon": 110.04953
+    },
+    {
+      "id": "33.24.20.2006",
+      "nama": "Plantaran",
+      "districtId": "33.24.20",
+      "kind": "Desa",
+      "centroidLat": -6.9654,
+      "centroidLon": 110.24032
+    }
+  ],
+  "source": {
+    "class": "synthetic_test_subset",
+    "label": "Subhimpunan uji kontrak"
+  }
+}

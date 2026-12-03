@@ -1,0 +1,116 @@
+{
+  "sources": [
+    {
+      "source_id": "county-synthetic-v1",
+      "title": "Contoh sintetis Sandbox Kendal",
+      "evidence_class": "synthetic",
+      "verification_status": "synthetic",
+      "date": "2026-12-03",
+      "license": "CC0-1.0",
+      "uri": "fixture:contracts/county/examples.json"
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "jangkar-baseline",
+      "project_id": "jangkar",
+      "label": "Jangkar pembanding",
+      "sector": "agro",
+      "village_id": "33.24.03.2017",
+      "kind": "baseline",
+      "baseline_ref": null,
+      "start_year": 2026,
+      "operation_year": 2027,
+      "end_year": 2028,
+      "life_years": 2,
+      "real_base_year": 2026,
+      "currency": "IDR",
+      "price_mode": "real",
+      "inputs": {
+        "capex_idr": 0,
+        "opex_idr": 0,
+        "revenue_idr": 0,
+        "committed_idr": 0,
+        "construction_fte_years": 0,
+        "operation_fte": 0,
+        "direct_va_idr": 0,
+        "procurement_idr": 0,
+        "activity_units": 15,
+        "emission_factor": 2,
+        "land_ha": 0,
+        "public_alternative_va_idr": 0,
+        "mitigation_cost_idr": 0,
+        "discount_rate": 0.1,
+        "local_share": 0.4,
+        "supplier_va_share": 0.25,
+        "mitigation_share": 0,
+        "radius_km": 15,
+        "demand_multiplier": 1,
+        "funding_year": 2026
+      },
+      "source_ids": [
+        "county-synthetic-v1"
+      ],
+      "version": 1,
+      "scenario_ref": "jangkar-baseline@1"
+    },
+    {
+      "scenario_id": "jangkar-plan",
+      "project_id": "jangkar",
+      "label": "Jangkar rencana",
+      "sector": "agro",
+      "village_id": "33.24.03.2017",
+      "kind": "plan",
+      "baseline_ref": "jangkar-baseline@1",
+      "start_year": 2026,
+      "operation_year": 2027,
+      "end_year": 2028,
+      "life_years": 2,
+      "real_base_year": 2026,
+      "currency": "IDR",
+      "price_mode": "real",
+      "inputs": {
+        "capex_idr": 100,
+        "opex_idr": 20,
+        "revenue_idr": 80,
+        "committed_idr": 70,
+        "construction_fte_years": 6,
+        "operation_fte": 5,
+        "direct_va_idr": 0,
+        "procurement_idr": 100,
+        "activity_units": 20,
+        "emission_factor": 2,
+        "land_ha": 1,
+        "public_alternative_va_idr": 0,
+        "mitigation_cost_idr": 0,
+        "discount_rate": 0.1,
+        "local_share": 0.4,
+        "supplier_va_share": 0.25,
+        "mitigation_share": 0,
+        "radius_km": 15,
+        "demand_multiplier": 1,
+        "funding_year": 2026
+      },
+      "source_ids": [
+        "county-synthetic-v1"
+      ],
+      "version": 1,
+      "scenario_ref": "jangkar-plan@1"
+    }
+  ],
+  "expected": {
+    "cashflow": [
+      "-100",
+      "60",
+      "60"
+    ],
+    "fnpv": "4.13223140495867768595",
+    "firr_percent": "13.06623862918",
+    "funding_gap": "30",
+    "funding_gap_year": "2026",
+    "project_emissions": "40",
+    "baseline_emissions": "30",
+    "net_emissions": "10",
+    "supplier_va": "10"
+  }
+}

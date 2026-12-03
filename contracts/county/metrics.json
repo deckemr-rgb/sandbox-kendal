@@ -1,0 +1,218 @@
+[
+  {
+    "metric_id": "fnpv",
+    "category": "financial",
+    "label": "NPV finansial",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "firr",
+    "category": "financial",
+    "label": "IRR finansial",
+    "unit": "%",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "funding_peak",
+    "category": "financial",
+    "label": "Kebutuhan pendanaan puncak",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "funding_gap",
+    "category": "financial",
+    "label": "Gap kas puncak",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "funding_gap_year",
+    "category": "financial",
+    "label": "Tahun gap puncak",
+    "unit": "tahun",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "cashflow",
+    "category": "financial",
+    "label": "Arus kas proyek",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "capex",
+    "category": "financial",
+    "label": "Belanja modal",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "opex",
+    "category": "financial",
+    "label": "Biaya operasi",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "revenue",
+    "category": "financial",
+    "label": "Pendapatan",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "separate",
+    "method_id": "county.financial.v1"
+  },
+  {
+    "metric_id": "construction_fte_years",
+    "category": "social",
+    "label": "Pekerjaan konstruksi",
+    "unit": "FTE-tahun",
+    "spatial": true,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.social.v1"
+  },
+  {
+    "metric_id": "operation_fte",
+    "category": "social",
+    "label": "Pekerjaan operasi",
+    "unit": "FTE",
+    "spatial": true,
+    "horizon_rule": "last_operation_year",
+    "method_id": "county.social.v1"
+  },
+  {
+    "metric_id": "beneficiary_profile",
+    "category": "social",
+    "label": "Profil penerima manfaat",
+    "unit": "orang",
+    "spatial": false,
+    "horizon_rule": "last_operation_year",
+    "method_id": "county.social.v1"
+  },
+  {
+    "metric_id": "direct_va",
+    "category": "economy",
+    "label": "Nilai tambah langsung",
+    "unit": "IDR",
+    "spatial": true,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.economy.v1"
+  },
+  {
+    "metric_id": "net_va",
+    "category": "economy",
+    "label": "Nilai tambah bersih",
+    "unit": "IDR",
+    "spatial": true,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.economy.v1"
+  },
+  {
+    "metric_id": "public_alternative_va",
+    "category": "economy",
+    "label": "Nilai tambah alternatif publik",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.economy.v1"
+  },
+  {
+    "metric_id": "emissions",
+    "category": "environment",
+    "label": "Emisi dalam batas inventaris",
+    "unit": "tCO₂e",
+    "spatial": true,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.environment.v1"
+  },
+  {
+    "metric_id": "land",
+    "category": "environment",
+    "label": "Kebutuhan lahan",
+    "unit": "ha",
+    "spatial": true,
+    "horizon_rule": "last_operation_year",
+    "method_id": "county.environment.v1"
+  },
+  {
+    "metric_id": "water",
+    "category": "environment",
+    "label": "Dampak air",
+    "unit": "indeks",
+    "spatial": false,
+    "horizon_rule": "last_operation_year",
+    "method_id": "county.environment.v1"
+  },
+  {
+    "metric_id": "flood",
+    "category": "environment",
+    "label": "Paparan banjir",
+    "unit": "orang",
+    "spatial": false,
+    "horizon_rule": "last_operation_year",
+    "method_id": "county.environment.v1"
+  },
+  {
+    "metric_id": "habitat",
+    "category": "environment",
+    "label": "Dampak habitat",
+    "unit": "ha",
+    "spatial": false,
+    "horizon_rule": "last_operation_year",
+    "method_id": "county.environment.v1"
+  },
+  {
+    "metric_id": "local_procurement",
+    "category": "spillover",
+    "label": "Belanja pemasok Kendal",
+    "unit": "IDR",
+    "spatial": true,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.spillover.v1"
+  },
+  {
+    "metric_id": "supplier_va",
+    "category": "spillover",
+    "label": "Nilai tambah pemasok Kendal",
+    "unit": "IDR",
+    "spatial": true,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.spillover.v1"
+  },
+  {
+    "metric_id": "leakage",
+    "category": "spillover",
+    "label": "Belanja pemasok luar Kendal",
+    "unit": "IDR",
+    "spatial": true,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.spillover.v1"
+  },
+  {
+    "metric_id": "induced_va",
+    "category": "spillover",
+    "label": "Nilai tambah terinduksi",
+    "unit": "IDR",
+    "spatial": false,
+    "horizon_rule": "sum_covered_years",
+    "method_id": "county.spillover.v1"
+  }
+]
