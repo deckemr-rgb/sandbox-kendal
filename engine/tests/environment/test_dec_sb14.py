@@ -345,3 +345,76 @@ def test_paired_sediment_without_sampling_and_single_mitigation_booking(tmp_path
     assert risk["mitigation"]["booking_owner"] == "finance"
     assert result["ledger"] == []
     assert all(point["unit"] != "IDR" for point in result["metrics"])
+
+
+def proposal_mitigation():
+    return {"case_id": "12-S-B-rencana", "metrics": {
+        "mitigation_cost_idr": {
+            "value": "100.25", "unit": "IDR", "basis": "nominal", "status": "illustrative",
+            "evidence": [{"source_id": "proposal_mitigation", "path": "private/owner.xlsx",
+                          "locator": "private/owner.xlsx", "note": "private memo"}],
+        },
+        "mitigation_cost_year": {"value": "2035", "unit": "tahun", "status": "illustrative"},
+        "public_mitigation_idr": {"value": "44", "unit": "IDR", "basis": "nominal", "status": "imported"},
+        "public_mitigation_year": {"value": "2032", "unit": "tahun", "status": "imported"},
+    }}
+
+
+@pytest.mark.parametrize("direct_source", [False, True])
+def test_proposal_mitigation_pair_has_precedence_and_unallocated_payer(tmp_path, direct_source):
+    ctx, modeled, baseline = worlds(tmp_path)
+    financial = proposal_mitigation()
+    cost = financial["metrics"]["mitigation_cost_idr"]
+    year = financial["metrics"]["mitigation_cost_year"]
+    year.update(basis="private/year.xlsx", reason_codes=["private/year.xlsx"])
+    if direct_source:
+        cost.pop("evidence")
+        cost.update(source_id="proposal_mitigation", path="private/source.xlsx")
+        year["source_id"] = "proposal_mitigation"
+    proposed = {"case_id": "program-12", "groups": {"environment": {"mitigation_cost": "200"}}}
+    result = assess_port(ctx, modeled, baseline, financial, proposed)
+    mitigation = result["diagnostics"]["risk"]["mitigation"]
+    assert mitigation["cost_metric_ref"] == "mitigation_cost_idr"
+    assert mitigation["year_metric_ref"] == "mitigation_cost_year"
+    assert mitigation["timing"]["metric_id"] == "mitigation_cost_year"
+    assert mitigation["value"] == "100.25" and mitigation["timing"]["value"] == "2035"
+    assert mitigation["basis"] == "nominal" and mitigation["status"] == "illustrative"
+    assert mitigation["timing"]["basis"] == "calendar"
+    assert mitigation["booking_owner"] == "finance"
+    assert mitigation["payer_id"] is None and mitigation["payer_status"] == "unallocated"
+    assert mitigation["evidence"] == mitigation["timing"]["evidence"] == [{"source_id": "proposal_mitigation"}]
+    assert "private" not in json.dumps(result)
+    assert not result["ledger"] and all(point["unit"] != "IDR" for point in result["metrics"])
+
+
+@pytest.mark.parametrize("invalid", ["missing-year", "fractional-year", "wrong-basis",
+                                     "restricted-year", "restricted-source", "mixed-evidence"])
+def test_proposal_mitigation_pair_falls_back_atomically(tmp_path, invalid):
+    ctx, modeled, baseline = worlds(tmp_path)
+    financial = proposal_mitigation()
+    cost, year = (financial["metrics"][name] for name in ("mitigation_cost_idr", "mitigation_cost_year"))
+    if invalid == "missing-year":
+        del financial["metrics"]["mitigation_cost_year"]
+    elif invalid == "fractional-year":
+        year["value"] = "2035.5"
+    elif invalid == "wrong-basis":
+        cost["basis"] = "real"
+    elif invalid == "restricted-year":
+        year["source_id"] = "proposal_mitigation"
+        year["access"] = "restricted"
+    elif invalid == "restricted-source":
+        ctx = replace(ctx, snapshot=ctx.snapshot | {"source_records": [
+            *ctx.snapshot["source_records"], {"source_id": "proposal_mitigation", "access": "restricted"},
+        ]})
+    else:
+        cost["evidence"].append({"source_id": "owner-mixed", "access": "prohibited", "path": "private.csv"})
+    financial["metrics"]["public_mitigation_idr"]["evidence"] = [
+        {"source_id": "legacy-finance", "locator": "private/legacy.xlsx"},
+    ]
+    result = assess_port(ctx, modeled, baseline, financial, {"case_id": "program-12"})
+    mitigation = result["diagnostics"]["risk"]["mitigation"]
+    assert mitigation["cost_metric_ref"] == "public_mitigation_idr"
+    assert mitigation["year_metric_ref"] == "public_mitigation_year"
+    assert mitigation["value"] == "44" and mitigation["timing"]["value"] == "2032"
+    assert mitigation["evidence"] == [{"source_id": "legacy-finance"}]
+    assert "private" not in json.dumps(result) and "owner-mixed" not in json.dumps(result)

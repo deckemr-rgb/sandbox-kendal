@@ -130,9 +130,15 @@ sampling v1 dengan parameter `sediment_multiplier` dan seed skenario.
 distribusi sampling tidak tersedia. FNPV, gap, kejadian rob dan kerusakan
 habitat memerlukan model masing-masing. Asesmen menyalin gap serta tahun gap
 dari hasil SB-12 yang cocok ruang lingkupnya, dengan basis harga asli dan
-referensi sumber. Biaya mitigasi mengikuti referensi tunggal
-`public_mitigation_idr` di finance. Isian usulan tanpa bukti pembukuan
-tetap kosong dan efektivitas mitigasi tetap belum terukur.
+referensi sumber. SB-14 merujuk satu pos mitigasi dari finance. Pasangan
+`mitigation_cost_idr` (IDR nominal, ilustratif) dan
+`mitigation_cost_year` dipakai jika biaya, tahun, dan bukti usulan valid.
+Tahun dapat mewarisi sumber `proposal_mitigation` dari pos biaya ketika
+tidak memiliki sumber tersendiri. Keluaran hanya membawa ID sumber tersebut.
+Pembayar pos usulan berstatus belum teralokasi. Saat pasangan usulan tidak
+lengkap atau tidak sah, referensi lama `public_mitigation_idr` dan
+`public_mitigation_year` tetap tersedia sesuai bukti. Finance memiliki
+pos tersebut. Efektivitas mitigasi masih belum terukur.
 
 ## Verifikasi
 

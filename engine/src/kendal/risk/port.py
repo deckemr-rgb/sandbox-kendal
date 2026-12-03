@@ -19,7 +19,7 @@ class SedimentBound:
     integral: bool = False
 
 
-def _finance_measure(financial, name, blocked, unit, *, mismatch):
+def _finance_measure(financial, name, blocked, unit, *, mismatch, include_locator=True):
     entry = obj(obj(financial.get("metrics")).get(name))
     reasons = ids(entry.get("reason_codes"))
     evidence = []
@@ -34,7 +34,7 @@ def _finance_measure(financial, name, blocked, unit, *, mismatch):
         digest = item.get("sha256")
         if isinstance(digest, str) and HASH.fullmatch(digest):
             row["sha256"] = digest
-        if locator := identifier(item.get("locator")):
+        if include_locator and (locator := identifier(item.get("locator"))):
             row["locator"] = locator
         evidence.append(row)
     value = number(entry.get("value"))
@@ -191,6 +191,63 @@ def _sediment(context, scenario, baseline, seed, issues):
     }
 
 
+def _proposal_mitigation_evidence(entry, blocked, *, inherit=False):
+    source = "proposal_mitigation"
+    access = (None, "public", "local_only", "synthetic")
+    evidence = entry.get("evidence")
+    if source in blocked or entry.get("access") not in access:
+        return False
+    if evidence is not None and not isinstance(evidence, (list, tuple)):
+        return False
+    if "source_id" in entry and entry["source_id"] != source:
+        return False
+    if not evidence:
+        return "source_id" in entry or inherit
+    return all(isinstance(item, dict) and item.get("source_id") == source and item.get("access") in access
+               for item in evidence)
+
+
+def _mitigation(financial, blocked, proposal, *, mismatch):
+    metrics = obj(financial.get("metrics"))
+    cost_key, year_key = "mitigation_cost_idr", "mitigation_cost_year"
+    cost, year = obj(metrics.get(cost_key)), obj(metrics.get(year_key))
+    pending = []
+    payer = {}
+    mitigation, timing = None, None
+    if cost or year:
+        cost_trace = _proposal_mitigation_evidence(cost, blocked)
+        year_trace = _proposal_mitigation_evidence(year, blocked, inherit=cost_trace)
+        if cost_trace and year_trace and cost.get("basis") == "nominal" and cost.get("status") == "illustrative":
+            # These points share the same finance booking source. Expose only its fixed ID.
+            evidence = [{"source_id": "proposal_mitigation"}]
+            approved = {"metrics": {
+                key: {"value": point.get("value"), "unit": point.get("unit"), "status": point.get("status"),
+                      "basis": basis, "evidence": evidence}
+                for key, point, basis in ((cost_key, cost, "nominal"), (year_key, year, "calendar"))
+            }}
+            selected_cost = _finance_measure(approved, cost_key, blocked, "IDR", mismatch=mismatch)
+            selected_year = _finance_measure(approved, year_key, blocked, "tahun", mismatch=mismatch)
+            if selected_cost["value"] is not None and selected_year["value"] is not None:
+                mitigation, timing = selected_cost, selected_year
+                payer = {"payer_id": None, "payer_status": "unallocated"}
+        if mitigation is None:
+            pending.append("PROPOSAL_MITIGATION_PAIR_UNAVAILABLE")
+            if not cost_trace or not year_trace:
+                pending.append("FINANCE_EVIDENCE_RESTRICTED_OR_INVALID")
+
+    if mitigation is None:
+        cost_key, year_key = "public_mitigation_idr", "public_mitigation_year"
+        mitigation = _finance_measure(financial, cost_key, blocked, "IDR", mismatch=mismatch, include_locator=False)
+        timing = _finance_measure(financial, year_key, blocked, "tahun", mismatch=mismatch, include_locator=False)
+        if mitigation["value"] is None and obj(obj(proposal.get("groups")).get("environment")).get(
+                "mitigation_cost") is not None:
+            pending.append("MITIGATION_OVERRIDE_UNBOOKED")
+
+    return dict(mitigation, **payer, cost_metric_ref=cost_key, year_metric_ref=year_key,
+                booking_owner="finance", timing=timing, reason_codes=sorted(set(mitigation["reason_codes"] + pending)),
+                residual_risk_status="missing_input", residual_reason_codes=["MITIGATION_EFFECTIVENESS_UNVERIFIED"])
+
+
 def assess_risk(context, scenario, baseline, financial, proposal, issues):
     depth = context.scenario.get("option_depth_lws_m")
     phases = [row["phase_id"] for row in context.scenario["phase_schedule"]]
@@ -207,16 +264,7 @@ def assess_risk(context, scenario, baseline, financial, proposal, issues):
         "gap": _finance_measure(financial, "funding_gap", scenario.blocked, "IDR", mismatch=mismatch),
         "gap_year": _finance_measure(financial, "funding_gap_year", scenario.blocked, "tahun", mismatch=mismatch),
     }
-    booking_key = "public_mitigation_idr"
-    mitigation = _finance_measure(financial, booking_key, scenario.blocked, "IDR", mismatch=mismatch)
-    mitigation.update(
-        cost_metric_ref=booking_key, booking_owner="finance",
-        timing=_finance_measure(financial, "public_mitigation_year", scenario.blocked, "tahun", mismatch=mismatch),
-        reason_codes=mitigation["reason_codes"] + (["MITIGATION_OVERRIDE_UNBOOKED"] if
-            mitigation["value"] is None and obj(obj(proposal.get("groups")).get("environment")).get(
-                "mitigation_cost") is not None else []),
-        residual_risk_status="missing_input", residual_reason_codes=["MITIGATION_EFFECTIVENESS_UNVERIFIED"],
-    )
+    mitigation = _mitigation(financial, scenario.blocked, proposal, mismatch=mismatch)
     seed = context.scenario.get("seed")
     seed = seed if type(seed) is int else None
     branch = scenario.diagnostics.get("comparison_depth_lws_m")
