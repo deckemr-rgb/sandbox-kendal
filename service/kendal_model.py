@@ -125,7 +125,9 @@ def port_context(proposal, seed):
     depth = selected["depth_lws"] or -12
     schedule = activity.port_schedule(port_package(), depth, "base", len(phases))
     geography = baseline_snapshot()
-    shocks = proposal.get("shocks", {})
+    shocks = dict(proposal.get("shocks", {}))
+    if "sedimentation_multiplier" in shocks:
+        shocks["sediment_multiplier"] = shocks.pop("sedimentation_multiplier")
     scenario = {
         "scenario_version_id": proposal["proposal_ref"], "project_version": catalog["version"],
         "start_year": 2026, "end_year": catalog["end_year"], "real_base_year": 2026,
@@ -133,7 +135,7 @@ def port_context(proposal, seed):
         "option_depth_lws_m": selected["depth_lws"], "seed": seed, "assumptions": [], "shocks": shocks,
     }
     baseline = dict(scenario, scenario_version_id="tanpa-program@1", phase_schedule=[], option_depth_lws_m=None,
-                    shocks={k: v for k, v in shocks.items() if k in ("demand_multiplier", "sedimentation_multiplier")})
+                    shocks={k: v for k, v in shocks.items() if k in ("demand_multiplier", "sediment_multiplier")})
     assets = {"PH1": "KDL-ALUR-01/T1/-7", "PH2": f"KDL-ALUR-01/T2/-7-{depth}",
               "PH3": "KDL-ALUR-01/T3/-12--14" if depth == -12 else "KDL-KOLAM-01/T3/EXT"}
     project = {"project_id": "pelabuhan-kendal", "location_ids": ["33.24"], "asset_ids": list(assets.values()),
@@ -143,6 +145,11 @@ def port_context(proposal, seed):
                 "source_records": [{"source_id": "atlas_technical", "access": "local_only"}]}
     config = {"port_package": port_package(), "market_case": "base", "dredging_asset_ids": assets,
               "comparison_depth_lws_m": depth}
+    gate = proposal.get("groups", {}).get("engineering", {}).get("phase3_trigger")
+    if gate is None:
+        gate = catalog["prefill"]["phase3_trigger"].get("value")
+    if gate is not None and 0 < Decimal(str(gate)) <= 1:
+        config["phase3_utilization_gate"] = gate
     from .kendal_spatial import site_inputs
     inventory = geography.get("spatial_inventory")
     directory = Path(os.getenv("REVC_RUNTIME_DIR", str(CONTRACTS.parent / ".runtime/dec-revc"))) / "geography"
@@ -323,7 +330,7 @@ def compare(proposal, seed):
     regional = assess_regional(context, modeled, baseline, financial, proposal)
     environment = assess_environment(context, modeled, baseline, financial, proposal)
     environment["diagnostics"]["land_cover_by_patch"] = context.inputs["worldcover_intersections"]
-    schedule = context.scenario["phase_schedule"]
+    schedule = modeled["diagnostics"]["schedule"]
     series = modeled["metrics"] + regional["metrics"] + environment["metrics"]
     operation = schedule[0]["operation_year"] if schedule else port_package()["timing"]["t1_operation"]
     return {

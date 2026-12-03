@@ -80,6 +80,9 @@ def _trace(inventory):
 
 def _override_audit(context, proposal):
     shocks = obj(proposal.get("shocks"))
+    if "sedimentation_multiplier" in shocks:
+        shocks = dict(shocks)
+        shocks["sediment_multiplier"] = shocks.pop("sedimentation_multiplier")
     active = {"demand_multiplier", "operation_delay_years", "sediment_multiplier"}
     applied = {key for key in shocks.keys() & active
                if shocks[key] == obj(context.scenario.get("shocks")).get(key)}
