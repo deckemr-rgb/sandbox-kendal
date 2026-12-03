@@ -67,9 +67,9 @@ def baseline_snapshot():
     from .kendal_inventory import reconcile_map_inventory
     reconcile_map_inventory(snapshot, snapshot["spatial_inventory"])
     snapshot["source_manifest_hash"] = snapshot["manifest_hash"]
-    snapshot["manifest_hash"] = canonical_hash({"sources": snapshot["source_manifest_hash"], "series": [series],
-                                                "inventory": (snapshot["spatial_inventory"] or {}).get("manifest_hash"),
-                                                "site_index": (snapshot["spatial_inventory"] or {}).get("site_index_hash")})
+    snapshot["manifest_hash"] = canonical_hash({
+        key: value for key, value in snapshot.items() if key not in ("snapshot_id", "manifest_hash")
+    })
     snapshot["snapshot_id"] = "kendal-status-quo:" + snapshot["manifest_hash"]
     return snapshot
 
