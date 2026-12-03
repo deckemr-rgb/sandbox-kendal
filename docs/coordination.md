@@ -53,3 +53,10 @@ Request `kendal-sb-w2-1e018aa`. Ketiga worktree baru diverifikasi pada BASE_W2 y
 | SB-23 | `0f4269cd06c3e3041646e3ca04702a64b41bbdc9` | 8 Chromium |
 
 Integrasi berurutan SB-21, SB-22 dan SB-23. Pemeriksaan menambahkan cakupan dua seri permintaan, kode rute yang berbeda, arsip ledger tanpa duplikasi, pemodelan aktivitas konfigurasi pendahulu, kartu prakiraan, dan pemeriksaan pemicu PH3 terpisah dari jadwal rencana. Pemeriksaan tahap awal integrasi terdapat di `.evidence/combined-domain-probe.json` dan `.evidence/pre-review-api/`. Optimasi sampling pra-API mempertahankan kuantil dan hasil penarikan fixture yang sama. Catatan perbandingan waktu berada di `.evidence/risk-performance.json`.
+
+
+## Gate SB-90 dan SB-99
+
+SB-90 memakai worktree detached E: yang diverifikasi pada kandidat `8971e4b9da7c554c1db87cadfce110be9baf9d6c`. Mode Gateway local dengan instruksi PowerShell dan baca-saja. [Ulasan independen](thread://agent-38a97ebee51bc963dc12545a1135f8a4). Tindakan atas temuan dicatat pada [catatan SB-90](sb90-review.md).
+
+SB-99 memverifikasi kode `a3bc990cd4abb2b68cfbf4b73106421a126b90d2` dari preview nyata. Ringkasan hasil, status R01–R12 dan letak bukti tersedia di [acceptance SB-99](sb99-acceptance.md). Commit bukti setelah commit kode menambahkan dokumentasi acceptance. Preview mematok SHA kode yang diuji.
