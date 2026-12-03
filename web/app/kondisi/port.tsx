@@ -50,7 +50,7 @@ function scopeView(next: SiteComparison, choice?: ProgramCase): SiteComparison {
 
 function toSite(proposal: Proposal): SiteVersion {
   const count = proposal.patches.length;
-  return {proposalId: proposal.proposal_id, scenarioRef: "pelabuhan-kendal",
+  return {proposalId: proposal.proposal_id, scenarioRef: "pelabuhan-kendal", horizontalCrs: "EPSG:4326",
     parentVersion: count || null, version: count + 1, patches: proposal.patches};
 }
 
