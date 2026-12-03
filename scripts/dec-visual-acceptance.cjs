@@ -1,4 +1,4 @@
-﻿/* Capture the same localhost preview on desktop and mobile for release review. */
+/* Capture the same localhost preview on desktop and mobile for release review. */
 const { chromium } = require("../web/node_modules/playwright");
 const { mkdir, writeFile } = require("node:fs/promises");
 const path = require("node:path");
@@ -17,10 +17,15 @@ async function capture(browser, origin, directory, viewport, route, label) {
     const response = await page.goto(new URL(route, origin).href, { waitUntil: "domcontentloaded" });
     await page.locator("h1").first().waitFor();
     await page.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
+    if (route === "/") {
+      await page.locator('[aria-label="Peta kondisi Kabupaten Kendal"][data-map-mode="3d"]').waitFor({timeout: 60000});
+    }
     await page.evaluate(() => document.fonts.ready);
     const layout = await page.evaluate(() => ({
       viewport: innerWidth, documentWidth: document.documentElement.scrollWidth,
       heading: document.querySelector("h1")?.textContent,
+      mode: document.querySelector("[data-map-mode]")?.getAttribute("data-map-mode"),
+      labels: Array.from(document.querySelectorAll(".kd-place-marker:not([hidden])"), el => el.textContent),
       canvases: Array.from(document.querySelectorAll("canvas"), canvas => {
         const rect = canvas.getBoundingClientRect();
         return { width: rect.width, height: rect.height, top: rect.top };
