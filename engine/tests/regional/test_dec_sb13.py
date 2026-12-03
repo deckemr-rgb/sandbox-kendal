@@ -67,7 +67,7 @@ def case(tmp_path, monkeypatch):
                "fee_konsesi_model_riil": "3", "neraca_publik_riil": "8", "belanja_publik_riil": "6",
                "penerimaan_PAD_terkonfirmasi": None, "penerimaan_PNBP_terkonfirmasi": None} for year in YEARS]
     finance = {"case_id": "12-S-B-rencana", "package_id": "finance-test", "base_year": 2026,
-               "method_id": "finance.project_cost.v1", "phases": PHASES,
+               "method_id": "finance.project_cost.v2", "phases": PHASES,
                "annual": [{"year": year, "capex_real_idr": "10", "ton": "0", "teu": str(7 if year == 2030 else 0)}
                           for year in YEARS],
                "fiscal": {"annual_real": fiscal, "evidence": [{"source_id": "atlas_economic",
