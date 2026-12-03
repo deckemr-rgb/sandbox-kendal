@@ -275,8 +275,18 @@ def _policies(financial, area, ecology):
     for dimension, key, owner, timing, action in rules:
         point = financial["metrics"].get(key, {})
         matches = [r for module in (area, ecology) for r in module.get("metrics", [])
-                   if r["metric_id"] == key and r.get("value") is not None]
-        status = point.get("status") or ("partial" if matches else "missing_input")
+                   if r["metric_id"] == key]
+        source_ids = {ref["source_id"] for ref in point.get("evidence", []) if "source_id" in ref}
+        if not point and matches:
+            source_ids.update(source for row in matches for source in row.get("source_ids", []))
+            reasons = {reason for row in matches for reason in row.get("reason_codes", [])}
+            if len(matches) == 1:
+                point = matches[0]
+            else:
+                reasons.add("SEE_ANNUAL_PHASE_DETAIL")
+                point = {"unit": matches[0]["unit"], "reason_codes": sorted(reasons),
+                         "status": "partial" if any(row["value"] is not None for row in matches) else "missing_input"}
+        status = point.get("status", "missing_input")
         threshold = None
         decision = "perlu_verifikasi"
         if key in ("fnpv", "enpv", "funding_gap"):
@@ -286,8 +296,7 @@ def _policies(financial, area, ecology):
                 met = amount <= 0 if key == "funding_gap" else amount >= 0
                 decision = "memenuhi_ambang_model" if met else "kendala_model"
         rows.append({"dimension": dimension, "metric_id": key, "status": status, "value": point.get("value"),
-                     "unit": point.get("unit"), "source_ids": [s["source_id"] for s in point.get("evidence", [])
-                                                               if "source_id" in s],
+                     "unit": point.get("unit"), "source_ids": sorted(source_ids),
                      "responsible_party": owner, "timing": timing, "monitoring": action, "threshold": threshold,
                      "decision": decision, "reason_codes": point.get("reason_codes", []),
                      "review_state": "F1_SCOPE_APPROVED_MODEL_UNVERIFIED"})
