@@ -193,3 +193,74 @@ def test_real_source_override_is_guarded_and_snapshot_can_be_pinned(snapshot):
     with pytest.raises(ProjectCostInputError, match="PACKAGE_ID_MISMATCH"):
         load_project_cost_snapshot(os.environ["SB12_FS_ROOT"], os.environ["SB12_ATLAS_PACKAGE"],
                                    expected_package_id="unmatched")
+
+
+@pytest.mark.parametrize("depth", ["12", "14"])
+def test_k07_actual_financial_idr_reconciles_with_workbook_and_technical_capex(snapshot, depth):
+    case_id = f"{depth}-S-B-rencana"
+    output = run_project_finance(snapshot, case_id=case_id)
+    fs = snapshot._documents["fs_canonical"]
+    raw = next(case for case in fs["kasus"] if case["id"] == case_id)
+    book = next(row for _, row in snapshot._workbook["Inp_Kasus"] if row.get("A") == case_id)
+    billion = Decimal("1000000000")
+    technical = snapshot._documents["atlas_technical"]["financial_inputs"]["depth_paths"][depth]
+    for actual, source in zip(output["phases"], raw["tahap"]):
+        capital = Decimal(technical["capex_rp_by_stage"][f"T{source['id']}"])
+        assert Decimal(actual["capex_real_idr"]) == pytest.approx(capital, rel=Decimal("1e-9"))
+        assert Decimal(actual["metrics"]["phase_npv"]["value"]) == source["kontribusi_npv"] * billion
+        assert Decimal(actual["metrics"]["incremental_irr"]["value"]) == source["irr_inkremental"] * 100
+    for field, col in (("fnpv", "E"), ("capex_nominal", "T"), ("capex_real", "S"), ("public_npv", "P")):
+        assert Decimal(value(output, field)) == pytest.approx(book[col] * billion, rel=Decimal("1e-9"))
+    assert Decimal(value(output, "firr")) == pytest.approx(book["F"] * 100, rel=Decimal("1e-9"))
+    assert Decimal(value(output, "dscr")) == pytest.approx(book["K"], rel=Decimal("1e-9"))
+    for imported, row in zip(output["annual"], raw["tahun"]):
+        for key, source in (("project_idr", "fcff"), ("equity_idr", "fcfe"), ("public_idr", "fiskal"),
+                            ("cfads_idr", "cfads"), ("debt_service_idr", "layanan_utang"),
+                            ("baseline_idr", "tanpa_program"), ("delta_idr", "selisih_program")):
+            assert Decimal(imported[key]) == row[source] * billion
+    checks = {row["check"]: row for row in output["reconciliation"]}
+    for phase in ("PH1", "PH2", "PH3"):
+        assert checks[f"technical_financial_capex.{phase}"]["status"] == "matched"
+    assert Decimal(checks["fnpv.workbook"]["reference"]) == book["E"] * billion
+
+
+def test_k07_transactions_funding_fiscal_cba_and_sensitivity_use_output_units(snapshot):
+    billion = Decimal("1000000000")
+    case_id = snapshot.default_case_id
+    raw = snapshot._documents["fs_canonical"]
+    case = next(row for row in raw["kasus"] if row["id"] == case_id)
+    year = case["tahun"][0]["tahun"]
+    draw = Decimal("70000000000")
+    result = run_project_finance(snapshot, commitments_by_year={year: draw})
+    assert value(result, "funding_cumulative") == str(draw)
+    balance = Decimal(0)
+    balances = []
+    for row in case["tahun"]:
+        balance += row["fcff"] * billion + (draw if row["tahun"] == year else 0)
+        balances.append(balance)
+    assert Decimal(value(result, "funding_gap")) == pytest.approx(max(Decimal(0), -min(balances)), rel=Decimal("1e-9"))
+    assert int(value(result, "funding_gap_year")) == case["tahun"][balances.index(min(balances))]["tahun"]
+    for phase in raw["tahap"]:
+        expected = sum(row["nilai"] for row in phase["paket_capex"]) * billion
+        actual = sum(Decimal(row["capex_real_idr"]) for row in result["capital_transactions"]
+                     if row["phase_id"] == f"PH{phase['id']}")
+        assert actual == pytest.approx(expected, rel=Decimal("1e-9"))
+    economy = snapshot._documents["atlas_economic"]
+    depth = case_id[:2]
+    source = economy["fiskal"][case_id]
+    fiscal = result["fiscal"]
+    assert Decimal(fiscal["nominal_npv_variant"]["value"]) == source["fiskal_npv_nominal_didiskonto_rp_miliar"] * billion
+    assert Decimal(fiscal["real_npv_9_percent_variant"]["value"]) == source["neraca_publik_PV_9persen_riil"]
+    assert Decimal(value(result, "identified_enpv")) == pytest.approx(
+        economy["ecba"][depth]["metrik_teridentifikasi"]["9%"]["enpv"], rel=Decimal("1e-9"))
+    sensitivity = snapshot._documents["atlas_sensitivity"]
+    match = sensitivity["banding_jadwal_sepadan"]["-" + depth]
+    assert Decimal(result["sensitivity"]["matched_schedule"]["fnpv"]["value"]) == match["fnpv"] * billion
+    row = result["sensitivity"]["curves"]["tarif"][0]
+    source_row = next(r for r in sensitivity["sensitivitas"]["tarif"]
+                      if str(r["kedalaman"]).lstrip("-−") == depth)
+    assert Decimal(row["fnpv"]) == source_row["fnpv"] * billion
+    assert Decimal(row["firr"]) == source_row["firr"] * 100
+    item = result["sensitivity"]["tornado"][0]
+    assert Decimal(item["span"]) == sensitivity["tornado"][0]["span"] * billion
+    assert result["sensitivity"]["rate_unit_in_curves"] == "%"

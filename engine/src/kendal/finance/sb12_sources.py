@@ -17,7 +17,8 @@ from kendal.contract import canonical_hash
 from .sb12_series import ProjectCostInputError, number, serialized
 
 
-METHOD = "finance.project_cost.v1"
+METHOD = "finance.project_cost.v2"
+IDR_PER_BILLION = Decimal("1000000000")
 MODEL = "Model-Finansial-Program-Pelabuhan-Kendal-Tahap1-3.xlsx"
 ASSUMPTIONS = "Buku-Asumsi.xlsx"
 SOURCES = {
@@ -99,9 +100,14 @@ class ProjectCostSnapshot:
             **self.public_metadata(),
             "metric_mapping": {
                 metric: {"canonical_field": item[0], "workbook": f"Inp_Kasus!{item[1]}",
+                         "source_unit": {"IDR": "IDR billion", "%": "fraction"}.get(item[2], item[2]),
                          "unit": item[2], "basis": item[3]}
                 for metric, item in FINANCIAL_CELLS.items()
             },
+            "financial_money_unit_evidence": [
+                self.evidence("atlas_workbook", "Sampul!B8"),
+                self.evidence("fs_canonical", "/program/satuan_capex"),
+            ],
             "reconciliation": serialized(self._reconciliation),
         }
 
@@ -277,7 +283,12 @@ def load_project_cost_snapshot(
     package_id = "kendal-fs-" + canonical_hash(payload)
     if expected_package_id is not None and expected_package_id != package_id:
         raise ProjectCostInputError("PACKAGE_ID_MISMATCH", "project_cost_snapshot")
-    workbook = _workbook(raw["atlas_workbook"], {"Inp_Kasus", "Inp_Seri", "Inp_Umum", "Ekon_Hasil"}, "atlas_workbook")
+    workbook = _workbook(raw["atlas_workbook"], {"Sampul", "Inp_Kasus", "Inp_Seri", "Inp_Umum", "Ekon_Hasil"}, "atlas_workbook")
+    cover = dict(workbook["Sampul"]).get(8, {}).get("B")
+    currency_unit = canonical.get("program", {}).get("satuan_capex")
+    if not all(isinstance(label, str) and re.search(r"\bmiliar\b", label, re.I)
+               for label in (cover, currency_unit)):
+        raise ProjectCostInputError("UNSUPPORTED_FINANCIAL_MONEY_UNIT", "canonical_and_workbook")
     assumptions = _workbook(raw["atlas_assumptions"], {"Asumsi_F1", "Model_F4"}, "atlas_assumptions")
     return ProjectCostSnapshot(package_id, as_of_model, effective_at, review, base_year, "IDR",
                                _frozen(price_mode), METHOD, _frozen(file_hashes), default, case_ids,

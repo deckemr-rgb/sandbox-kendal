@@ -10,13 +10,12 @@ from .sb12_series import (
     ProjectCostInputError, _value_series, measure, number, return_measure, serialized,
 )
 from .sb12_sources import (
-    ANNUAL_COLUMNS, FINANCIAL_CELLS, METHOD, ProjectCostSnapshot, load_project_cost_snapshot, update_check,
+    ANNUAL_COLUMNS, FINANCIAL_CELLS, IDR_PER_BILLION, METHOD, ProjectCostSnapshot, load_project_cost_snapshot, update_check,
 )
 
 
 TOLERANCE = Decimal("0.000000001")
 CURRENCY_FLOOR = Decimal("0.01")
-IDR_PER_BILLION = Decimal("1000000000")
 DEMAND_KEYS = {
     "rencana": "base", "rendah": "low", "tinggi": "high", "tanpa-muatan-jangkar": "no_anchor",
 }
@@ -33,6 +32,13 @@ ANNUAL_FIELDS = {
     "public_spending_idr": "belanja_publik", "concession_fee_idr": "fee_konsesi",
     "availability_payment_idr": "ap", "project_cumulative_idr": "kumulatif", "teu": "teu", "ton": "ton",
 }
+
+
+def _financial_value(value, unit="IDR"):
+    """Convert a financial-package number into the bundle denomination."""
+    parsed = number(value, "financial_source")
+    scale = {"IDR": IDR_PER_BILLION, "%": HUNDRED}.get(unit)
+    return parsed * scale if parsed is not None and scale is not None else parsed
 
 
 def _close(left, right, unit="IDR"):
@@ -82,16 +88,13 @@ def _financial_measures(snapshot, case, index, metrics, log):
     targets = {}
     for name, (field, col, unit, basis) in FINANCIAL_CELLS.items():
         evidence = [_case_value(snapshot, index, f"metrik/{field}")]
-        raw = number(case["metrik"].get(field), field)
-        published = raw * HUNDRED if raw is not None and unit == "%" else raw
+        published = _financial_value(case["metrik"].get(field), unit)
         if cells is not None:
             evidence.append(snapshot.evidence("atlas_workbook", f"Inp_Kasus!{col}{cells}"))
-            cached = number(workbook_row.get(col), "workbook_cell")
+            cached = _financial_value(workbook_row.get(col), unit)
             # FS represents a non-applicable workbook number as zero or blank.
-            if raw is None and cached == ZERO:
+            if published is None and cached == ZERO:
                 cached = None
-            if cached is not None and unit == "%":
-                cached *= HUNDRED
             _check(log, f"{name}.workbook", published, cached, evidence, unit,
                    difference_reason="CACHED_WORKBOOK_VARIANT")
         target = metrics.get(name)
@@ -124,8 +127,8 @@ def _workbook_audit(snapshot, index, case, annual, log):
         differences = []
         for item in case["tahun"]:
             key = item["tahun"]
-            cached = refs.get(key, (0, {}))[1].get(col)
-            original = item.get(field)
+            cached = _financial_value(refs.get(key, (0, {}))[1].get(col))
+            original = _financial_value(item.get(field))
             if original is None and cached == ZERO:
                 cached = None
             if not _close(original, cached):
@@ -145,15 +148,20 @@ def _workbook_audit(snapshot, index, case, annual, log):
 
 def _annual(snapshot, index, case, commitments, log):
     is_public_only = case["struktur"] == "S-A"
-    rows = [{key: row["tahun"] if key == "year" else row.get(field)
-             for key, field in {"year": "tahun", **ANNUAL_FIELDS}.items()} for row in case["tahun"]]
+    rows = [
+        {"year": row["tahun"], **{
+            key: _financial_value(row.get(field)) if key.endswith("_idr") else row.get(field)
+            for key, field in ANNUAL_FIELDS.items()
+        }}
+        for row in case["tahun"]
+    ]
     if is_public_only:
         for row in rows:
             row["equity_idr"] = None
     rates = case["biaya_modal"]
     general = dict(snapshot._workbook["Inp_Umum"])
     fiscal_rate = general.get(10, {}).get("B")
-    service_epsilon = general.get(14, {}).get("B")
+    service_epsilon = _financial_value(general.get(14, {}).get("B"))
     calculated = _value_series(
         rows, snapshot.base_year, rates.get("wacc"), rates.get("ke") if not is_public_only else None,
         fiscal_rate, None, commitments, debt_service_epsilon=service_epsilon if service_epsilon is not None else ZERO,
@@ -167,7 +175,7 @@ def _annual(snapshot, index, case, commitments, log):
                                     [_case_value(snapshot, index, "tahun")], year=item["year"]))
         source_year = case["tahun"][item["year"] - snapshot.base_year]
         item["phase_id"] = _phase(source_year.get("fase"))
-        item["capex_real_idr_by_phase"] = {f"PH{i}": source_year.get(f"capex_t{i}_riil") for i in (1, 2, 3)}
+        item["capex_real_idr_by_phase"] = {f"PH{i}": _financial_value(source_year.get(f"capex_t{i}_riil")) for i in (1, 2, 3)}
     annual_evidence = _workbook_audit(snapshot, index, case, annual, log)
     metrics = calculated["metrics"]
     for name in ("enpv", "eirr", "bcr"):
@@ -197,23 +205,25 @@ def _phases(snapshot, case, index, log):
     for position, phase in enumerate(case["tahap"]):
         prefix = f"tahap/{position}"
         evidence = [_case_value(snapshot, index, prefix), snapshot.evidence("fs_finance_method", "prefix_program_cashflows")]
-        contribution = number(phase.get("kontribusi_npv"), "phase_npv")
-        irr_fraction = number(phase.get("irr_inkremental"), "incremental_irr")
+        contribution = _financial_value(phase.get("kontribusi_npv"))
+        incremental_irr = _financial_value(phase.get("irr_inkremental"), "%")
         # The source computes each contribution from the difference of successive
         # prefix-program FCFF on the same discount/calendar basis.
         phases.append({
             "phase_id": _phase(phase["id"]), "construction_start_year": phase.get("mulai"),
             "operation_year": phase.get("operasi"), "trigger_year": phase.get("pemicu_tahun"),
-            "capex_real_idr": phase.get("capex_riil"), "capex_nominal_idr": phase.get("capex_nominal"),
+            "budget_real_idr": _financial_value(phase.get("anggaran_riil")),
+            "capex_real_idr": _financial_value(phase.get("capex_riil")),
+            "capex_nominal_idr": _financial_value(phase.get("capex_nominal")),
             "evidence": evidence, "metrics": {
                 "phase_npv": _imported(contribution, "IDR", "nominal", evidence),
                 "incremental_npv": _imported(contribution, "IDR", "nominal", evidence),
-                "incremental_irr": _imported(None if irr_fraction is None else irr_fraction * HUNDRED,
+                "incremental_irr": _imported(incremental_irr,
                                              "%", "nominal", evidence, reason="INCREMENTAL_RETURN_NOT_PUBLISHED"),
             },
         })
     _check(log, "phase_npv_sum", total(p["metrics"]["phase_npv"]["value"] for p in phases),
-           case["metrik"].get("fnpv"), [_case_value(snapshot, index, "tahap"),
+           _financial_value(case["metrik"].get("fnpv")), [_case_value(snapshot, index, "tahap"),
                                        _case_value(snapshot, index, "metrik/fnpv")],
            difference_reason="PHASE_CONTRIBUTIONS_DO_NOT_RECONCILE")
     return phases
@@ -248,10 +258,19 @@ def _capital(snapshot, depth, case, index, log):
             assets.append({"asset_id": asset, "phase_id": _phase(stage), "deepening_shift": asset in shifts,
                            "capex_real_idr": number(values[asset], "asset_capex") * IDR_PER_BILLION,
                            "evidence": [ev]})
+        technical_capex = path["capex_rp_by_stage"][stage]
+        technical_ref = snapshot.evidence(
+            "atlas_technical", f"/financial_inputs/depth_paths/{depth}/capex_rp_by_stage/{stage}")
+        phase_id = _phase(stage)
         _check(log, f"asset_register.{stage}", total(a["capex_real_idr"] for a in assets
-                                                   if a["phase_id"] == _phase(stage)),
-               path["capex_rp_by_stage"][stage], [ev, snapshot.evidence(
-                   "atlas_technical", f"/financial_inputs/depth_paths/{depth}/capex_rp_by_stage/{stage}")])
+                                                   if a["phase_id"] == phase_id),
+               technical_capex, [ev, technical_ref])
+        for phase_index, phase in enumerate(case["tahap"]):
+            if _phase(phase["id"]) == phase_id:
+                _check(log, f"technical_financial_capex.{phase_id}",
+                       _financial_value(phase.get("anggaran_riil")), technical_capex,
+                       [_case_value(snapshot, index, f"tahap/{phase_index}/anggaran_riil"), technical_ref],
+                       difference_reason="CASE_BUDGET_DIFFERS_FROM_TECHNICAL_REFERENCE")
     transactions = []
     if case["id"] == snapshot.default_case_id:
         seen = set()
@@ -264,8 +283,8 @@ def _capital(snapshot, depth, case, index, log):
                     raise ProjectCostInputError("INVALID_ASSET_ALLOCATION", "capital_transactions")
                 seen.add(key)
                 transactions.append({"asset_id": asset, "phase_id": _phase(phase["id"]), "year": year,
-                                     "capex_real_idr": allocation["nilai"], "evidence": [evidence]})
-        expected_year_phase = {(row["tahun"], _phase(p)): row[f"capex_t{p}_riil"]
+                                     "capex_real_idr": _financial_value(allocation["nilai"]), "evidence": [evidence]})
+        expected_year_phase = {(row["tahun"], _phase(p)): _financial_value(row[f"capex_t{p}_riil"])
                                for row in case["tahun"] for p in (1, 2, 3)}
         booked = defaultdict(lambda: ZERO)
         for row in transactions:
@@ -420,17 +439,35 @@ def _fiscal(snapshot, case, imported, log):
     if source is None:
         return {}
     evidence = [snapshot.evidence("atlas_economic", f"/fiskal/{case['id']}")]
-    # The suffix in the Atlas JSON is inconsistent with the financial model
-    # and its workbook. The stored amount reconciles in IDR.
-    nominal = source.get("fiskal_npv_nominal_didiskonto_rp_miliar")
+    # The fiscal publication uses billions for nominal NPV and IDR for
+    # the real cash-flow series and its NPV.
+    nominal = _financial_value(source.get("fiskal_npv_nominal_didiskonto_rp_miliar"))
     real = source.get("neraca_publik_PV_9persen_riil")
     real_npv = npv([row.get("neraca_publik_riil") for row in source["tahunan"]], Decimal("0.09"))
     original = imported["public_npv"]
     _check(log, "public_npv.atlas_variant", original["value"], nominal, original["evidence"] + evidence,
            difference_reason="FISCAL_PUBLICATION_VARIANT_UNRESOLVED")
     _check(log, "public_real_npv.atlas_series", real_npv, real, evidence)
+    annual_financial = {row["tahun"]: row for row in case["tahun"]}
+    real_fields = {
+        "neraca_publik_riil": "fiskal", "belanja_publik_riil": "belanja_publik",
+        "penerimaan_publik_riil": "penerimaan_publik",
+    }
+    mismatched = []
+    for row in source["tahunan"]:
+        financial = annual_financial.get(row["tahun"], {})
+        for real_field, nominal_field in real_fields.items():
+            amount = _financial_value(financial.get(nominal_field))
+            escalation = financial.get("eskalasi")
+            calculated = amount / escalation if amount is not None and escalation else None
+            if not _close(calculated, row.get(real_field)):
+                mismatched.append({"year": row["tahun"], "field": real_field})
+    log.append(update_check("public_real_cashflow.atlas_vs_fs", "variant" if mismatched else "matched",
+                            "FISCAL_REAL_ANNUAL_VARIANT" if mismatched else "FISCAL_REAL_ANNUAL_MATCH",
+                            evidence + original["evidence"], mismatched_periods=mismatched))
     return {
-        "normalization": "NOMINAL_JSON_FIELD_CONTAINS_IDR_DESPITE_MILIAR_SUFFIX",
+        "normalization": "NOMINAL_NPV_BILLION_IDR_REAL_SERIES_IDR",
+        "money_unit": "IDR",
         "annual_real": source["tahunan"], "evidence": evidence,
         "nominal_npv_variant": _imported(nominal, "IDR", "nominal", evidence),
         "real_npv_9_percent_variant": _imported(real, "IDR", "real", evidence),
@@ -445,15 +482,19 @@ def _sensitivity(snapshot, depth):
         row = source[raw]["-" + depth]
         evidence = [snapshot.evidence("atlas_sensitivity", f"/{raw}/-{depth}")]
         options[public] = {
-            "fnpv": _imported(row.get("fnpv"), "IDR", "nominal", evidence),
-            "firr": _imported(None if row.get("firr") is None else row["firr"] * HUNDRED, "%", "nominal", evidence),
+            "fnpv": _imported(_financial_value(row.get("fnpv")), "IDR", "nominal", evidence),
+            "firr": _imported(_financial_value(row.get("firr"), "%"), "%", "nominal", evidence),
         }
-    curves = {factor: [row for row in series
-                       if str(row["kedalaman"]).strip().lstrip("-−") == depth]
+    curves = {factor: [
+        {**row, "fnpv": _financial_value(row.get("fnpv")), "firr": _financial_value(row.get("firr"), "%")}
+        for row in series                       if str(row["kedalaman"]).strip().lstrip("-−") == depth]
               for factor, series in source["sensitivitas"].items()}
-    return {"scope": "independent_FS_published_stress_cases", "rate_unit_in_curves": "fraction",
+    tornado = [{**row, **{field: _financial_value(row.get(field)) for field in ("rendah", "tinggi", "span")}}
+               for row in source["tornado"]]
+    return {"scope": "independent_FS_published_stress_cases", "rate_unit_in_curves": "%",
+            "money_unit": "IDR", "tornado_factor_basis": "source_parameter_units",
             **options, "curves": curves,
-            "tornado": source["tornado"], "evidence": [
+            "tornado": tornado, "evidence": [
                 snapshot.evidence("atlas_sensitivity", "/tornado"),
                 snapshot.evidence("atlas_sensitivity", "/sensitivitas")]}
 

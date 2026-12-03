@@ -2,7 +2,7 @@
 
 ## Antarmuka koordinator
 
-Impor dari `kendal.finance`. Panggil dari proses yang berwenang membaca paket lokal. Kontrak modul bernama `finance.project_cost.v1`.
+Impor dari `kendal.finance`. Panggil dari proses yang berwenang membaca paket lokal. Kontrak modul bernama `finance.project_cost.v2`.
 
 ```python
 from kendal.finance import (
@@ -30,7 +30,7 @@ Pertahankan `snapshot.package_id` bersama versi adaptor, ID kasus, opsi CBA dan 
 
 | Kunci | Isi |
 |---|---|
-| `metrics` | Peta ID metrik ke `{value, unit, basis, status, reason_codes, evidence}`. Uang disajikan sebagai string desimal IDR. IRR dalam persen, DSCR dan BCR dalam kali. Status metrik `recalculated`, `imported`, `missing_input`, atau `not_applicable`. Metrik yang dibandingkan dengan angka terbit dapat membawa `published_value` dan IRR dapat membawa `roots_percent`. |
+| `metrics` | Peta ID metrik ke `{value, unit, basis, status, reason_codes, evidence}`. Uang disajikan sebagai string desimal IDR. IRR dalam persen, termasuk pada kurva sensitivitas. DSCR dan BCR dalam kali. Status metrik `recalculated`, `imported`, `missing_input`, atau `not_applicable`. Metrik yang dibandingkan dengan angka terbit dapat membawa `published_value` dan IRR dapat membawa `roots_percent`. |
 | `annual`, `annual_evidence` | Kalender kanonis FS, arus proyek sebelum pembiayaan, ekuitas setelah pembiayaan, pemerintah dan CBA teridentifikasi, arus pembanding, saldo pendanaan, CAPEX riil per fase, CFADS, layanan utang, dan jejak seri/cell. |
 | `phases`, `capital_assets`, `capital_transactions` | Jadwal dan NPV kontribusi, hasil inkremental FS, register aset riil per cabang, serta rincian transaksi berdasarkan ID aset dan tahun pada kasus dasar kanonis. `capital_transaction_status` memberi status cakupan rincian per kasus. |
 | `cargo_slices` | Satu baris per kombinasi tahun, ID kargo sumber, dan unit. Volume serta rute tahunannya dibawa dari jalur pasar yang sesuai. Penetapan Tahap 2 atau 3 per potongan TEU tetap kosong. |
@@ -42,12 +42,14 @@ Bundle dan `internal_metadata()` untuk pemrosesan lokal berizin. Gunakan `public
 
 ## Basis dan hasil rekonsiliasi
 
+- Sampul workbook pada sel Sampul!B8 dan metadata program FS pada /program/satuan_capex menandai basis miliar rupiah. Adaptor mengonversi angka finansial dari JSON kanonis dan pembanding workbook ke IDR sebelum valuasi, penggabungan jadwal pencairan, atau rekonsiliasi. Normalisasi ini mencakup metrik, seri tahunan, kontribusi tahap, rincian transaksi, batas layanan utang, dan keluaran moneter sensitivitas. Input pencairan pemanggil memakai IDR sejak awal. Tingkat diskonto dan ambang rasio menjaga satuan sumber masing-masing.
+
 - Keputusan utama menggunakan seri FCFF setelah pajak proyek dan WACC nominal. Ekuitas menggunakan FCFE, biaya ekuitas dan arus pembiayaan yang diterbitkan. Arus pemerintah memakai tingkat diskonto fiskal dari workbook. DSCR dihitung dari CFADS dan layanan utang di atas batas representasi utang pada `Inp_Umum`. Seri tanpa layanan utang dilabeli sesuai cakupannya.
 - Arus menggunakan periode tahun pertama pada t=0. Kontribusi tahap yang diterbitkan berasal dari selisih paket berturut-turut pada kalender dan WACC yang sama. Adaptor mengimpor NPV dan IRR inkremental serta memeriksa penjumlahan kontribusi ke FNPV Program. Seri arus paket pendahulu belum tersedia untuk rekalkulasi IRR inkremental.
 - `fs_program_gap` dan `fs_equity_gap` menyatakan defisit nilai kini FS terhadap arus proyek dan ekuitas masing-masing. `fs_lowest_cash_year` adalah tahun saldo kas proyek terendah yang diterbitkan. `funding_peak` adalah CAPEX nominal tahunan tertinggi. `funding_gap` dan `funding_gap_year` memakai saldo kumulatif FCFF dan jadwal pencairan yang diberikan pemanggil. Jadwal pembiayaan model di seri tahunan memberi informasi tentang asumsi utang/ekuitas dan belum membuktikan komitmen tersedia.
 - CBA mengidentifikasi sebagian biaya dan manfaat. ENPV/BCR teridentifikasi dihitung pada basis riil dan dibandingkan dengan `ekonomi-kelembagaan.json` serta `Ekon_Hasil`. Sel moneternya dalam miliar IDR dan dinormalisasi sebelum dibandingkan. Ketersediaan ENPV/EIRR/BCR penuh mengikuti cakupan bukti ekonomi. CBA teridentifikasi diikat ke jalur permintaan rencana tiap kedalaman.
-- Bidang nominal fiskal Atlas dengan sufiks `rp_miliar` tersimpan dalam IDR menurut perbandingan langsung dengan seri FS, workbook dan hasil kanonis. Seri fiskal riil diuji terpisah pada tingkat 9 persen. Varian teknis Atlas dan FS berbeda pada geometri dan simulasi. Input finansial, register modal, seri pasar dan tahun harga direkonsiliasi per bagian. Status geometri tersebut tetap terbuka untuk kajian teknis.
-- Register modal menempatkan paket pendalaman tersisa di Tahap 3 pada jalur −12 LWS dan Tahap 2 pada jalur −14 LWS. ID aset dan ID potongan kargo tetap stabil. Adaptor mencocokkan jumlah potongan kargo dengan volume proyek dan sumber pasar sebelum menyajikan tabel.
+- Bidang NPV nominal fiskal Atlas dengan sufiks `rp_miliar` dikonversi dari miliar IDR. Seri fiskal riil Atlas sudah dalam IDR. Adaptor merekonsiliasi seri riil dengan arus nominal FS setelah deflasi dan menghitung ulang NPV riil pada 9 persen. Varian teknis Atlas dan FS berbeda pada geometri dan simulasi. Input finansial, register modal, seri pasar dan tahun harga direkonsiliasi per bagian. Status geometri tersebut tetap terbuka untuk kajian teknis.
+- Register modal teknis menguji anggaran riil finansial per fase terhadap CAPEX teknis dalam IDR. Register menempatkan paket pendalaman tersisa di Tahap 3 pada jalur −12 LWS dan Tahap 2 pada jalur −14 LWS. ID aset dan ID potongan kargo tetap stabil. Adaptor mencocokkan jumlah potongan kargo dengan volume proyek dan sumber pasar sebelum menyajikan tabel.
 - Toleransi rekonsiliasi adalah relatif 10⁻⁹ dengan lantai absolut Rp0,01 untuk IDR dan 10⁻⁹ untuk unit lain. Workbook diproses sebagai OOXML baca-saja. Perbandingan memakai nilai sel yang tersimpan. Kode sumber FS hanya di-hash untuk jejak metode.
 
 ## Uji lokal
@@ -60,4 +62,4 @@ $env:SB12_ATLAS_PACKAGE = "E:/atlas-kendal-runtime/arsip-bab-kelayakan-2026-12-0
 & E:/sandbox-kendal/.venv/Scripts/python.exe -I -B -m pytest --assert=plain --tb=short -q -p no:cacheprovider --basetemp "$env:SANDBOX_RUNTIME_DIR/pytest-sb12" engine/tests/finance
 ```
 
-Tes sumber berjalan apabila kedua path lokal tersedia. Uji memakai assertion plain agar keluaran tes tidak membuka nilai sumber. Jangkar diperiksa dengan arus sintetis terpisah, termasuk NPV/IRR, jadwal pencairan, IRR multiakar, arus berbagai perspektif dan DSCR. Pengujian sumber mencakup kedua opsi kedalaman, kontrol capex dan kargo, tiga diskonto CBA, dan rekonsiliasi finansial 42 kasus yang diterbitkan.
+Tes sumber berjalan apabila kedua path lokal tersedia. Uji memakai assertion plain agar keluaran tes tidak membuka nilai sumber. Jangkar diperiksa dengan arus sintetis terpisah, termasuk NPV/IRR, jadwal pencairan, IRR multiakar, arus berbagai perspektif dan DSCR. Pengujian sumber mencakup kedua opsi kedalaman, kontrol capex dan kargo, tiga diskonto CBA, dan rekonsiliasi finansial 42 kasus yang diterbitkan. Regresi K07 membandingkan skala rupiah pada kedua cabang terhadap register CAPEX teknis, cache workbook, dan seri kanonis, serta menguji pencairan, transaksi, fiskal dan sensitivitas.
