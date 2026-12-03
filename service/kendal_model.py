@@ -143,7 +143,15 @@ def port_context(proposal, seed):
                 "source_records": [{"source_id": "atlas_technical", "access": "local_only"}]}
     config = {"port_package": port_package(), "market_case": "base", "dredging_asset_ids": assets,
               "comparison_depth_lws_m": depth}
-    return Context(project, scenario, baseline, snapshot, {"activity": config}), selected
+    from .kendal_spatial import site_inputs
+    inventory = geography.get("spatial_inventory")
+    directory = Path(os.getenv("REVC_RUNTIME_DIR", str(CONTRACTS.parent / ".runtime/dec-revc"))) / "geography"
+    spatial, cover = site_inputs(directory, inventory, proposal.get("patches", []))
+    if inventory:
+        snapshot["revc_manifest_hash"] = inventory["manifest_hash"]
+        snapshot["revc_snapshot_id"] = spatial["snapshot"]["id"]
+    inputs = {"activity": config, "environment": {"spatial": spatial}, "worldcover_intersections": cover}
+    return Context(project, scenario, baseline, snapshot, inputs), selected
 
 
 def paired_activity(context):
@@ -314,6 +322,7 @@ def compare(proposal, seed):
     financial = finance_for_scope(proposal, selection)
     regional = assess_regional(context, modeled, baseline, financial, proposal)
     environment = assess_environment(context, modeled, baseline, financial, proposal)
+    environment["diagnostics"]["land_cover_by_patch"] = context.inputs["worldcover_intersections"]
     schedule = context.scenario["phase_schedule"]
     series = modeled["metrics"] + regional["metrics"] + environment["metrics"]
     operation = schedule[0]["operation_year"] if schedule else port_package()["timing"]["t1_operation"]
