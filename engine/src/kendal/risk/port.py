@@ -94,6 +94,44 @@ def _dredging_by_phase(inventory, years):
     return results
 
 
+def _project_sediment(rows, project, bound, bound_sources, scope_issues):
+    row = rows[0] if len(rows) == 1 else {}
+    reasons = list(project.reasons) + list(scope_issues)
+    phase = row.get("phase_id")
+    value = None
+    if project.amount is not None and not scope_issues:
+        if not phase:
+            reasons.append("SEDIMENT_SINGLE_ANNUAL_PHASE_UNVERIFIED")
+        else:
+            value = project.amount
+
+    annual_range = row.get("annual_volume_range")
+    if (value is None or row.get("interval_kind") != "fs_engineering_quantiles"
+            or not annual_range or number(annual_range["p50"]) != value or not row["source_ids"]):
+        annual_range = None
+        if value is not None:
+            reasons.append("SEDIMENT_ENGINEERING_RANGE_UNVERIFIED")
+
+    stress = None
+    if value is not None and bound is not None:
+        stress = {"kind": "deterministic_scenario_endpoints", "low": text(value * bound.lower),
+                  "reference": text(value), "high": text(value * bound.upper),
+                  "source_ids": sorted(set(project.sources) | bound_sources)}
+    elif annual_range:
+        stress = {"kind": "fs_engineering_quantile_endpoints", "low": annual_range["p10"],
+                  "reference": annual_range["p50"], "high": annual_range["p90"],
+                  "source_ids": row["source_ids"]}
+
+    status = (project.status if annual_range else "partial") if value is not None else (
+        "failed" if project.status == "failed" else "missing_input")
+    return {
+        "status": status, "phase_id": phase, "model_case": row.get("model_case"), "value": text(value),
+        "annual_volume_range": annual_range, "interval_kind": row["interval_kind"] if annual_range else None,
+        "stress": stress, "reason_codes": sorted(set(reasons)),
+        "source_ids": list(project.sources), "activity_refs": list(project.refs),
+    }
+
+
 def _sediment(context, scenario, baseline, seed, issues):
     config = obj(context.inputs.get("risk"))
     entry = obj(config.get("port_sediment_multiplier"))
@@ -102,12 +140,15 @@ def _sediment(context, scenario, baseline, seed, issues):
     bounded = bool(None not in (lower, upper) and lower <= ONE <= upper and lower < upper
                    and sources and not sources & scenario.blocked
                    and entry.get("access") not in {"restricted", "prohibited"})
+    bound = SedimentBound(lower, upper) if bounded else None
     sampling = obj(config.get("port_sediment_sampling"))
+    scope_issues = tuple(reason for reason in issues if reason.startswith("ACTIVITY_PROPOSAL_"))
     years = {}
     for year in context.years:
         project = scenario.quantity(year, MAINTENANCE)
         base = baseline.quantity(year, MAINTENANCE)
         delta = Measure(reasons=issues) if issues else difference(project, base)
+        project_only = _project_sediment(scenario.rows[year, MAINTENANCE], project, bound, sources, scope_issues)
 
         def perturbed(multiplier):
             return {"scenario": text(project.amount * multiplier), "baseline": text(base.amount * multiplier),
@@ -118,21 +159,25 @@ def _sediment(context, scenario, baseline, seed, issues):
         if not bounded:
             reasons.append("SEDIMENT_STRESS_BOUNDS_UNAVAILABLE")
         valid_seed = type(seed) is int and seed >= 0
-        config_codes = reasons or ["SEDIMENT_STRESS_UNAVAILABLE"]
+        config_codes = reasons.copy()
+        if delta.amount is None:
+            config_codes.append("PAIRED_SEDIMENT_COMPARISON_UNAVAILABLE")
         if usable and not valid_seed:
             config_codes = ["SAMPLING_SEED_INVALID"]
         monte_carlo = {"status": "missing_input", "reason_codes": config_codes, "seed": seed}
         if usable and valid_seed:
             monte_carlo = simulate(
-                sampling, {"sediment_multiplier": SedimentBound(lower, upper)}, seed,
+                sampling, {"sediment_multiplier": bound}, seed,
                 lambda values: {"delta_m3": delta.amount * values["sediment_multiplier"]},
                 {"delta_m3": lambda value: value > ZERO},
             )
             # Sampling input is private. The bounds/sources and derived diagnostics explain the output.
             monte_carlo.pop("distributions", None)
             monte_carlo.pop("detail", None)
+        monte_carlo.setdefault("outcomes", None)
         years[str(year)] = {
-            "status": "illustrative" if usable else "missing_input", "reference": {
+            "status": "illustrative" if usable else "partial" if project_only["value"] is not None else "missing_input",
+            "project_only": project_only, "reference": {
                 "scenario": project.json(), "baseline": base.json(), "delta": delta.json()},
             "low": perturbed(lower) if usable else None,
             "high": perturbed(upper) if usable else None,

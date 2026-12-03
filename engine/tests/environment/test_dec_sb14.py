@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from engine.tests.activity.test_dec_sb21 import case, write_package
+from engine.tests.activity.test_dec_sb21 import case, document, write_package
 from kendal import activity
 from kendal.environment.port import assess_port
 
@@ -247,3 +247,101 @@ def test_removal_preserves_existing_hazard_and_reduces_footprint_exposure(tmp_pa
     assert point(result, "flood_exposure")["value"] == "0"
     assert point(result, "flood_exposure_delta")["value"] == "-0.5"
     assert point(result, "residual_coastal_risk", None)["value"] is None
+
+
+@pytest.mark.parametrize(("sediment_case", "source_p50", "with_stress_bounds"), [
+    ("none", 12, False), ("breakwater", 9, False), ("combined", 5, True),
+])
+def test_sb21_project_sediment_survives_missing_baseline(tmp_path, sediment_case, source_p50, with_stress_bounds):
+    payload = document()
+    payload["simulation"]["sediment"] = {
+        stage: {"empirical_m3_per_year": {sediment_case: {
+            "p10": source_p50 * scale - 2, "p50": source_p50 * scale, "p90": source_p50 * scale + 3,
+        }}}
+        for stage, scale in (("T2-12", 2), ("T3", 1))
+    }
+    ctx = case(write_package(tmp_path, payload), config={"sediment_case": sediment_case},
+               shocks={"sediment_multiplier": 2})
+    if with_stress_bounds:
+        ctx = replace(ctx, inputs=ctx.inputs | {"risk": {
+            "port_sediment_multiplier": {"lower": "0.5", "upper": "3", "source_ids": ["hand-stress"]},
+            "port_sediment_sampling": {"draws": 16, "correlation_order": ["sediment_multiplier"],
+                                      "correlation": [[1]], "distributions": {
+                                          "sediment_multiplier": {"kind": "uniform", "lower": 0.5, "upper": 3}
+                                      }},
+        }})
+    modeled = activity.run(ctx)
+    baseline = activity.run(replace(ctx, scenario=ctx.baseline))
+    result = assess_port(ctx, modeled, baseline, {}, {"case_id": "program-12"})
+    years = result["diagnostics"]["risk"]["sediment"]["annual"]
+
+    for year, phase, scale in (("2032", "PH2", 2), ("2035", "PH3", 1)):
+        entry = years[year]
+        only = entry["project_only"]
+        p50 = source_p50 * scale * 2
+        expected = {"p10": str(p50 - 4), "p50": str(p50), "p90": str(p50 + 6)}
+        assert entry["status"] == "partial"
+        assert only["phase_id"] == phase and only["model_case"] == sediment_case
+        assert only["interval_kind"] == "fs_engineering_quantiles"
+        assert only["annual_volume_range"] == expected
+        assert only["source_ids"] == ["fs-tech"]
+        assert only["activity_refs"] == [f"port/maintenance_dredge/{year}"]
+        assert entry["reference"]["baseline"]["value"] is None
+        assert entry["reference"]["delta"]["value"] is None
+        assert entry["low"] is None and entry["high"] is None
+        assert entry["monte_carlo"]["outcomes"] is None
+        stress = only["stress"]
+        if with_stress_bounds:
+            assert stress["kind"] == "deterministic_scenario_endpoints"
+            assert (stress["low"], stress["reference"], stress["high"]) == (str(p50 // 2), str(p50), str(p50 * 3))
+        else:
+            assert stress["kind"] == "fs_engineering_quantile_endpoints"
+            assert (stress["low"], stress["reference"], stress["high"]) == tuple(expected.values())
+    assert years["2028"]["project_only"]["annual_volume_range"] is None
+
+
+def test_project_sediment_does_not_combine_ranges_or_emit_restricted_values(tmp_path):
+    ctx, _, _ = worlds(tmp_path)
+    modeled, baseline = hand_worlds(ctx)
+    maintenance = modeled["diagnostics"]["activity_rows"][1]
+    maintenance.update(annual_volume_range={"p10": "3", "p50": "5", "p90": "8"},
+                       interval_kind="fs_engineering_quantiles", model_case="combined")
+    records = [*ctx.snapshot["source_records"], {"source_id": "sediment-restricted", "access": "restricted"}]
+    restricted = replace(ctx, snapshot=ctx.snapshot | {"source_records": records})
+    maintenance["source_ids"] = ["sediment-restricted"]
+    risk = assess_port(restricted, modeled, baseline, {}, {})["diagnostics"]
+    year = risk["risk"]["sediment"]["annual"]["2035"]
+    assert year["project_only"]["annual_volume_range"] is None
+    assert year["project_only"]["stress"] is None
+    assert not any(row["annual_volume_range"] for row in risk["inventory"]
+                   if row.get("activity_type") == "maintenance_dredging_annualized")
+
+    maintenance["source_ids"] = ["hand-activity"]
+    modeled["diagnostics"]["activity_rows"].append(dict(maintenance, allocation_ref="hand/extra-sediment", phase_id="PH2"))
+    year = assess_port(ctx, modeled, baseline, {}, {})["diagnostics"]["risk"]["sediment"]["annual"]["2035"]
+    assert year["project_only"]["annual_volume_range"] is None
+    assert "SEDIMENT_SINGLE_ANNUAL_PHASE_UNVERIFIED" in year["project_only"]["reason_codes"]
+
+
+def test_paired_sediment_without_sampling_and_single_mitigation_booking(tmp_path):
+    ctx, _, _ = worlds(tmp_path)
+    ctx = replace(ctx, inputs=ctx.inputs | {"risk": {
+        "port_sediment_multiplier": {"lower": "0.5", "upper": "2", "source_ids": ["hand-stress"]},
+    }})
+    modeled, baseline = hand_worlds(ctx)
+    baseline["diagnostics"]["activity_rows"][1]["amount"] = "3"
+    financial = {"case_id": "12-S-B-rencana", "metrics": {
+        "public_mitigation_idr": {"value": "55", "unit": "IDR", "basis": "nominal",
+                                 "status": "recalculated", "evidence": [{"source_id": "hand-finance"}]},
+    }}
+    proposal = {"case_id": "program-12", "groups": {"environment": {"mitigation_cost": "60"}}}
+    result = assess_port(ctx, modeled, baseline, financial, proposal)
+    risk = result["diagnostics"]["risk"]
+    year = risk["sediment"]["annual"]["2035"]
+    assert year["reference"]["delta"]["value"] == "2"
+    assert year["monte_carlo"]["outcomes"] is None
+    assert year["monte_carlo"]["reason_codes"] == ["DISTRIBUTIONS_MISSING"]
+    assert risk["mitigation"]["value"] == "55"
+    assert risk["mitigation"]["booking_owner"] == "finance"
+    assert result["ledger"] == []
+    assert all(point["unit"] != "IDR" for point in result["metrics"])

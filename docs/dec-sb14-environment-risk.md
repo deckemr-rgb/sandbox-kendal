@@ -108,14 +108,26 @@ HTTP dan mengeluarkan gap bila pin atau lapisan hilang.
 ## Risiko dan mitigasi
 
 Keruk modal dikelompokkan menurut fase dan kalender konstruksi. Kuantil
-rekayasa dari SB-21 dicatat sebagai rentang sumber. Untuk sensitivitas
-pemeliharaan, `context.inputs["risk"]["port_sediment_multiplier"]`
-dapat memasok `lower`, `upper` dan `source_ids` untuk pengali relatif
-terhadap volume tahunan yang sudah dihitung. Terapkan pengali yang sama
-pada skenario dan baseline dengan batas yang mencakup 1. Masukan opsional
-`port_sediment_sampling` memakai skema sampling v1 dengan satu parameter
-`sediment_multiplier` dan seed skenario. Kuantil parameter dan rentang
-deterministik memiliki label terpisah. FNPV, gap, kejadian rob dan kerusakan
+rekayasa keruk modal dari SB-21 dicatat sebagai rentang sumber per tahap.
+Pada setiap tahun, `diagnostics.risk.sediment.annual[tahun].project_only`
+memuat fase aktif, opsi `none`, `breakwater` atau `combined`,
+P10/P50/P90 dari `annual_volume_range` SB-21, dan referensi alokasi.
+Kuantil tersebut sudah mengikuti `sediment_multiplier` yang diterapkan
+SB-21. Keluaran mempertahankan satu fase per tahun dan tetap tersedia saat
+volume pemeliharaan baseline kosong.
+
+Stress proyek ditampilkan terpisah. Jika
+`context.inputs["risk"]["port_sediment_multiplier"]` memasok
+`lower`, `upper` dan `source_ids` yang sah, stress proyek
+mengalikan P50 dengan batas relatif terhadap volume yang sudah dihitung.
+Batas tersebut mencakup 1. Ketika batas tidak tersedia, stress skrining
+menggunakan P10 dan P90 sumber serta berlabel `fs_engineering_quantile_endpoints`.
+Stress berpasangan menerapkan pengali relatif yang sama pada kedua sisi
+jika volumenya tersedia. Delta tetap kosong ketika salah satu sisi kosong
+atau pembanding tidak sepadan. `port_sediment_sampling` memakai skema
+sampling v1 dengan parameter `sediment_multiplier` dan seed skenario.
+`monte_carlo.outcomes` tetap kosong saat volume berpasangan atau
+distribusi sampling tidak tersedia. FNPV, gap, kejadian rob dan kerusakan
 habitat memerlukan model masing-masing. Asesmen menyalin gap serta tahun gap
 dari hasil SB-12 yang cocok ruang lingkupnya, dengan basis harga asli dan
 referensi sumber. Biaya mitigasi mengikuti referensi tunggal

@@ -189,8 +189,12 @@ class Inventory:
                 residual_deepening_m3=(text(number(components.get("residual_deepening_m3")))
                                        if components.get("included_in_amount") is True else None),
                 stage_volume_range=self._range(row.get("stage_volume_range")),
-                annual_volume_range=self._range(row.get("annual_volume_range")),
+                annual_volume_range=self._range(row.get("annual_volume_range")) if amount is not None else None,
             )
+        if kind == MAINTENANCE:
+            entry["model_case"] = row["model_case"] if row.get("model_case") in ("none", "breakwater", "combined") else None
+            entry["interval_kind"] = ("fs_engineering_quantiles" if
+                                      row.get("interval_kind") == "fs_engineering_quantiles" else None)
         return entry
 
     @staticmethod
