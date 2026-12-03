@@ -7,7 +7,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Nilai kini arus proyek sebelum pembiayaan pada tingkat diskonto finansial."
   },
   {
     "metric_id": "firr",
@@ -17,7 +18,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Tingkat diskonto yang menolkan NPV arus proyek, jika satu akar yang dapat digunakan tersedia."
   },
   {
     "metric_id": "equity_irr",
@@ -27,7 +29,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "IRR arus kontribusi dan pengembalian ekuitas sesudah pendanaan."
   },
   {
     "metric_id": "enpv",
@@ -37,7 +40,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Nilai kini arus manfaat dan biaya sumber daya inkremental terhadap pembanding."
   },
   {
     "metric_id": "eirr",
@@ -47,7 +51,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "IRR arus ekonomi inkremental jika akar terdefinisi dan tunggal."
   },
   {
     "metric_id": "bcr",
@@ -57,7 +62,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Nilai kini manfaat inkremental dibagi nilai kini biaya inkremental positif."
   },
   {
     "metric_id": "dscr",
@@ -67,7 +73,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Kas yang tersedia untuk layanan utang dibagi pokok dan bunga jatuh tempo."
   },
   {
     "metric_id": "funding_peak",
@@ -77,7 +84,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Titik terendah arus kas kumulatif sebelum sumber dana, dinyatakan sebagai kebutuhan positif."
   },
   {
     "metric_id": "funding_cumulative",
@@ -87,7 +95,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Kebutuhan sumber dana sepanjang jadwal, dilacak pada jembatan sumber dan penggunaan."
   },
   {
     "metric_id": "funding_gap",
@@ -97,7 +106,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Selisih kas residual terbesar setelah sumber dana terkomitmen."
   },
   {
     "metric_id": "funding_gap_year",
@@ -107,7 +117,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Tahun pertama ketika kesenjangan residual mencapai puncak."
   },
   {
     "metric_id": "break_even_year",
@@ -117,7 +128,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Tahun saldo kumulatif arus proyek mencapai kembali nol sesudah defisit."
   },
   {
     "metric_id": "break_even_tariff",
@@ -127,7 +139,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Tarif peti kemas yang menolkan NPV proyek pada asumsi lain tetap."
   },
   {
     "metric_id": "phase_npv",
@@ -137,7 +150,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Arus yang dialokasikan ke tahap didiskontokan pada basis Program."
   },
   {
     "metric_id": "incremental_npv",
@@ -147,7 +161,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "NPV perubahan arus proyek antara satu jalur dan tahap pendahulunya."
   },
   {
     "metric_id": "incremental_irr",
@@ -157,7 +172,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "IRR perubahan arus proyek dibanding tahap pendahulunya."
   },
   {
     "metric_id": "project_cashflow",
@@ -167,7 +183,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Arus operasi sesudah pajak dan perubahan modal kerja, dikurangi investasi, ditambah nilai sisa."
   },
   {
     "metric_id": "economic_cashflow",
@@ -177,7 +194,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Arus ekonomi dunia proyek dikurangi arus ekonomi dunia pembanding."
   },
   {
     "metric_id": "capex",
@@ -187,7 +205,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Belanja modal dari paket aset aktif dan jadwal penggantian."
   },
   {
     "metric_id": "opex",
@@ -197,7 +216,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Belanja operasi sesuai kapasitas, tarif biaya, dan pemeliharaan rutin."
   },
   {
     "metric_id": "revenue",
@@ -207,7 +227,8 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Pendapatan operasi minimum ditambah penerimaan dari tarif ? volume yang ditangani."
   },
   {
     "metric_id": "regional_direct",
@@ -217,7 +238,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Permintaan akhir bersih setelah pembanding, pengalihan, dan alternatif belanja publik."
   },
   {
     "metric_id": "regional_indirect",
@@ -227,7 +249,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Output bersih Leontief dikurangi permintaan akhir langsung."
   },
   {
     "metric_id": "regional_induced",
@@ -237,7 +260,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Efek konsumsi rumah tangga yang memerlukan model penutupan tersendiri."
   },
   {
     "metric_id": "regional_gross",
@@ -247,7 +271,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Output Type I proyek sebelum penyesuaian pembanding dan pengalihan."
   },
   {
     "metric_id": "regional_net",
@@ -257,7 +282,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Output bruto dikurangi operasi pembanding, pengalihan, dan alternatif belanja publik."
   },
   {
     "metric_id": "regional_ntb",
@@ -267,7 +293,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Output bersih per sektor dikali koefisien nilai tambah sektor."
   },
   {
     "metric_id": "regional_wages",
@@ -277,7 +304,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Output bersih per sektor dikali koefisien upah sektor."
   },
   {
     "metric_id": "regional_supply",
@@ -287,7 +315,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Belanja pembelian yang dialokasikan ke wilayah berdasarkan kandungan lokal."
   },
   {
     "metric_id": "regional_leakage",
@@ -297,7 +326,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Belanja pemasok total dikurangi belanja yang tertahan di wilayah terkait."
   },
   {
     "metric_id": "regional_displacement",
@@ -307,7 +337,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Output Type I terkait perubahan lalu lintas yang berpindah antar lokasi."
   },
   {
     "metric_id": "regional_public_alternative",
@@ -317,7 +348,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Output Type I dari belanja alternatif dana publik yang diatribusikan."
   },
   {
     "metric_id": "fiscal_revenue",
@@ -327,7 +359,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Perubahan penerimaan per kelompok penerima jika data dan izin memadai."
   },
   {
     "metric_id": "construction_fte",
@@ -337,7 +370,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Perubahan belanja konstruksi ? koefisien FTE-tahun per satuan belanja."
   },
   {
     "metric_id": "operation_fte",
@@ -347,7 +381,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Perubahan penjualan operasi ? koefisien FTE tahunan."
   },
   {
     "metric_id": "local_hires",
@@ -357,7 +392,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Potensi FTE operasi lokal dalam batas kapasitas rekrutmen yang terdokumentasi."
   },
   {
     "metric_id": "fishers_access",
@@ -367,7 +403,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Selisih rumah tangga yang mengakses mata pencaharian pada dua kasus dengan perlindungan sel kecil."
   },
   {
     "metric_id": "traffic_burden",
@@ -377,7 +414,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Selisih perjalanan pada wilayah dan periode yang sepadan."
   },
   {
     "metric_id": "sme_income",
@@ -387,7 +425,8 @@
     "method_id": "regional.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 0
+    "display_decimals": 0,
+    "formula": "Selisih pendapatan agregat UMKM dengan bukti dan izin yang memadai."
   },
   {
     "metric_id": "emissions_project",
@@ -397,7 +436,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Jumlah volume aktivitas proyek ? intensitas emisi pada batas inventaris."
   },
   {
     "metric_id": "emissions_baseline",
@@ -407,7 +447,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Jumlah volume aktivitas pembanding ? intensitas emisi pada batas inventaris yang sama."
   },
   {
     "metric_id": "emissions_net",
@@ -417,7 +458,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Emisi proyek dikurangi emisi pembanding untuk tiap kelompok inventaris."
   },
   {
     "metric_id": "dredging_volume",
@@ -427,7 +469,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Volume pengerukan modal yang teralokasi ke paket aset jalur kedalaman aktif."
   },
   {
     "metric_id": "sedimentation",
@@ -437,7 +480,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Estimasi pengerukan pemeliharaan tahunan menurut tahap dan asumsi sedimentasi."
   },
   {
     "metric_id": "turbidity",
@@ -447,7 +491,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Indikator kekeruhan memerlukan pengukuran atau model kualitas perairan."
   },
   {
     "metric_id": "habitat",
@@ -457,7 +502,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Paparan habitat memerlukan geometri habitat dan rekonsiliasi wilayah terdampak."
   },
   {
     "metric_id": "water_quality",
@@ -467,7 +513,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Indeks yang memerlukan inventaris dan pengukuran kualitas air sepadan."
   },
   {
     "metric_id": "coastal_risk",
@@ -477,7 +524,8 @@
     "method_id": "environment.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Luas elemen terpapar setelah silang spasial dengan layer bahaya yang tervalidasi."
   },
   {
     "metric_id": "throughput",
@@ -487,7 +535,8 @@
     "method_id": "activity.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Kuantitas fisik peti kemas di pelabuhan, dijumlah satu kali per potongan kargo."
   },
   {
     "metric_id": "throughput_bulk",
@@ -497,7 +546,8 @@
     "method_id": "activity.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Kuantitas fisik curah di pelabuhan dalam ton."
   },
   {
     "metric_id": "market_demand",
@@ -507,7 +557,8 @@
     "method_id": "activity.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Prakiraan dasar pasar, dengan fallback atau model terpilih pada backtest waktu."
   },
   {
     "metric_id": "capacity",
@@ -517,7 +568,8 @@
     "method_id": "activity.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Kapasitas efektif per kalender mengikuti tahap yang beroperasi."
   },
   {
     "metric_id": "operation_year",
@@ -527,6 +579,7 @@
     "method_id": "activity.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2
+    "display_decimals": 2,
+    "formula": "Tahun mulai operasi kasus sesudah pergeseran jadwal dan aturan tahap yang berlaku."
   }
 ]
