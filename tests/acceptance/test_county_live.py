@@ -163,12 +163,25 @@ def test_demo_exports_replay_and_spatial_reconciliation(client, slug):
     assert exports["json"].json() == bundle
     assert all(item in exports["html"].text for item in (run_id, manifest["result_hash"]))
     assert "<script" not in exports["html"].text.lower()
-    rows = list(csv.DictReader(io.StringIO(exports["csv"].content.decode("utf-8-sig"))))
-    assert rows and {row["run_id"] for row in rows} == {run_id}
-    assert any(row["value"] == "" and row["status"] == "missing_input" for row in rows)
-    for case in bundle["comparisons"]:
-        assert any(row["metric_id"] == "fnpv" and row["value"] == case["summary"]["fnpv"]["value"]
-                   for row in rows)
+    expected_summary = {case["scenario_ref"]: case["summary"] for case in bundle["comparisons"]}
+    seen_summary = set()
+    missing = False
+    row_count = 0
+    with io.TextIOWrapper(io.BytesIO(exports["csv"].content), encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            row_count += 1
+            assert row["run_id"] == run_id and row["result_hash"] == manifest["result_hash"]
+            if row["status"] == "missing_input":
+                assert row["value"] == "" and row["reason_codes"]
+                missing = True
+            if row["scope"] == "summary":
+                ref, metric = row["comparison_ref"], row["metric_id"]
+                point = expected_summary[ref][metric]
+                assert row["value"] == (point["value"] or "") and row["status"] == point["status"]
+                assert (ref, metric) not in seen_summary
+                seen_summary.add((ref, metric))
+    assert row_count and missing
+    assert seen_summary == {(ref, metric) for ref, points in expected_summary.items() for metric in points}
 
     replay = get_json(client.post(f"{prefix}/replay"))
     assert replay == {"run_id": run_id, "input_hash": manifest["input_hash"],
@@ -182,7 +195,7 @@ def test_demo_exports_replay_and_spatial_reconciliation(client, slug):
             (folder / f"{run_id}.{suffix}").write_bytes(response.content)
         (folder / f"{slug}-audit.json").write_text(json.dumps({
             "run_id": run_id, "seconds_submit_and_result": elapsed,
-            "export_rows": len(rows), "export_bytes": {key: len(res.content) for key, res in exports.items()},
+            "export_rows": row_count, "export_bytes": {key: len(res.content) for key, res in exports.items()},
             "refs": refs, "status": bundle["status"], "manifest": manifest, "replay": replay,
             "summary": {case["scenario_ref"]: case["summary"] for case in bundle["comparisons"]},
         }, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -204,4 +217,3 @@ def test_rerun_in_empty_store(client, slug):
         rerun = get_json(independent.post("/v2/county/runs", json=request), (201,))
         assert rerun == expected
         assert get_json(independent.post(path + "/replay"))["matches"] is True
-
