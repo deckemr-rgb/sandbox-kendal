@@ -1,6 +1,7 @@
 param(
     [ValidateRange(1024, 65535)][int]$UiPort = 3040,
-    [ValidateRange(1024, 65535)][int]$ApiPort = 3041
+    [ValidateRange(1024, 65535)][int]$ApiPort = 3041,
+    [ValidatePattern("^[0-9a-f]{40}$")][string]$ReleaseRef
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,9 +37,14 @@ try {
     if (git status --porcelain) { throw 'Commit perubahan Sandbox sebelum preview yang mematok SHA.' }
     $env:SANDBOX_CODE_REF = (git rev-parse HEAD).Trim()
     if ($LASTEXITCODE) { throw 'SHA Sandbox tidak tersedia.' }
+    if ($ReleaseRef) {
+        git diff --quiet $ReleaseRef HEAD -- contracts engine service web requirements.in requirements.lock.txt
+        if ($LASTEXITCODE) { throw 'Sumber aplikasi berbeda dari revisi yang diminta.' }
+        $env:SANDBOX_CODE_REF = $ReleaseRef
+    }
     $Python = Join-Path $Root '.venv/Scripts/python.exe'
     $Node = (Get-Command node.exe).Source
-    $ApiProcess = Start-Process -FilePath $Python -ArgumentList @('-m','uvicorn','service.app:app','--host','127.0.0.1','--port',"$ApiPort") -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$Root/.runtime/api-$ApiPort.stdout.log" -RedirectStandardError "$Root/.runtime/api-$ApiPort.stderr.log"
+    $ApiProcess = Start-Process -FilePath $Python -ArgumentList @('-m','uvicorn','service.app:app','--host','127.0.0.1','--port',"$ApiPort",'--timeout-keep-alive','185') -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$Root/.runtime/api-$ApiPort.stdout.log" -RedirectStandardError "$Root/.runtime/api-$ApiPort.stderr.log"
     Wait-Http "$Api/health" $ApiProcess
     $UiProcess = Start-Process -FilePath $Node -ArgumentList @('web/node_modules/next/dist/bin/next','start','web','-H','127.0.0.1','-p',"$UiPort") -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$Root/.runtime/ui-$UiPort.stdout.log" -RedirectStandardError "$Root/.runtime/ui-$UiPort.stderr.log"
     Wait-Http "$Ui/api/health" $UiProcess
