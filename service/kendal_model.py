@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 
-from kendal import activity, data, finance
+from kendal import activity, data, finance, forecast
 from kendal.contract import CONTRACTS, Context, canonical_hash
 
 CATALOG = CONTRACTS / "kendal" / "program.json"
@@ -174,6 +174,24 @@ def _policies(financial, area, ecology):
                      "responsible_party": owner, "timing": timing, "monitoring": action})
     return rows
 
+def comparison_forecast(context):
+    directory = FS / "data/jateng/teks"
+    docs = []
+    for year in (2024, 2025):
+        try:
+            docs.append(forecast.load_bps_tanjung_emas(
+                directory / f"BPS_RI_Statistik_Transportasi_Laut_{year}.txt", edition_year=year))
+        except (FileNotFoundError, ValueError):
+            continue
+    config = {"history": [doc["record"] for doc in docs],
+              "series_scope": {"ton": forecast.TANJUNG_EMAS_CARGO_SCOPE}}
+    revised = replace(context, scenario=context.scenario | {"start_year": 2027},
+                      inputs=context.inputs | {"forecast": config})
+    result = forecast.run(revised)["diagnostics"]
+    return {"facility": "Tanjung Emas", "sources": [doc["source"] for doc in docs],
+            "status": result.get("status"), "series": result.get("series", {})}
+
+
 def compare(proposal, seed):
     """Return the deterministic result consumed by the v3 store and its exports."""
     from kendal.regional.port import assess_port as assess_regional
@@ -192,5 +210,5 @@ def compare(proposal, seed):
         "finance": financial, "activity": modeled, "baseline_activity": baseline, "regional": regional,
         "environment": environment, "policy": _policies(financial, regional, environment),
         "phase_schedule": schedule, "horizons": horizon_summary(series, operation, context.scenario["end_year"], "33.24"),
-        "end_year": context.scenario["end_year"], "status": "partial",
+        "end_year": context.scenario["end_year"], "status": "partial", "forecast": comparison_forecast(context),
     }
