@@ -1,4 +1,4 @@
-"""Integrated SB-12 financial and economic appraisal for synthetic Sandbox cases."""
+"""Financial and economic appraisal for Sandbox cases and the local FS package."""
 
 from decimal import Decimal, DecimalException, localcontext
 
@@ -6,6 +6,8 @@ from kendal.contract import Context, decimal_text, metric, module_result
 
 from .allocations import Allocation, FinanceInputError, Parameters, actual_schedule, checked_activity
 from .cash import cashflows, financing, tariff_switch
+from .project_cost import ProjectCostInputError, ProjectCostSnapshot, load_project_cost_snapshot, run_project_finance
+from .sb12_series import value_finance_series
 from .returns import HUNDRED, ONE, PROFILE_RATES, ZERO, difference, irr, npv, payback_year, total
 
 
