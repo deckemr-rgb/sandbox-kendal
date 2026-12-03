@@ -116,7 +116,7 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       id: String(feature.id),
       properties: {
         ...feature.properties,
-        color: condition ? "#274d55" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
+        color: condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
       },
     })),
   }), [data, values, max, spec.color, condition]);
@@ -181,11 +181,11 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
               [sourceId]: { type: "geojson", data: emptyOverlay }, [overlaySource]: {type: "geojson", data: emptyOverlay},
             },
             layers: [
-              { id: "sea", type: "background", paint: { "background-color": "#102636" } },
+              { id: "sea", type: "background", paint: { "background-color": condition ? "#d2e9ed" : "#102636" } },
               { id: "relief", type: "hillshade", source: "kendal-shade",
-                paint: { "hillshade-shadow-color": "#0b2028", "hillshade-highlight-color": "#698d7b",
-                  "hillshade-accent-color": "#284051", "hillshade-exaggeration": .58 } },
-              { id: fillId, type: "fill", source: sourceId, paint: { "fill-color": ["get", "color"], "fill-opacity": .58 } },
+                paint: { "hillshade-shadow-color": condition ? "#426c68" : "#0b2028", "hillshade-highlight-color": condition ? "#f3efd1" : "#698d7b",
+                  "hillshade-accent-color": condition ? "#9cae8c" : "#284051", "hillshade-exaggeration": .58 } },
+              { id: fillId, type: "fill", source: sourceId, paint: { "fill-color": ["get", "color"], "fill-opacity": condition ? .4 : .58 } },
               { id: lineId, type: "line", source: sourceId, paint: { "line-color": "#86a9a9", "line-width": 1 } },
               { id: overlayLayers[0], type: "fill", source: overlaySource, filter: ["==", ["geometry-type"], "Polygon"],
                 paint: {"fill-color": ["coalesce", ["get", "color"], "#4da99a"], "fill-opacity": .57} },
@@ -265,7 +265,7 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       mapRef.current = null;
       if (terrainListeners.delete(onTile) && !terrainListeners.size) maplibregl.removeProtocol(terrainProtocol);
     };
-  }, [failure]);
+  }, [failure, condition]);
 
   const offline = Boolean(failure);
   useEffect(() => {
@@ -300,9 +300,52 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
     const map = mapRef.current;
     if (!ready || !map || offline) return;
     map.getSource<GeoJSONSource>(sourceId)?.setData(marked);
-    map.setPaintProperty(lineId, "line-color", ["case", ["==", ["id"], chosen], "#ffffff", "#8ea9b7"]);
+    map.setPaintProperty(lineId, "line-color", ["case", ["==", ["id"], chosen], "#ffffff", condition ? "#427b74" : "#8ea9b7"]);
     map.setPaintProperty(lineId, "line-width", ["case", ["==", ["id"], chosen], 2.5, level === "desa" ? .55 : 1.05]);
-  }, [ready, offline, marked, chosen, level]);
+  }, [ready, offline, marked, chosen, level, condition]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || offline || !condition) return;
+    const districts = ["Kendal", "Sukorejo", "Boja", "Weleri", "Kaliwungu"];
+    const places = level === "kecamatan"
+      ? districts.flatMap(name => rows.filter(row => row.nama === name))
+      : rows.filter(row => row.id === chosen).concat(rows.slice(0, 4));
+    const labels = [...new Map(places.map(row => [row.id, row])).values()].map(row => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "kd-place-marker";
+      button.textContent = row.nama;
+      button.setAttribute("aria-label", "Tampilkan " + level + " " + row.nama);
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        handlers.current.onSelect(row.id);
+      });
+      const point: LonLat = [row.centroidLon, row.centroidLat];
+      const label = new maplibregl.Marker({element: button, anchor: "bottom-left"}).setLngLat(point).addTo(map);
+      return {button, label, point};
+    });
+    const layout = () => {
+      const placed: {x: number; y: number; width: number}[] = [];
+      for (const {button, point} of labels) {
+        const {x, y} = map.project(point);
+        const width = 16 + (button.textContent?.length ?? 0) * 7;
+        const fits = x > 8 && x + width < map.getContainer().clientWidth - 8 && y > 44 &&
+          y < map.getContainer().clientHeight - 25 &&
+          placed.every(prev => Math.abs(prev.y - y) > 27 || x > prev.x + prev.width + 5 || x + width + 5 < prev.x);
+        button.hidden = !fits;
+        if (fits) placed.push({x, y, width});
+      }
+    };
+    layout();
+    map.on("move", layout);
+    map.on("resize", layout);
+    return () => {
+      map.off("move", layout);
+      map.off("resize", layout);
+      labels.forEach(entry => entry.label.remove());
+    };
+  }, [condition, ready, offline, rows, level, chosen]);
 
   useEffect(() => {
     const map = mapRef.current;

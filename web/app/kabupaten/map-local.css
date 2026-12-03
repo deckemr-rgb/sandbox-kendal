@@ -86,3 +86,25 @@
   .kc-map-context { top: 83px; }
   .kc-map-footer { max-width: calc(100% - 81px); }
 }
+
+button.kd-place-marker {
+  border: 1px solid #9bbcb2;
+  border-radius: 7px 7px 7px 1px;
+  padding: 4px 8px;
+  font: 600 12px/1.25 system-ui, sans-serif;
+  background: #fffffff2;
+  color: #174c45;
+  box-shadow: 0 2px 5px #133b342b;
+  cursor: pointer;
+}
+button.kd-place-marker::before {
+  display: inline-block;
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #078269;
+}
+button.kd-place-marker[hidden] { display: none; }
+button.kd-place-marker:focus-visible { outline: 3px solid #174c45; }
