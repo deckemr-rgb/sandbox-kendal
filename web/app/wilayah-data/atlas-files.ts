@@ -36,9 +36,9 @@ const atlasRoot = () => process.env.SANDBOX_ATLAS_ROOT ?? "E:/atlas-kendal-runti
 
 // Only server-owned relative paths reach this helper. Check the physical path as well.
 async function atlasFile(path: string) {
-  const root = await realpath(atlasRoot());
+  const root = await realpath(/* turbopackIgnore: true */ atlasRoot());
   const candidate = resolve(root, path);
-  const actual = await realpath(candidate);
+  const actual = await realpath(/* turbopackIgnore: true */ candidate);
   const fromRoot = relative(root, actual);
   if (actual.toLowerCase() !== candidate.toLowerCase() || fromRoot === ".." ||
       fromRoot.startsWith(".." + sep) || isAbsolute(fromRoot)) throw new Error("Jalur Atlas tidak sah.");
