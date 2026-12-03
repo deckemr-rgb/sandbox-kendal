@@ -20,6 +20,9 @@ async function capture(browser, origin, directory, viewport, route, label) {
     if (route === "/") {
       await page.locator('[aria-label="Peta kondisi Kabupaten Kendal"][data-map-mode="3d"]').waitFor({timeout: 60000});
     }
+    if (route === "/") {
+      await page.waitForFunction(() => Number(document.querySelector("[data-map-mode]")?.getAttribute("data-wilayah-rendered")) > 0, undefined, {timeout: 60000});
+    }
     await page.evaluate(() => document.fonts.ready);
     const layout = await page.evaluate(() => ({
       viewport: innerWidth, documentWidth: document.documentElement.scrollWidth,
