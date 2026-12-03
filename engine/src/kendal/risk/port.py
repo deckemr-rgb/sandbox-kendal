@@ -1,0 +1,188 @@
+"""Trace funding and environmental uncertainty for the selected port branch."""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from kendal.environment._port_inventory import (
+    CAPITAL, MAINTENANCE, PHASES, ZERO, HASH, Measure, difference, identifier, ids, number, obj, text,
+)
+
+from .sampling import simulate
+
+ONE = Decimal(1)
+
+
+@dataclass(frozen=True)
+class SedimentBound:
+    lower: Decimal
+    upper: Decimal
+    integral: bool = False
+
+
+def _finance_measure(financial, name, blocked, unit, *, mismatch):
+    entry = obj(obj(financial.get("metrics")).get(name))
+    reasons = ids(entry.get("reason_codes"))
+    evidence = []
+    evidence_blocked = False
+    for item in entry.get("evidence") or ():
+        item = obj(item)
+        source = identifier(item.get("source_id"))
+        if not source or source in blocked or item.get("access") in {"restricted", "prohibited"}:
+            evidence_blocked = True
+            continue
+        row = {"source_id": source}
+        digest = item.get("sha256")
+        if isinstance(digest, str) and HASH.fullmatch(digest):
+            row["sha256"] = digest
+        if locator := identifier(item.get("locator")):
+            row["locator"] = locator
+        evidence.append(row)
+    value = number(entry.get("value"))
+    basis = entry.get("basis")
+    status = entry.get("status")
+    if mismatch:
+        value = None
+        reasons.append("FINANCE_SCOPE_MISMATCH")
+    if unit == "tahun" and value is not None and (value != value.to_integral_value() or not 1900 <= value <= 2200):
+        value = None
+        reasons.append("FINANCE_YEAR_INVALID")
+    if entry.get("unit") != unit or status not in {"computed", "imported", "recalculated", "illustrative"}:
+        value = None
+    if entry.get("value") is not None and evidence_blocked:
+        value = None
+        reasons.append("FINANCE_EVIDENCE_RESTRICTED_OR_INVALID")
+    if value is None and not reasons:
+        reasons.append("FINANCIAL_METRIC_UNAVAILABLE")
+    return {
+        "metric_id": name, "value": text(value), "unit": unit, "basis": identifier(basis),
+        "status": status if value is not None else "missing_input", "evidence": evidence,
+        "reason_codes": sorted(set(reasons)),
+    }
+
+
+def _dredging_by_phase(inventory, years):
+    results = {}
+    for phase in PHASES:
+        rows = [row for year in years for row in inventory.rows[year, CAPITAL] if row["phase_id"] == phase]
+        start, end = inventory.schedule.get(phase, (None, None))
+        series = [inventory.quantity(year, CAPITAL, phase=phase) for year in years if start is not None
+                  and start <= year < end]
+        values = [item.amount for item in series]
+        complete = start is not None and len(series) == end - start and None not in values
+        reasons = {reason for item in series for reason in item.reasons}
+        if not series or not complete:
+            reasons.add(inventory.unavailable or ("DREDGING_STAGE_OUTSIDE_OR_INCOMPLETE_HORIZON"
+                         if start is not None else "DREDGING_STAGE_UNAVAILABLE"))
+        variants = {row["package_variant"] for row in rows if row["package_variant"]}
+        distributions = {tuple(row["stage_volume_range"].items()) for row in rows if row["stage_volume_range"]}
+        residuals = [number(row["residual_deepening_m3"]) for row in rows]
+        residual = sum(residuals, ZERO) if complete and rows and None not in residuals else None
+        results[phase] = {
+            "capital_m3": text(sum(values, ZERO)) if complete else None,
+            "residual_deepening_m3": text(residual),
+            "status": ("illustrative" if any(item.status == "illustrative" for item in series) else "computed")
+            if complete else ("failed" if any(item.status == "failed" for item in series) else "missing_input"),
+            "reason_codes": sorted(reasons), "construction_start_year": start,
+            "first_operation_year": end, "package_variants": sorted(variants),
+            "depths_lws_m": sorted({row["depth_lws_m"] for row in rows if row["depth_lws_m"] is not None}),
+            "vertical_datum": "LWS" if rows and all(row["vertical_datum"] == "LWS" for row in rows) else None,
+            "engineering_stage_range": dict(next(iter(distributions))) if len(distributions) == 1 else None,
+            "interval_kind": "fs_engineering_quantiles" if len(distributions) == 1 else None,
+            "activity_refs": sorted({row["activity_ref"] for row in rows}),
+            "source_ids": sorted({ref for row in rows for ref in row["source_ids"]}),
+        }
+    return results
+
+
+def _sediment(context, scenario, baseline, seed, issues):
+    config = obj(context.inputs.get("risk"))
+    entry = obj(config.get("port_sediment_multiplier"))
+    lower, upper = number(entry.get("lower")), number(entry.get("upper"))
+    sources = set(ids(entry.get("source_ids")))
+    bounded = bool(None not in (lower, upper) and lower <= ONE <= upper and lower < upper
+                   and sources and not sources & scenario.blocked
+                   and entry.get("access") not in {"restricted", "prohibited"})
+    sampling = obj(config.get("port_sediment_sampling"))
+    years = {}
+    for year in context.years:
+        project = scenario.quantity(year, MAINTENANCE)
+        base = baseline.quantity(year, MAINTENANCE)
+        delta = Measure(reasons=issues) if issues else difference(project, base)
+
+        def perturbed(multiplier):
+            return {"scenario": text(project.amount * multiplier), "baseline": text(base.amount * multiplier),
+                    "delta": text(delta.amount * multiplier)}
+
+        usable = delta.amount is not None and bounded
+        reasons = list(delta.reasons)
+        if not bounded:
+            reasons.append("SEDIMENT_STRESS_BOUNDS_UNAVAILABLE")
+        valid_seed = type(seed) is int and seed >= 0
+        config_codes = reasons or ["SEDIMENT_STRESS_UNAVAILABLE"]
+        if usable and not valid_seed:
+            config_codes = ["SAMPLING_SEED_INVALID"]
+        monte_carlo = {"status": "missing_input", "reason_codes": config_codes, "seed": seed}
+        if usable and valid_seed:
+            monte_carlo = simulate(
+                sampling, {"sediment_multiplier": SedimentBound(lower, upper)}, seed,
+                lambda values: {"delta_m3": delta.amount * values["sediment_multiplier"]},
+                {"delta_m3": lambda value: value > ZERO},
+            )
+            # Sampling input is private. The bounds/sources and derived diagnostics explain the output.
+            monte_carlo.pop("distributions", None)
+            monte_carlo.pop("detail", None)
+        years[str(year)] = {
+            "status": "illustrative" if usable else "missing_input", "reference": {
+                "scenario": project.json(), "baseline": base.json(), "delta": delta.json()},
+            "low": perturbed(lower) if usable else None,
+            "high": perturbed(upper) if usable else None,
+            "reason_codes": sorted(set(reasons)), "monte_carlo": monte_carlo,
+        }
+    return {
+        "method": "paired_relative_sediment_volume_screen", "unit": "m3", "annual": years,
+        "interval_kind": "deterministic_scenario_endpoints" if bounded else None,
+        "source_ids": sorted(sources) if bounded else [],
+        "lower": text(lower) if bounded else None, "upper": text(upper) if bounded else None,
+    }
+
+
+def assess_risk(context, scenario, baseline, financial, proposal, issues):
+    depth = context.scenario.get("option_depth_lws_m")
+    phases = [row["phase_id"] for row in context.scenario["phase_schedule"]]
+    case = identifier(financial.get("case_id"))
+    mismatch = bool(
+        any(reason.startswith("ACTIVITY_PROPOSAL_") for reason in issues)
+        or (depth in (-12, -14) and case and not case.startswith(f"{abs(depth)}-"))
+        or ("phase_ids" in financial and financial["phase_ids"] != phases)
+        or ("phase_ids" not in financial and phases != list(PHASES) and case)
+    )
+    funding = {
+        "status": "missing_input" if mismatch else identifier(financial.get("status")) or "missing_input",
+        "case_id": case, "package_id": identifier(financial.get("package_id")),
+        "gap": _finance_measure(financial, "funding_gap", scenario.blocked, "IDR", mismatch=mismatch),
+        "gap_year": _finance_measure(financial, "funding_gap_year", scenario.blocked, "tahun", mismatch=mismatch),
+    }
+    booking_key = "public_mitigation_idr"
+    mitigation = _finance_measure(financial, booking_key, scenario.blocked, "IDR", mismatch=mismatch)
+    mitigation.update(
+        cost_metric_ref=booking_key, booking_owner="finance",
+        timing=_finance_measure(financial, "public_mitigation_year", scenario.blocked, "tahun", mismatch=mismatch),
+        reason_codes=mitigation["reason_codes"] + (["MITIGATION_OVERRIDE_UNBOOKED"] if
+            mitigation["value"] is None and obj(obj(proposal.get("groups")).get("environment")).get(
+                "mitigation_cost") is not None else []),
+        residual_risk_status="missing_input", residual_reason_codes=["MITIGATION_EFFECTIVENESS_UNVERIFIED"],
+    )
+    seed = context.scenario.get("seed")
+    seed = seed if type(seed) is int else None
+    branch = scenario.diagnostics.get("comparison_depth_lws_m")
+    return {
+        "status": "partial" if not scenario.unavailable else "missing_input",
+        "method_id": "risk.port.v1", "scenario_ref": scenario.ref, "baseline_ref": baseline.ref,
+        "case_id": identifier(proposal.get("case_id")), "depth_lws_m": depth,
+        "comparison_depth_lws_m": branch if branch in (-12, -14) else None,
+        "seed": seed, "horizon": [context.years.start, context.years.stop - 1],
+        "dredging_by_phase": _dredging_by_phase(scenario, context.years),
+        "sediment": _sediment(context, scenario, baseline, seed, issues),
+        "funding": funding, "mitigation": mitigation,
+        "reason_codes": ["ENVIRONMENTAL_DAMAGE_AND_RESIDUAL_RISK_UNVERIFIED"],
+    }
