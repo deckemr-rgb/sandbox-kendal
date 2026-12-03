@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "../../web/node_modules/@playwright/test";
 
@@ -22,7 +23,8 @@ test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ p
   await submit.click();
   const response = await runResponse;
   expect(response.ok()).toBe(true);
-  const run = await response.json();
+  const storedBody = await response.body();
+  const run = JSON.parse(storedBody.toString("utf8"));
   expect(run.baseline_ref).toBe("kopi-sukorejo-baseline@1");
   expect(run.comparisons.map((entry: { scenario_ref: string }) => entry.scenario_ref).sort()).toEqual([
     "kopi-sukorejo-plan@1", "kopi-sukorejo-stress@1",
@@ -46,7 +48,8 @@ test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ p
   const download = await downloadPromise;
   const path = await download.path();
   expect(path).not.toBeNull();
-  expect(JSON.parse(await readFile(path!, "utf8"))).toEqual(run);
+  const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+  expect(digest(await readFile(path!))).toBe(digest(storedBody));
 
   await page.getByRole("button", { name: "Ulangi run tersimpan" }).click();
   await expect(page.getByText(/Replay cocok/)).toBeVisible();
