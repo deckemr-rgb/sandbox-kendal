@@ -136,3 +136,24 @@ def _policies(financial, area, ecology):
                                                                if "source_id" in s],
                      "responsible_party": owner, "timing": timing, "monitoring": action})
     return rows
+
+def compare(proposal, seed):
+    """Return the deterministic result consumed by the v3 store and its exports."""
+    from kendal.regional.port import assess_port as assess_regional
+    from kendal.environment.port import assess_port as assess_environment
+    from kendal.horizons import horizon_summary
+
+    context, selection = port_context(proposal, seed)
+    modeled, baseline = paired_activity(context)
+    financial = finance_for_scope(proposal, selection)
+    regional = assess_regional(context, modeled, baseline, financial, proposal)
+    environment = assess_environment(context, modeled, baseline, financial, proposal)
+    schedule = context.scenario["phase_schedule"]
+    series = modeled["metrics"] + regional["metrics"] + environment["metrics"]
+    operation = schedule[0]["operation_year"] if schedule else port_package()["timing"]["t1_operation"]
+    return {
+        "finance": financial, "activity": modeled, "baseline_activity": baseline, "regional": regional,
+        "environment": environment, "policy": _policies(financial, regional, environment),
+        "phase_schedule": schedule, "horizons": horizon_summary(series, operation, context.scenario["end_year"], "33.24"),
+        "end_year": context.scenario["end_year"], "status": "partial",
+    }
