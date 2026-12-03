@@ -1,6 +1,7 @@
 import type { CustomLayerInterface, Map as AtlasMap } from "maplibre-gl";
 import {
-  atlasResponse, canopyMesh, landmarkMesh, mercatorOrigin, treeModels, type AtlasCatalog,
+  atlasResponse, buildingMesh, canopyMesh, landmarkMesh, mercatorOrigin, treeModels, visibleBuildings,
+  type AtlasCatalog, type AtlasBuildingCatalog,
 } from "./map-model-data";
 
 export const modelLayerId = "kendal-model-atlas";
@@ -22,7 +23,7 @@ void main() { atlasColor = vec4(color, 1.0); }
 `;
 
 type Batch = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; vertices: number; trees: number };
-export type ModelDraw = { landmarks: string[]; canopyTiles: string[]; trees: number };
+export type ModelDraw = { landmarks: string[]; canopyTiles: string[]; trees: number; buildings: number; buildingLods: number[] };
 export type ModelStatus = { draw: ModelDraw; issue?: boolean };
 
 function createProgram(gl: WebGL2RenderingContext) {
@@ -63,11 +64,14 @@ function overlaps([west, south, east, north]: number[], area: number[]) {
 export function atlasModels(
   report: (status: ModelStatus) => void,
   onCatalog: (catalog: AtlasCatalog) => void,
+  showBuildings = false,
 ): CustomLayerInterface {
   const life = new AbortController();
   const batches = new Map<string, Batch>();
   let batchLoad: AbortController | undefined;
   let details: AtlasCatalog | undefined;
+  let buildings: AtlasBuildingCatalog | undefined;
+  let buildingsLoading = false;
   let program: WebGLProgram;
   let gl: WebGL2RenderingContext;
   let map: AtlasMap;
@@ -90,7 +94,22 @@ export function atlasModels(
     const tiles = vegetation.tiles.filter(item => overlaps(item.bbox, area)).map(item => ({
       item, distance: Math.hypot(center.lng - (item.bbox[0] + item.bbox[2]) / 2, center.lat - (item.bbox[1] + item.bbox[3]) / 2),
     })).sort((a, b) => a.distance - b.distance).slice(0, map.getZoom() >= 12 ? 4 : 2).map(({ item }) => item);
-    const next = new Set([...relevant, ...tiles].map(item => item.url));
+    if (showBuildings && map.getZoom() >= 11 && !buildings && !buildingsLoading) {
+      buildingsLoading = true;
+      void atlasResponse("/wilayah-data/atlas/bangunan.json", life.signal)
+        .then(response => response.json() as Promise<AtlasBuildingCatalog>)
+        .then(value => {
+          if (life.signal.aborted) return;
+          buildings = value;
+          return refresh();
+        }).catch(() => {
+          if (life.signal.aborted) return;
+          issue = true;
+          map.triggerRepaint();
+        }).finally(() => { buildingsLoading = false; });
+    }
+    const structures = buildings ? visibleBuildings(buildings, area, center.lng, center.lat, map.getZoom()) : [];
+    const next = new Set([...relevant, ...tiles, ...structures].map(item => item.url));
     if (next.size === active.size && [...next].every(key => active.has(key))) return;
 
     batchLoad?.abort();
@@ -116,6 +135,9 @@ export function atlasModels(
     map.triggerRepaint();
     for (const entry of relevant) if (!batches.has(entry.url)) {
       void landmarkMesh(entry, signal).then(mesh => attach(entry.url, mesh)).catch(failed);
+    }
+    for (const tile of structures) if (!batches.has(tile.url)) {
+      void buildingMesh(tile, signal).then(mesh => attach(tile.url, mesh)).catch(failed);
     }
     const needed = tiles.filter(tile => !batches.has(tile.url));
     if (needed.length) {
@@ -148,7 +170,7 @@ export function atlasModels(
         });
     },
     render(_context, input) {
-      const draw: ModelDraw = { landmarks: [], canopyTiles: [], trees: 0 };
+      const draw: ModelDraw = { landmarks: [], canopyTiles: [], trees: 0, buildings: 0, buildingLods: [] };
       if (batches.size) {
         const matrix = input.defaultProjectionData.mainMatrix;
         const local = new Float32Array(matrix);
@@ -165,6 +187,10 @@ export function atlasModels(
           if (batch.trees) {
             draw.canopyTiles.push(url);
             draw.trees += batch.trees;
+          } else if (url.includes("/bangunan/")) {
+            draw.buildings++;
+            const lod = url.includes("/16/") ? 16 : 14;
+            if (!draw.buildingLods.includes(lod)) draw.buildingLods.push(lod);
           } else {
             draw.landmarks.push(url.split("/").pop()!);
           }

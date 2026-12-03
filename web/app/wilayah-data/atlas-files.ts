@@ -157,6 +157,7 @@ export async function boundary(level: "kecamatan" | "desa", expectedHash: string
 function byteRange(value: string, size: number) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(value);
   if (!match || (!match[1] && !match[2])) return null;
+  if ((match[1] && !Number.isSafeInteger(Number(match[1]))) || (match[2] && !Number.isSafeInteger(Number(match[2])))) return null;
   const first = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
   const last = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
   return Number.isSafeInteger(first) && first >= 0 && first <= last && first < size ? { first, last } : null;
@@ -250,8 +251,47 @@ export function atlasAsset(request: Request, [pack, ...segments]: string[]) {
     return new Response(null, { status: 404 });
   }
   const path = segments.join("/");
-  if (pack === "gabungan" && landmarkPath.test(path)) return streamAsset(request, pack, path, "model/gltf-binary");
+  if (pack === "gabungan" && path === "permukaan/permukaan.pmtiles") {
+    return streamAsset(request, pack, path, "application/vnd.pmtiles");
+  }
+  if (pack === "gabungan" && (landmarkPath.test(path) || buildingPath.test(path))) return streamAsset(request, pack, path, "model/gltf-binary");
   if (pack === "vegetasi" && treePath.test(path)) return streamAsset(request, pack, path, "model/gltf-binary");
   if (pack === "vegetasi" && canopyPath.test(path)) return streamAsset(request, pack, path, "application/octet-stream");
   return new Response(null, { status: 404 });
+}
+
+type BuildingTile = { url: string; transform: number[]; region: number[]; sha256: string; lod: 14 | 16 };
+const buildingPath = /^bangunan\/(14|16)\/\d{1,5}-\d{1,5}\.glb$/;
+const decoderHash = "d428e73a000057c6c94bfcedc3412d0c2dc14ca8800e88553aab05113ad2bf19";
+
+export async function buildingCatalog() {
+  const [manifest, tiles] = await Promise.all([
+    inventory("gabungan"), catalogFile<{root: Tile}>("gabungan", "bangunan/tileset.json"),
+  ]);
+  function entry(tile: Tile, lod: 14 | 16): BuildingTile {
+    const path = "bangunan/" + tile.content?.uri;
+    if (!buildingPath.test(path) || !path.startsWith("bangunan/" + lod + "/") ||
+        !finite(tile.transform, 16) || !finite(tile.boundingVolume?.region, 6)) {
+      throw new Error("Ubin bangunan Atlas tidak sah.");
+    }
+    return {url: url("gabungan", path), transform: tile.transform, region: tile.boundingVolume.region,
+      sha256: getEntry(manifest.entries, path).sha256, lod};
+  }
+  const seen = new Set<string>();
+  const groups = (tiles.root.children ?? []).map(tile => ({
+    ...entry(tile, 14), children: (tile.children ?? []).map(child => entry(child, 16)),
+  }));
+  for (const group of groups) for (const item of [group, ...group.children]) {
+    if (seen.has(item.url)) throw new Error("Jalur ubin bangunan duplikat.");
+    seen.add(item.url);
+  }
+  if (!seen.size) throw new Error("Katalog ubin bangunan kosong.");
+  return {tiles: groups};
+}
+
+export async function meshoptDecoder() {
+  const data = await bytes("public/vendor/meshopt_decoder.module.js", 100_000);
+  if (createHash("sha256").update(data).digest("hex") !== decoderHash) return unavailable();
+  return new Response(new Uint8Array(data), {headers: {"Content-Type": "text/javascript; charset=utf-8",
+    "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}});
 }

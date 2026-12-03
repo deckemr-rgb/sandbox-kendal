@@ -1,5 +1,5 @@
 import { MercatorCoordinate } from "maplibre-gl";
-import { decodeGlb, type Mesh, type Vec3 } from "./map-glb";
+import { decodeGlb, type Mesh, type Meshopt, type Vec3 } from "./map-glb";
 
 type Model = { url: string; sha256: string };
 export type Landmark = Model & { transform: number[]; region: number[] };
@@ -21,14 +21,15 @@ export async function atlasResponse(url: string, signal: AbortSignal) {
   return response;
 }
 
-async function model(entry: Model, signal: AbortSignal) {
+async function model(entry: Model, signal: AbortSignal, decoder?: Meshopt) {
   const response = await atlasResponse(entry.url, signal);
   const bytes = await response.arrayBuffer();
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   if (Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("") !== entry.sha256) {
     throw new Error("Checksum GLB Atlas berbeda dari manifest.");
   }
-  return decodeGlb(bytes);
+  signal.throwIfAborted();
+  return decodeGlb(bytes, decoder);
 }
 
 function geographic([x, y, z]: Vec3): Vec3 {
@@ -57,8 +58,8 @@ function ecefPosition(m: number[], x: number, y: number, z: number): Vec3 {
   ];
 }
 
-export async function landmarkMesh(entry: Landmark, signal: AbortSignal) {
-  const { vertices } = await model(entry, signal);
+export async function landmarkMesh(entry: Landmark, signal: AbortSignal, decoder?: Meshopt) {
+  const { vertices } = await model(entry, signal, decoder);
   for (let i = 0; i < vertices.length; i += 6) {
     const [x, y, z] = mercator(ecefPosition(entry.transform, vertices[i], -vertices[i + 2], vertices[i + 1]));
     vertices[i] = x;
@@ -111,4 +112,45 @@ export async function canopyMesh(tile: CanopyTile, origin: Vec3, trees: Mesh[], 
     count++;
   }
   return { vertices: new Float32Array(vertices), count };
+}
+
+export type AtlasBuildingTile = Landmark & {lod: 14 | 16};
+export type AtlasBuildingCatalog = {tiles: (AtlasBuildingTile & {children: AtlasBuildingTile[]})[]};
+
+function combineFrames(parent: number[], child: number[]) {
+  return Array.from({length: 16}, (_, offset) => {
+    const row = offset % 4, col = offset - row;
+    return parent[row] * child[col] + parent[row + 4] * child[col + 1] +
+      parent[row + 8] * child[col + 2] + parent[row + 12] * child[col + 3];
+  });
+}
+
+export function visibleBuildings(index: AtlasBuildingCatalog, area: number[], lon: number, lat: number, zoom: number) {
+  if (zoom < 11) return [];
+  const overlaps = ([w,s,e,n]: number[]) => w <= area[2] && e >= area[0] && s <= area[3] && n >= area[1];
+  const degrees = ({region}: AtlasBuildingTile) => region.slice(0, 4).map(value => value / rad);
+  const order = (tile: AtlasBuildingTile) => {
+    const [w,s,e,n] = degrees(tile);
+    // Prefer the tile under the camera, followed by its nearest neighbors.
+    return Math.hypot(lon - Math.min(e, Math.max(w, lon)), lat - Math.min(n, Math.max(s, lat)));
+  };
+  const groups = index.tiles.filter(tile => overlaps(degrees(tile)));
+  const lod = zoom < 14.5 ? groups : groups.flatMap(group => group.children.length ? group.children
+    .filter(child => overlaps(degrees(child))).map(child => ({...child, transform: combineFrames(group.transform, child.transform)})) : [group]);
+  return lod.sort((a, b) => order(a) - order(b)).slice(0, zoom < 14.5 ? 4 : 8);
+}
+
+let loadingDecoder: Promise<Meshopt> | undefined;
+async function buildingDecoder() {
+  const url = "/wilayah-data/atlas/meshopt.mjs";
+  loadingDecoder ??= import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
+    .then(async ({MeshoptDecoder}: {MeshoptDecoder: Meshopt}) => { await MeshoptDecoder.ready; return MeshoptDecoder; })
+    .catch(error => { loadingDecoder = undefined; throw error; });
+  return loadingDecoder;
+}
+
+export async function buildingMesh(tile: AtlasBuildingTile, signal: AbortSignal) {
+  const decoder = await buildingDecoder();
+  signal.throwIfAborted();
+  return landmarkMesh(tile, signal, decoder);
 }

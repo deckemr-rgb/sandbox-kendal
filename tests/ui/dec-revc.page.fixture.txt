@@ -1,0 +1,31 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import CountySpatialMap from "../../kabupaten/map-county";
+import type { MapFocus } from "../../kabupaten/map";
+import SiteEditor from "../../kabupaten/site-editor";
+
+export default function RevcTestPage() {
+  const [editor, setEditor] = useState(false);
+  const [focus, setFocus] = useState<MapFocus>();
+  const [zoom, setZoom] = useState(0);
+
+  useEffect(() => setEditor(window.location.search === "?editor=1"), []);
+
+  async function lod(z: number) {
+    const response = await fetch("/wilayah-data/atlas/katalog.json");
+    if (!response.ok) return;
+    const catalog = await response.json();
+    const [w, s, e, n] = catalog.landmarks.find((item: {url: string}) => item.url.endsWith("/masjid-agung.glb")).region;
+    setFocus({key: z, zoom: z, pitch: 48, center: [(w + e) * 90 / Math.PI, (s + n) * 90 / Math.PI]});
+  }
+
+  return <main style={{margin: "16px auto", maxWidth: 1280, padding: "0 12px"}}>
+    {editor ? <SiteEditor proposalId="revc-browser" scenarioRef="port-test" /> : <>
+      <div><button type="button" onClick={() => lod(13.5)}>Uji LOD 14</button>
+        <button type="button" onClick={() => lod(15.3)}>Uji LOD 16</button>
+        <output aria-label="Viewport uji">{zoom.toFixed(1)}</output></div>
+      <CountySpatialMap focus={focus} onViewport={viewport => setZoom(viewport.zoom)}/>
+    </>}
+  </main>;
+}

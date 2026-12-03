@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
+import { PMTiles } from "pmtiles";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
-import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import type { FeatureCollection, Geometry, MultiPolygon, Polygon } from "geojson";
 import { terrainProtocol, terrainTiles, tileSize } from "./terrain";
 import { atlasModels, modelLayerId, type ModelStatus } from "./map-model-layer";
 import type { AtlasCatalog } from "./map-model-data";
 import { metrics, type Dimension, type RegionResult } from "./projection";
+import { extentIntersects, countyExtent, type Extent, type LonLat } from "../wilayah-data/map-revc-contract";
 import "./map-local.css";
 
 type Boundaries = FeatureCollection<Polygon | MultiPolygon, { nama: string }>;
@@ -20,9 +22,33 @@ const sourceId = "kendal-wilayah";
 const fillId = "kendal-dampak";
 const lineId = "kendal-batas";
 const dem = "kendal-terrain";
+const imagerySource = "kendal-ortofoto";
+const imageryArchive = "/wilayah-data/atlas/gabungan/permukaan/permukaan.pmtiles";
+const imageryProtocol = "kendal-imagery";
+const overlaySource = "kendal-objects";
+const overlayLayers = ["kendal-object-fill", "kendal-object-volume", "kendal-object-line", "kendal-object-point"];
+const emptyOverlay: FeatureCollection = {type: "FeatureCollection", features: []};
+export type MapViewport = {extent: Extent; center: LonLat; zoom: number; bearing: number; pitch: number};
+export type MapFocus = {key: string | number; center: LonLat; zoom: number; pitch?: number};
+type MapExtensions = {
+  overlay?: FeatureCollection;
+  onObjectSelect?: (id: string) => void;
+  onPoint?: (point: LonLat) => void;
+  onViewport?: (viewport: MapViewport) => void;
+  focus?: MapFocus;
+  atlasBuildings?: boolean;
+  imagery?: boolean;
+  condition?: boolean;
+};
 const zeroColor = "#557483", missingColor = "#263a49", negativeColor = "#ef9d91";
 const formatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 const terrainListeners = new Set<() => void>();
+let imageryUsers = 0;
+let transparent: Promise<ArrayBuffer> | undefined;
+function transparentTile() {
+  transparent ??= new OffscreenCanvas(1, 1).convertToBlob().then(blob => blob.arrayBuffer());
+  return transparent;
+}
 
 function picturePoint(lon: number, lat: number): [number, number] {
   return [(lon - bounds[0][0]) * 810, (bounds[1][1] - lat) * 818];
@@ -47,19 +73,30 @@ function scaleColor(value: number | null, max: number, positive: string) {
   return "rgb(" + end.map((channel, i) => Math.round(start[i] * (1 - t) + channel * t)).join(",") + ")";
 }
 
-export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, presentation }: {
+function fallbackShape(geometry: Geometry) {
+  if (geometry.type === "Polygon" || geometry.type === "MultiPolygon") return flatPath(geometry);
+  const parts = geometry.type === "LineString" ? [geometry.coordinates] : geometry.type === "MultiLineString" ? geometry.coordinates : [];
+  return parts.map(part => part.map(([x, y], index) => (index ? "L" : "M") + picturePoint(x, y).join(",")).join(" ")).join(" ");
+}
+
+export function WilayahMap({level, rows, dimension, chosen, site, onSelect, presentation, overlay = emptyOverlay,
+  onObjectSelect, onPoint, onViewport, focus, atlasBuildings = false, imagery = false, condition = false}: {
   level: Level; rows: MapRow[]; dimension: Dimension; chosen: string;
   site?: [number, number]; onSelect: (id: string) => void; presentation?: Presentation;
-}) {
+} & MapExtensions) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const marker = useRef<maplibregl.Marker | null>(null);
-  const select = useRef(onSelect);
+  const handlers = useRef({onSelect, onObjectSelect, onPoint, onViewport});
+  const lastFocus = useRef<string | number | undefined>(undefined);
+  useEffect(() => { handlers.current = {onSelect, onObjectSelect, onPoint, onViewport}; },
+    [onSelect, onObjectSelect, onPoint, onViewport]);
   const [ready, setReady] = useState(false);
   const [terrainReady, setTerrainReady] = useState(false);
   const [mode, setMode] = useState<"3d" | "2d">("3d");
   const [failure, setFailure] = useState<Failure>();
   const [loadError, setLoadError] = useState(false);
+  const [imageryError, setImageryError] = useState(false);
   const [features, setFeatures] = useState<{ level: Level; geo: Boundaries; offline: boolean }>();
   const [modelStatus, setModelStatus] = useState<ModelStatus>();
   const [catalog, setCatalog] = useState<AtlasCatalog>();
@@ -79,12 +116,11 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
       id: String(feature.id),
       properties: {
         ...feature.properties,
-        color: scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
+        color: condition ? "#274d55" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
       },
     })),
-  }), [data, values, max, spec.color]);
+  }), [data, values, max, spec.color, condition]);
 
-  useEffect(() => { select.current = onSelect; }, [onSelect]);
   useEffect(() => {
     const controller = new AbortController();
     setLoadError(false);
@@ -142,7 +178,7 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
           style: {
             version: 8,
             sources: { "kendal-shade": demSource, [dem]: demSource,
-              [sourceId]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+              [sourceId]: { type: "geojson", data: emptyOverlay }, [overlaySource]: {type: "geojson", data: emptyOverlay},
             },
             layers: [
               { id: "sea", type: "background", paint: { "background-color": "#102636" } },
@@ -151,6 +187,21 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
                   "hillshade-accent-color": "#284051", "hillshade-exaggeration": .58 } },
               { id: fillId, type: "fill", source: sourceId, paint: { "fill-color": ["get", "color"], "fill-opacity": .58 } },
               { id: lineId, type: "line", source: sourceId, paint: { "line-color": "#86a9a9", "line-width": 1 } },
+              { id: overlayLayers[0], type: "fill", source: overlaySource, filter: ["==", ["geometry-type"], "Polygon"],
+                paint: {"fill-color": ["coalesce", ["get", "color"], "#4da99a"], "fill-opacity": .57} },
+              { id: overlayLayers[1], type: "fill-extrusion", source: overlaySource,
+                filter: ["all", ["==", ["geometry-type"], "Polygon"], [">", ["number", ["get", "heightM"], 0], 0]],
+                paint: {"fill-extrusion-color": ["coalesce", ["get", "color"], "#4da99a"],
+                  "fill-extrusion-base": ["max", 0, ["number", ["get", "baseM"], 0]],
+                  "fill-extrusion-height": ["+", ["number", ["get", "heightM"], 0], ["max", 0, ["number", ["get", "baseM"], 0]]],
+                  "fill-extrusion-opacity": .78} },
+              { id: overlayLayers[2], type: "line", source: overlaySource, filter: ["in", ["geometry-type"], ["literal", ["LineString", "Polygon"]]],
+                paint: {"line-color": ["coalesce", ["get", "color"], "#5bd3c1"],
+                  "line-width": ["case", ["boolean", ["get", "selected"], false], 4, 1.6], "line-opacity": .92,
+                  "line-dasharray": ["case", ["boolean", ["get", "oldFootprint"], false], ["literal", [2, 2]], ["literal", [1, 0]]]} },
+              { id: overlayLayers[3], type: "circle", source: overlaySource, filter: ["==", ["geometry-type"], "Point"],
+                paint: {"circle-color": ["coalesce", ["get", "color"], "#f8ce76"], "circle-radius": 4.5,
+                  "circle-stroke-width": 1, "circle-stroke-color": "#122a38"} },
             ],
             terrain: { source: dem, exaggeration: 1 },
           },
@@ -169,13 +220,35 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
       instance.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
       instance.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
       instance.once("load", () => {
-        instance.on("click", fillId, event => {
-          const id = event.features?.[0]?.id;
-          if (id !== undefined) select.current(String(id));
+        instance.on("click", event => {
+          if (handlers.current.onPoint) {
+            handlers.current.onPoint([event.lngLat.lng, event.lngLat.lat]);
+            return;
+          }
+          const found = instance.queryRenderedFeatures(event.point, {layers: overlayLayers})
+            .find(feature => typeof feature.properties.featureId === "string");
+          if (found && handlers.current.onObjectSelect) {
+            handlers.current.onObjectSelect(found.properties.featureId);
+            return;
+          }
+          const district = instance.queryRenderedFeatures(event.point, {layers: [fillId]})[0]?.id;
+          if (district !== undefined) handlers.current.onSelect(String(district));
         });
-        instance.on("mouseenter", fillId, () => { instance.getCanvas().style.cursor = "pointer"; });
-        instance.on("mouseleave", fillId, () => { instance.getCanvas().style.cursor = ""; });
+        const viewport = () => {
+          const center = instance.getCenter();
+          const box = instance.getBounds();
+          const wide: Extent = [box.getWest(), box.getSouth(), box.getEast(), box.getNorth()];
+          const extent: Extent = extentIntersects(wide, countyExtent)
+            ? [Math.max(wide[0], countyExtent[0]), Math.max(wide[1], countyExtent[1]),
+                Math.min(wide[2], countyExtent[2]), Math.min(wide[3], countyExtent[3])]
+            : countyExtent;
+          handlers.current.onViewport?.({extent, center: [center.lng, center.lat],
+            zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch()});
+        };
+        instance.on("moveend", viewport);
+        instance.on("resize", viewport);
         instance.fitBounds(bounds, { padding: 38, duration: 0 });
+        viewport();
         instance.on("idle", () => {
           element.dataset.wilayahRendered = String(instance.queryRenderedFeatures(undefined, { layers: [fillId] }).length);
         });
@@ -198,6 +271,7 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || offline) return;
+    map.setLayoutProperty(overlayLayers[1], "visibility", mode === "3d" ? "visible" : "none");
     if (mode === "3d") {
       map.setLayoutProperty("relief", "visibility", "visible");
       map.setTerrain({ source: dem, exaggeration: 1 });
@@ -205,7 +279,7 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
       map.touchPitch.enable();
       map.touchZoomRotate.enableRotation();
       try {
-        map.addLayer(atlasModels(setModelStatus, setCatalog));
+        map.addLayer(atlasModels(setModelStatus, setCatalog, atlasBuildings));
       } catch {
         setFailure("webgl");
       }
@@ -220,7 +294,7 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
     return () => {
       if (mapRef.current === map && map.getLayer(modelLayerId)) map.removeLayer(modelLayerId);
     };
-  }, [ready, mode, offline]);
+  }, [ready, mode, offline, atlasBuildings]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -241,6 +315,58 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
     marker.current.setLngLat(site).addTo(map);
   }, [ready, site, offline]);
 
+  useEffect(() => {
+    if (!ready || offline) return;
+    mapRef.current?.getSource<GeoJSONSource>(overlaySource)?.setData(overlay);
+  }, [ready, offline, overlay]);
+
+  useEffect(() => {
+    if (!ready || offline || !focus || lastFocus.current === focus.key) return;
+    lastFocus.current = focus.key;
+    mapRef.current?.jumpTo({center: focus.center, zoom: focus.zoom, pitch: mode === "2d" ? 0 : focus.pitch});
+  }, [ready, offline, focus, mode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || offline || !map || !imagery) return;
+    setImageryError(false);
+    const url = window.location.origin + imageryArchive;
+    if (!imageryUsers++) {
+      const archive = new PMTiles(url);
+      maplibregl.addProtocol(imageryProtocol, async ({url: tile}, controller) => {
+        const coords = /^kendal-imagery:\/\/(\d+)\/(\d+)\/(\d+)$/.exec(tile);
+        if (!coords) throw new Error("URL ubin citra Kendal tidak sah.");
+        try {
+          const [z, x, y] = coords.slice(1).map(Number);
+          const result = await archive.getZxy(z, x, y, controller.signal);
+          controller.signal.throwIfAborted();
+          return {data: result?.data ?? (await transparentTile()).slice(0)};
+        } catch (cause) {
+          if (controller.signal.aborted) throw cause;
+          throw new Error("Citra Atlas tidak dapat dibaca.", {cause});
+        }
+      });
+    }
+    const error = (event: {sourceId?: string; error: unknown}) => {
+      if (event.sourceId === imagerySource || String(event.error).includes("Citra Atlas")) setImageryError(true);
+    };
+    map.on("error", error);
+    map.addSource(imagerySource, {type: "raster", tiles: [imageryProtocol + "://{z}/{x}/{y}"],
+      tileSize: 256, minzoom: 8, maxzoom: 17, bounds: countyExtent});
+    map.addLayer({id: imagerySource, type: "raster", source: imagerySource,
+      paint: {"raster-opacity": .85, "raster-fade-duration": 0}}, fillId);
+    map.setPaintProperty(fillId, "fill-opacity", .19);
+    return () => {
+      map.off("error", error);
+      if (mapRef.current === map && map.getLayer(imagerySource)) {
+        map.removeLayer(imagerySource);
+        map.removeSource(imagerySource);
+        map.setPaintProperty(fillId, "fill-opacity", .58);
+      }
+      if (--imageryUsers === 0) maplibregl.removeProtocol(imageryProtocol);
+    };
+  }, [ready, offline, imagery]);
+
   function toggleTerrain() {
     const next = mode === "3d" ? "2d" : "3d";
     mapRef.current?.jumpTo({ pitch: next === "3d" ? 44 : 0, bearing: next === "3d" ? -10 : 0 });
@@ -260,16 +386,31 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
   const atlasLayers = [draw?.landmarks.length ? "bangunan" : "", draw?.trees ? "vegetasi" : ""].filter(Boolean);
   const sitePoint = site && picturePoint(...site);
   return <div className="kw-map-frame kc-map-frame" aria-describedby={help}>
-    <div className="kw-map" role="region" aria-label="Peta dampak Kabupaten Kendal" ref={container} hidden={offline}
+    <div className="kw-map" role="region" aria-label={condition ? "Peta kondisi Kabupaten Kendal" : "Peta dampak Kabupaten Kendal"} ref={container} hidden={offline}
       data-map-mode={activeMode} data-atlas-landmarks={draw?.landmarks.length ? draw.landmarks.join(",") : undefined}
-      data-atlas-vegetation={draw?.trees || undefined} data-atlas-canopy-tiles={draw?.canopyTiles.length ? draw.canopyTiles.join(",") : undefined}/>
+      data-atlas-building-lods={draw?.buildingLods.length ? draw.buildingLods.join(",") : undefined} data-atlas-vegetation={draw?.trees || undefined} data-atlas-canopy-tiles={draw?.canopyTiles.length ? draw.canopyTiles.join(",") : undefined}/>
     {offline && <svg viewBox="0 0 377 407" role="img" aria-label="Batas wilayah Kendal dua dimensi">
       {marked.features.map(feature => {
         const id = String(feature.id);
         const color = (feature.properties as { color?: string })?.color;
         return <path key={id} data-region-id={id} d={flatPath(feature.geometry)} fillRule="evenodd" fill={color}
           stroke={id === chosen ? "#fff" : "#91a9b2"} strokeWidth={id === chosen ? 1.55 : .6}
-          onClick={() => select.current(id)}><title>{feature.properties.nama}</title></path>;
+          onClick={() => handlers.current.onSelect(id)}><title>{feature.properties.nama}</title></path>;
+      })}
+      {overlay.features.map((feature, index) => {
+        if (!feature.geometry) return null;
+        const from = feature.properties ?? {};
+        const color = typeof from.color === "string" ? from.color : "#59dcc9";
+        const id = typeof from.featureId === "string" ? from.featureId : undefined;
+        const selectObject = id ? () => handlers.current.onObjectSelect?.(id) : undefined;
+        if (feature.geometry.type === "Point") {
+          const [x, y] = picturePoint(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
+          return <circle key={index} cx={x} cy={y} r={2.2} fill={color} onClick={selectObject}/>;
+        }
+        const polygon = ["Polygon", "MultiPolygon"].includes(feature.geometry.type);
+        return <path key={index} d={fallbackShape(feature.geometry)} fill={polygon ? color : "none"} fillOpacity={.52}
+          fillRule="evenodd" stroke={color} strokeWidth={from.selected ? 2.7 : 1.1}
+          strokeDasharray={from.oldFootprint ? "3 2" : undefined} onClick={selectObject}/>;
       })}
       {sitePoint && <circle cx={sitePoint[0]} cy={sitePoint[1]} r="4" fill="#fad276" stroke="#142732" data-site-marker="true">
         <title>Tapak proyek</title>
@@ -285,18 +426,21 @@ export function WilayahMap({ level, rows, dimension, chosen, site, onSelect, pre
       {failure === "webgl" && <p role="status">WebGL tidak tersedia. Gunakan batas 2D dan tabel wilayah.</p>}
       {failure === "atlas" && <p role="status">Aset Atlas tidak tersedia. Gunakan batas 2D tersimpan dan tabel wilayah.</p>}
       {oldBoundaries && failure !== "atlas" && <p role="status">Menggunakan snapshot batas BIG tersederhana.</p>}
+      {imagery && imageryError && <p role="status">Citra Atlas tidak tersedia.</p>}
+      {imagery && ready && !offline && !imageryError && <p>Citra Atlas · Juli 2024–Agustus 2025 · konteks</p>}
       {loadError && <p role="status">Batas wilayah sedang tidak tersedia. Gunakan tabel wilayah.</p>}
       {activeMode === "3d" && atlasLayers.length > 0 && <p>Atlas · {atlasLayers.join(" dan ")} 3D</p>}
       {activeMode === "3d" && modelStatus?.issue && <p role="status">Sebagian model Atlas gagal dimuat.</p>}
     </div>
     <div className="kc-map-footer">
-      <div className="kc-map-legend" aria-label="Legenda peta">
+      {!condition && <div className="kc-map-legend" aria-label="Legenda peta">
         <strong>{spec.title} ({spec.unit})</strong>
         <div><i style={{ background: spec.color }}/>{max ? "+" + formatter.format(max) : "Positif"}
           {hasNegative && <><i style={{ background: negativeColor }}/>{formatter.format(-max)}</>}
           <i style={{ background: zeroColor }}/>0 <i style={{ background: missingColor }}/>Data kosong
           <i style={{ background: "#fad276" }}/>Tapak</div>
       </div>
+      }
       <details className="kc-map-credits">
         <summary>Sumber peta</summary>
         <p>Batas Badan Informasi Geospasial (BIG) · olahan Atlas Kendal untuk pemakaian lokal.</p>

@@ -34,6 +34,8 @@ export function terrainTiles(archiveUrl: string, tileDecoded: () => void) {
     const match = /^kendal-dem:\/\/(\d+)\/(\d+)\/(\d+)$/.exec(url);
     if (!match) throw new Error("Invalid Kendal elevation tile.");
     const [z, x, y] = match.slice(1).map(Number);
+    controller.signal.throwIfAborted();
+    if (z < 8 || z > 14 || x < 0 || y < 0 || x >= 2 ** z || y >= 2 ** z) throw new Error("Kendal elevation tile is out of range.");
     // Atlas stores even zooms. Crop the corresponding quadrant for intervening zooms.
     const missingLevel = z % 2 === 1;
     try {
@@ -41,7 +43,8 @@ export function terrainTiles(archiveUrl: string, tileDecoded: () => void) {
         await archive.getZxy(z, x, y, controller.signal);
       if (resolution) {
         const data = missingLevel ? await crop(resolution.data, x, y) : resolution.data;
-        if (!controller.signal.aborted) tileDecoded();
+        controller.signal.throwIfAborted();
+        tileDecoded();
         return { data };
       }
     } catch (cause) {
@@ -49,6 +52,8 @@ export function terrainTiles(archiveUrl: string, tileDecoded: () => void) {
       throw new Error("kendal-dem: gagal membaca medan Atlas.", { cause });
     }
     empty ??= seaLevel();
-    return { data: (await empty).slice(0) };
+    const data = await empty;
+    controller.signal.throwIfAborted();
+    return { data: data.slice(0) };
   };
 }
