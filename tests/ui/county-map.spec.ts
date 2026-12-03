@@ -104,6 +104,16 @@ test("terrain, landmark GLBs and canopy records draw in 3D and turn off in 2D", 
   await expect(map).not.toHaveAttribute("data-atlas-vegetation");
   await page.getByRole("button", { name: "Tampilkan 3D" }).click();
   await expect(map).toHaveAttribute("data-atlas-vegetation", /[1-9]\d*/, { timeout: 35000 });
+  const recovered = await page.evaluate(async () => {
+    const asset = "/wilayah-data/medan.pmtiles";
+    const controller = new AbortController();
+    const first = await fetch(asset, { headers: { Range: "bytes=0-4194303" }, signal: controller.signal });
+    await first.body?.getReader().read();
+    controller.abort();
+    const retry = await fetch(asset, { headers: { Range: "bytes=0-126" } });
+    return retry.status === 206 && (await retry.arrayBuffer()).byteLength === 127;
+  });
+  expect(recovered).toBe(true);
 });
 
 test("WebGL fallback retains signed legend, site marker, and keyboard drill-down", async ({ page }) => {

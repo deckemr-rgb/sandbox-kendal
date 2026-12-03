@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { open, realpath, type FileHandle } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { Readable } from "node:stream";
 
 const packages = {
   base: "dunia-kabupaten",
@@ -163,6 +162,49 @@ function byteRange(value: string, size: number) {
   return Number.isSafeInteger(first) && first >= 0 && first <= last && first < size ? { first, last } : null;
 }
 
+function rangeBody(handle: FileHandle, first: number, last: number, signal: AbortSignal) {
+  let offset = first;
+  let closed = false;
+  let onAbort: () => void;
+  async function close() {
+    if (closed) return;
+    closed = true;
+    signal.removeEventListener("abort", onAbort);
+    await handle.close();
+  }
+
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      onAbort = () => {
+        if (closed) return;
+        controller.close();
+        void close().catch(() => {});
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      if (signal.aborted) onAbort();
+    },
+    async pull(controller) {
+      try {
+        const buffer = new Uint8Array(Math.min(64 * 1024, last - offset + 1));
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
+        if (closed) return;
+        if (bytesRead === 0) throw new Error("Aset Atlas berhenti sebelum rentang selesai.");
+        offset += bytesRead;
+        controller.enqueue(buffer.subarray(0, bytesRead));
+        if (offset > last) {
+          controller.close();
+          await close();
+        }
+      } catch (error) {
+        if (closed) return;
+        controller.error(error);
+        await close();
+      }
+    },
+    cancel: close,
+  });
+}
+
 async function streamAsset(request: Request, pkg: Package, path: string, type: string) {
   let handle: FileHandle | undefined;
   try {
@@ -189,13 +231,9 @@ async function streamAsset(request: Request, pkg: Package, path: string, type: s
     if (useRange) headers.set("Content-Range", `bytes ${first}-${last}/${info.size}`);
     const status = useRange ? 206 : 200;
     if (request.method === "HEAD") return new Response(null, { status, headers });
-    const stream = handle.createReadStream({ start: first, end: last, autoClose: true });
-    const closeOnAbort = () => stream.destroy();
-    request.signal.addEventListener("abort", closeOnAbort, { once: true });
-    stream.once("close", () => request.signal.removeEventListener("abort", closeOnAbort));
-    if (request.signal.aborted) closeOnAbort();
+    const stream = rangeBody(handle, first, last, request.signal);
     handle = undefined; // Ownership belongs to the stream until completion or cancellation.
-    return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status, headers });
+    return new Response(stream, { status, headers });
   } catch {
     return unavailable();
   } finally {
