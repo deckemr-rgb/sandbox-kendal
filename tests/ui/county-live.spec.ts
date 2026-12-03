@@ -24,6 +24,7 @@ test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ p
   await submit.click();
   const response = await runResponse;
   expect(response.ok()).toBe(true);
+  await response.finished();
   await expect(page).toHaveURL(/[?&]run=county-[0-9a-f]{64}/);
   const id = new URL(page.url()).searchParams.get("run");
   // Full geographical bundles can exceed Chromium's DevTools response buffer.

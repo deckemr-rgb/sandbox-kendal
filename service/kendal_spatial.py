@@ -68,7 +68,7 @@ def site_inputs(directory: Path, inventory, patches):
         west, south, east, north = extent.bounds
         cells = db.execute("""
             SELECT o.category,o.geom FROM bounds b JOIN objects o ON o.rowid=b.idx
-            WHERE b.xmax>=? AND b.xmin<=? AND b.ymax>=? AND b.ymin<=?
+            WHERE o.layer='land-cover' AND b.xmax>=? AND b.xmin<=? AND b.ymax>=? AND b.ymin<=?
         """, (west, east, south, north))
         by_class = {}
         for category, wkb in cells:
@@ -95,7 +95,7 @@ def site_inputs(directory: Path, inventory, patches):
             for category, area in categories.items():
                 overlap = transform(PROJECT, geom.intersection(area)).area
                 if overlap > 0:
-                    rows.append({"feature_id": patch["featureId"], "phase_id": patch["phaseId"],
+                    rows.append({"feature_id": patch["featureId"], "phase_id": f"PH{patch['phaseId']}",
                                  "from_year": patch["startYear"], "through_year": patch.get("endYear"),
                                  "worldcover_class": category, "area_m2": format(overlap, ".2f"),
                                  "source_ids": ["esa-worldcover-2021-v200"], "period": "2021",

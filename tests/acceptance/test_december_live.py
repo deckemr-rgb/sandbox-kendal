@@ -1,5 +1,6 @@
 """Exercise December proposals, both depth paths and replay against the localhost preview."""
 import gzip
+from decimal import Decimal
 from hashlib import sha256
 import json
 import os
@@ -83,9 +84,14 @@ def test_live_port_cases_and_replay():
             if "coastal_risk_multiplier" in shocks:
                 assert len(raw["finance"]["mitigation_transactions"]) == 1
                 assert raw["finance"]["metrics"]["mitigation_cost_idr"]["value"] == "1000000000"
+                raw_cover = raw["environment"]["diagnostics"]["land_cover_by_patch"]
+                reported = model["environment"]["diagnostics"]["land_cover_by_patch"][0]
+                assert reported["status"] == "computed" and reported["classes"]
+                assert sum(Decimal(row["value"]) for row in reported["classes"]) == sum(
+                    Decimal(row["area_m2"]) for row in raw_cover)
             dependencies = run["manifest"]["dependency_hashes"]
             allowed, restricted = allowed_sources(baseline, program, [key for key, digest in dependencies.items() if digest])
-            assert canonical_hash(report_result(raw, allowed, restricted)) == run["manifest"]["result_hash"]
+            assert canonical_hash(report_result(raw, allowed, restricted, patches=restored["patches"])) == run["manifest"]["result_hash"]
             database = Path(os.environ.get("SANDBOX_RUNTIME_DIR", ".runtime")) / "kendal.sqlite3"
             with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as audit_db:
                 packed, checksum = audit_db.execute("SELECT private_gzip, sha256 FROM kendal_audits WHERE run_id=?",
