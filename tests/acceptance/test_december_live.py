@@ -1,4 +1,5 @@
 ﻿"""Exercise December proposals, both depth paths and replay against the localhost preview."""
+import gzip
 from hashlib import sha256
 import json
 import os
@@ -18,6 +19,14 @@ def checked(response):
 
 
 def test_live_port_cases_and_replay():
+    from kendal.contract import canonical_hash, canonical_json
+    from service import kendal_model
+    from service.kendal_exports import allowed_sources, report_result
+
+    destination = Path(os.environ["SANDBOX_DEC_EVIDENCE"])
+    audit_directory = destination / "audit-local"
+    audit_directory.mkdir(parents=True, exist_ok=True)
+    allowed, restricted = allowed_sources(kendal_model.baseline_snapshot(), kendal_model.program_catalog())
     reports = []
     historical_id = "county-21598049b2b289abbcc780540f993ef94c521647ce1e6292039103fc47a47d87"
     with httpx.Client(base_url=URL, timeout=240) as client:
@@ -30,10 +39,23 @@ def test_live_port_cases_and_replay():
         assert len(catalog["examples"]) == 1 and len(catalog["groups"]) == 8
         cases = [(row["id"], {}) for row in catalog["scenario_matrix"]]
         cases += [("program-12", {"demand_multiplier": 0.8}), ("program-14", {"operation_delay_years": 1})]
+        cases.append(("program-12", {"coastal_risk_multiplier": 1.25}))
         for case_id, shocks in cases:
             draft = {"proposal_id": "accept-" + uuid4().hex[:10], "case_id": case_id,
                      "parent_version": None, "groups": {}, "patches": [], "shocks": shocks}
+            if "coastal_risk_multiplier" in shocks:
+                draft["groups"] = {"environment": {"mitigation_cost": "1000000000"}}
+                draft["patches"] = [{
+                    "featureId": "site-accept-01", "operation": "add", "baseFeatureId": None,
+                    "name": "Tapak uji mitigasi", "phaseId": 1, "startYear": 2027, "endYear": None,
+                    "geometry": {"type": "Polygon", "coordinates": [[
+                        [110.276, -6.927], [110.277, -6.927], [110.277, -6.926], [110.276, -6.927]]]},
+                    "heightM": None, "elevationM": None, "verticalDatum": "unverified",
+                    "sourceIds": [], "uncertainty": "Geometri uji penerimaan lokal",
+                }]
             saved = checked(client.post(prefix + "/proposals", json=draft))
+            restored = checked(client.get(prefix + "/proposals/" + saved["proposal_ref"]))
+            assert restored["patches"] == draft["patches"] and restored["groups"] == draft["groups"]
             request = {"proposal_ref": saved["proposal_ref"], "seed": 20261130}
             run = checked(client.post(prefix + "/runs", json=request))
             route = prefix + "/runs/" + run["run_id"]
@@ -51,9 +73,13 @@ def test_live_port_cases_and_replay():
             assert model["finance"]["package_id"] == catalog["package_id"]
             if case_id.startswith("program") and not shocks:
                 assert model["finance"]["metrics"]["fnpv"]["value"] is not None
+            raw = kendal_model.compare(restored, request["seed"])
+            assert canonical_hash(report_result(raw, allowed, restricted)) == run["manifest"]["result_hash"]
+            local_package = {"run_id": run["run_id"], "proposal": restored, "manifest": run["manifest"],
+                             "raw_model": raw, "usage": "Audit lokal terbatas, memuat rincian sumber dan ledger."}
+            packed = gzip.compress(canonical_json(local_package).encode("utf-8"), mtime=0)
+            (audit_directory / (run["run_id"] + ".json.gz")).write_bytes(packed)
             reports.append({"case_id": case_id, "shocks": shocks, "run_id": run["run_id"],
                             "proposal_ref": saved["proposal_ref"], "manifest": run["manifest"],
-                            "exports": outputs, "status": run["status"]})
-    destination = Path(os.environ["SANDBOX_DEC_EVIDENCE"])
-    destination.mkdir(parents=True, exist_ok=True)
+                            "local_audit_sha256": sha256(packed).hexdigest(), "exports": outputs, "status": run["status"]})
     (destination / "program-runs.json").write_text(json.dumps(reports, indent=2), encoding="utf-8")
