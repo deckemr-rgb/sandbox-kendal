@@ -1,22 +1,30 @@
 """Append-only proposal, snapshot and run storage for the December API."""
 
 from contextlib import closing, contextmanager
-from hashlib import file_digest, sha256
 import gzip
+from hashlib import file_digest, sha256
+import io
 import json
 import os
 from pathlib import Path
 import sqlite3
 from time import monotonic, sleep
+from zlib import error as CompressionError
 
 from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json
 
-from .kendal_exports import allowed_sources, json_safe, program_report, public_snapshot, report_result
+from .kendal_exports import (
+    allowed_sources, archive_lineage, historical_result, json_safe, program_report, public_snapshot, report_result,
+)
 from .kendal_validation import MAX_VERSION, SHA256, identifier, patch_schedule, proposal, ref, submission, validate_scope
 from .store import ApiError
 from .worker import _exclusive_worker
 
 CONTRACT_VERSION = "kendal.v3.2"
+ARCHIVE_CONTRACT = "kendal.v3.1"
+ARCHIVE_VIEW_VERSION = "kendal.archive.1"
+NORMALIZED_PROGRAM_REVISION = "c5c14022043ab93781fcf87ea9f056ff3397563c"
+MAX_PRIVATE_AUDIT = 64 * 1024 * 1024
 RETRY_DELAYS = (0.05, 0.10, 0.20, 0.40, 0.80)
 FORECAST_EDITIONS = (2024, 2025)
 SCHEMA = """
@@ -463,10 +471,6 @@ class KendalStore:
         if stored is None:
             return None
         payload = self._payload(row) if payload is None else payload
-        if payload["pin"]["contract_version"] != CONTRACT_VERSION:
-            raise ApiError(409, "run_projection_version_unavailable",
-                           "Jalankan versi usulan dengan seed baru untuk memakai proyeksi izin terbaru.",
-                           run_id=row["run_id"])
         bundle = _stored_json(stored, "bundle", "bundle_hash")
         try:
             if (bundle["run_id"] != row["run_id"] or bundle["proposal_ref"] != row["proposal_ref"]
@@ -475,7 +479,153 @@ class KendalStore:
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             raise _integrity() from None
-        return bundle
+        version = payload["pin"]["contract_version"]
+        if version == CONTRACT_VERSION:
+            return bundle
+        if version == ARCHIVE_CONTRACT:
+            return self._historical_view(row, payload, bundle)
+        raise ApiError(409, "run_projection_version_unavailable",
+                       "Versi proyeksi arsip run tidak tersedia.", run_id=row["run_id"])
+
+    def _verify_archive_pins(self, payload):
+        pin = payload["pin"]
+        context = payload["report_context"]
+        checks = (
+            ("baseline", pin["baseline_snapshot_id"], pin["baseline_manifest_hash"], pin["baseline_projection_hash"]),
+            ("project_cost", pin["project_cost_snapshot_id"], pin["package_hash"], pin["package_hash"]),
+        )
+        baseline = context["baseline_snapshot"]
+        cost = context["project_cost_snapshot"]
+        if (baseline.get("snapshot_id") != pin["baseline_snapshot_id"]
+                or baseline.get("manifest_hash") != pin["baseline_manifest_hash"]
+                or baseline.get("geography_hash") != pin["geography_hash"]
+                or cost.get("package_id") != pin["project_cost_snapshot_id"]
+                or any(not identifier(SHA256, digest) for digest in (
+                    pin["baseline_manifest_hash"], pin["baseline_projection_hash"], pin["package_hash"],
+                    pin["geography_hash"], pin["catalog_hash"],
+                ))):
+            raise _integrity()
+
+        def verify(db):
+            for kind, snapshot_id, manifest, projection in checks:
+                saved = db.execute(
+                    "SELECT manifest_hash, projection_hash FROM kendal_pins WHERE kind = ? AND snapshot_id = ?",
+                    (kind, snapshot_id),
+                ).fetchone()
+                if saved is None or tuple(saved) != (manifest, projection):
+                    raise _integrity()
+
+        self._read(verify)
+
+    def _private_archive(self, row, bundle, payload):
+        def audit_row(db):
+            if not db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'kendal_audits'"
+            ).fetchone():
+                return None
+            return db.execute("SELECT private_gzip, sha256 FROM kendal_audits WHERE run_id = ?",
+                              (row["run_id"],)).fetchone()
+
+        saved = self._read(audit_row)
+        if saved is None:
+            return {}, "unavailable"
+        try:
+            packed = saved["private_gzip"]
+            if len(packed) > MAX_PRIVATE_AUDIT or sha256(packed).hexdigest() != saved["sha256"]:
+                raise ValueError
+            with gzip.GzipFile(fileobj=io.BytesIO(packed)) as stream:
+                content = stream.read(MAX_PRIVATE_AUDIT + 1)
+            if len(content) > MAX_PRIVATE_AUDIT:
+                raise ValueError
+            audit = json.loads(content)
+            raw = audit["raw_model"]
+            if (audit["run_id"] != row["run_id"] or audit["manifest"] != bundle["manifest"]
+                    or audit["proposal"] != payload["proposal"] or audit["usage"] != "restricted_local_audit"
+                    or not isinstance(raw, dict) or not isinstance(raw.get("finance"), dict)
+                    or raw["finance"].get("package_id") != payload["pin"]["project_cost_snapshot_id"]):
+                raise ValueError
+        except (OSError, EOFError, CompressionError, TypeError, ValueError, KeyError, AttributeError, RecursionError):
+            return {}, "integrity_failed"
+        return raw, "verified"
+
+    def _archive_sources(self, payload, audit):
+        pin = payload["pin"]
+        saved = payload["report_context"]
+        digests = {}
+        try:
+            catalog = self._catalog()
+        except ApiError:
+            catalog = None
+        if catalog is not None:
+            model = catalog["model"]
+            if (catalog["package_id"] != pin["project_cost_snapshot_id"]
+                    or canonical_hash({"package_id": catalog["package_id"], "model": model}) != pin["package_hash"]):
+                catalog = None
+            else:
+                expected = saved["project_cost_snapshot"]["file_hashes"]
+                for source in model.get("source_files", ()):
+                    key, digest = source.get("source_id"), source.get("sha256")
+                    if (isinstance(key, str) and identifier(SHA256, digest)
+                            and digest == expected.get(key) == model["file_hashes"].get(key)
+                            and source.get("access") in ("local_authorized", "local_only", "open", "public", "synthetic")):
+                        digests[key] = digest
+        if audit:
+            try:
+                baseline = self._baseline()
+            except ApiError:
+                baseline = None
+            if baseline is not None and canonical_hash(baseline) == pin["baseline_projection_hash"]:
+                trusted, denied = allowed_sources(baseline, {})
+                for source in baseline["sources"]:
+                    key, digest = source["source_id"], source.get("sha256")
+                    if key in trusted and source.get("rights") == "open" and identifier(SHA256, digest):
+                        digests[key] = digest
+                for key in denied:
+                    digests.pop(key, None)
+        return catalog, digests
+
+    def _verify_historical_fnpv(self, payload, bundle, catalog, digests):
+        proposal = payload["proposal"]
+        key = proposal["case_id"]
+        if (payload["pin"]["code_ref"] != NORMALIZED_PROGRAM_REVISION or catalog is None or not digests
+                or key not in ("program-12", "program-14")
+                or any(proposal[field] for field in ("groups", "patches", "shocks"))):
+            return {}
+        historical = bundle["result"]["finance"]
+        expected_case = key.rsplit("-", 1)[1] + "-S-B-rencana"
+        if (historical.get("case_id") != expected_case
+                or historical.get("package_id") != payload["pin"]["project_cost_snapshot_id"]):
+            return {}
+        try:
+            selected = next(case for case in catalog["scenario_matrix"] if case["id"] == key)
+            fresh = self._model().finance_for_scope(json.loads(canonical_json(proposal)), selected)
+            point = fresh["metrics"]["fnpv"]
+            if (fresh.get("package_id") != payload["pin"]["project_cost_snapshot_id"]
+                    or point.get("unit") != "IDR" or point.get("basis") != "nominal"
+                    or not isinstance(archive_lineage(point, digests), list)):
+                return {}
+        except Exception:
+            # The input/run integrity is intact. An unavailable independent
+            # source must withhold the number without blocking the archive.
+            return {}
+        return {"fnpv": point}
+
+    def _historical_view(self, row, payload, bundle):
+        try:
+            self._verify_archive_pins(payload)
+            audit, audit_status = self._private_archive(row, bundle, payload)
+            catalog, digests = self._archive_sources(payload, audit)
+            independent = self._verify_historical_fnpv(payload, bundle, catalog, digests)
+            result = historical_result(bundle["result"], audit, digests, independent, payload["pin"]["code_ref"])
+            digest = canonical_hash(result)
+        except (KeyError, TypeError, ValueError, AttributeError, RecursionError):
+            raise _integrity() from None
+        return bundle | {"result": result, "manifest": bundle["manifest"] | {
+            "view_kind": "historical", "view_contract_version": ARCHIVE_VIEW_VERSION,
+            "original_result_hash": bundle["manifest"]["result_hash"],
+            "result_hash": digest, "view_result_hash": digest,
+            "archive_audit_status": audit_status, "replay_status": "version_unavailable",
+        }}
 
     def _verify_active(self, row, payload, replay):
         try:
@@ -571,6 +721,10 @@ class KendalStore:
     def replay(self, run_id):
         row = self._read_run(run_id)
         payload = self._payload(row)
+        if (payload["pin"]["contract_version"] != CONTRACT_VERSION
+                or payload["pin"]["code_ref"] != self.code_ref
+                or payload["pin"]["implementation_ref"] != self.implementation_ref):
+            raise _unavailable(run_id, replay=True)
         stored = self._read_result(row, payload)
         if stored is None:
             raise ApiError(409, "run_pending", "Run belum memiliki hasil tersimpan.", run_id=run_id)

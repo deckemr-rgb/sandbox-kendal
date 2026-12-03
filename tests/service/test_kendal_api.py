@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import csv
 from decimal import Decimal
+import gzip
 from hashlib import sha256
 import io
 import json
@@ -614,21 +615,152 @@ def test_nested_restrictions_exclude_values_and_ledger_before_aggregation(api):
         assert "812344" not in artifact.text and PRIVATE not in artifact.text
 
 
-def test_previous_report_projection_cannot_be_exported(api, monkeypatch):
-    from service import kendal_store
+NORMALIZED_FS = "c5c14022043ab93781fcf87ea9f056ff3397563c"
+EARLY_UNIT_SHA = "fc6145821969339b6d5f8cdd108daa4a910754ab"
+ARCHIVE_METRIC = "390172135460.01001"
 
-    client, _ = api
+
+class ArchiveModel(Model):
+    def __init__(self):
+        super().__init__()
+        self.catalog["model"]["source_files"] = [
+            {"source_id": key, "sha256": digest, "access": "local_authorized"}
+            for key, digest in self.catalog["model"]["file_hashes"].items()
+        ]
+        self.finance_reads = 0
+        self.current_value = ARCHIVE_METRIC
+
+    def normalized_finance(self, value):
+        return {
+            "package_id": self.catalog["package_id"], "metrics": {
+                "fnpv": {"value": value, "basis": "nominal", "unit": "IDR", "status": "recalculated",
+                         "reason_codes": ["REFERENCE_CASE"],
+                         "evidence": [{"source_id": "fixture-finance", "sha256": "a" * 64}]},
+            },
+        }
+
+    def compare(self, proposal, seed):
+        result = super().compare(proposal, seed)
+        result["finance"].update(package_id=self.catalog["package_id"], case_id="12-S-B-rencana")
+        result["finance"]["metrics"].update(self.normalized_finance(ARCHIVE_METRIC)["metrics"])
+        return result
+
+    def finance_for_scope(self, proposal, selection):
+        self.finance_reads += 1
+        return self.normalized_finance(self.current_value)
+
+
+def legacy_run(tmp_path, monkeypatch, model, code_ref=NORMALIZED_FS, *, audit=None):
+    from kendal.contract import canonical_json
+    from service import kendal_store
+    from service.kendal_exports import json_safe
+
     with monkeypatch.context() as old:
         old.setattr(kendal_store, "CONTRACT_VERSION", "kendal.v3.1")
-        run, request = post_run(client)
-    assert run.status_code == 201
-    url = PREFIX + "/runs/" + run.json()["run_id"]
-    for suffix in ("", "/export/json", "/export/csv", "/export/html"):
-        response = client.get(url + suffix)
-        assert response.status_code == 409
-        assert response.json()["code"] == "run_projection_version_unavailable"
-    refreshed = client.post(PREFIX + "/runs", json=request | {"seed": 10})
-    assert refreshed.status_code == 201
+        with client_for(tmp_path, model, code_ref=code_ref) as client:
+            run, _ = post_run(client)
+            assert run.status_code == 201, run.text
+            value = run.json()
+            selected = client.get(PREFIX + "/proposals/" + value["proposal_ref"]).json()
+    if audit:
+        model_data = model.compare(selected, 9)
+        audit(model_data)
+        content = {"run_id": value["run_id"], "manifest": value["manifest"], "proposal": selected,
+                   "raw_model": model_data, "usage": "restricted_local_audit"}
+        packed = gzip.compress(canonical_json(json_safe(content)).encode(), mtime=0)
+        with sqlite3.connect(tmp_path / "kendal.sqlite3") as db:
+            db.execute("CREATE TABLE kendal_audits (run_id TEXT PRIMARY KEY, private_gzip BLOB, sha256 TEXT)")
+            db.execute("INSERT INTO kendal_audits VALUES (?, ?, ?)", (value["run_id"], packed, sha256(packed).hexdigest()))
+    return value
+
+
+def legacy_rows(tmp_path):
+    with sqlite3.connect(tmp_path / "kendal.sqlite3") as db:
+        return [db.execute(f"SELECT * FROM {name}").fetchall()
+                for name in ("kendal_proposals", "kendal_runs", "kendal_pins", "kendal_results")]
+
+
+def test_c5c1402_program_fnpv_reads_from_verified_source_at_same_run_id(tmp_path, monkeypatch):
+    from kendal.contract import canonical_hash
+
+    model = ArchiveModel()
+    old = legacy_run(tmp_path, monkeypatch, model)
+    initial = legacy_rows(tmp_path)
+    url = PREFIX + "/runs/" + old["run_id"]
+    with client_for(tmp_path, model, code_ref="changed") as client:
+        get = client.get(url)
+        assert get.status_code == 200, get.text
+        view = get.json()
+        assert old["run_id"] == view["run_id"]
+        assert view["status"] == old["status"] and view["manifest"]["view_kind"] == "historical"
+        assert view["manifest"]["original_result_hash"] == old["manifest"]["result_hash"]
+        assert view["manifest"]["view_result_hash"] == canonical_hash(view["result"])
+        assert view["manifest"]["result_hash"] == view["manifest"]["view_result_hash"]
+        assert view["manifest"]["view_result_hash"] != view["manifest"]["original_result_hash"]
+        points = view["result"]["finance"]["metrics"]
+        assert points["fnpv"]["value"] == ARCHIVE_METRIC
+        assert points["fnpv"]["historical_status"] == "recalculated"
+        assert points["fnpv"]["provenance_status"] == "verified_pinned_source"
+        assert points["gap"]["value"] is None and points["gap"]["historical_status"] == "computed"
+        assert "HISTORICAL_LINEAGE_UNAVAILABLE" in points["gap"]["reason_codes"]
+        assert client.get(url + "/export/json").content == get.content
+        for kind in ("csv", "html"):
+            downloaded = client.get(url + "/export/" + kind)
+            assert downloaded.status_code == 200
+            assert ARCHIVE_METRIC in downloaded.text and EXACT not in downloaded.text
+        replay = client.post(url + "/replay")
+        assert replay.status_code == 409 and replay.json()["code"] == "replay_version_unavailable"
+        assert model.calls == 1 and model.finance_reads > 0
+    assert legacy_rows(tmp_path) == initial
+
+
+@pytest.mark.parametrize("fault", ["no-authority", "changed-value", "old-unit", "damaged-pin"])
+def test_legacy_withholds_unproven_money_and_validates_pin(tmp_path, monkeypatch, fault):
+    model = ArchiveModel()
+    old = legacy_run(tmp_path, monkeypatch, model, EARLY_UNIT_SHA if fault == "old-unit" else NORMALIZED_FS)
+    if fault == "no-authority":
+        model.catalog["model"]["source_files"][0]["access"] = "restricted"
+    if fault == "changed-value":
+        model.current_value = "123.45"
+    if fault == "damaged-pin":
+        with sqlite3.connect(tmp_path / "kendal.sqlite3") as db:
+            db.execute("DROP TRIGGER kendal_pins_no_update")
+            db.execute("UPDATE kendal_pins SET projection_hash = ?", ("c" * 64,))
+    with client_for(tmp_path, model, code_ref="changed") as client:
+        response = client.get(PREFIX + "/runs/" + old["run_id"])
+        if fault == "damaged-pin":
+            assert response.status_code == 503 and response.json()["code"] == "kendal_storage_integrity"
+            return
+        assert response.status_code == 200, response.text
+        point = response.json()["result"]["finance"]["metrics"]["fnpv"]
+        assert point["value"] is None and point["historical_status"] == "recalculated"
+        assert "REFERENCE_CASE" in point["reason_codes"]
+        assert ARCHIVE_METRIC not in response.text
+        if fault == "old-unit":
+            assert "HISTORICAL_FINANCE_UNIT_UNVERIFIED" in point["reason_codes"]
+
+
+@pytest.mark.parametrize("audit_authorized", [True, False])
+def test_legacy_checks_exact_audit_lineage_before_using_numbers(tmp_path, monkeypatch, audit_authorized):
+    model = ArchiveModel()
+
+    def raw_audit(result):
+        result["finance"]["metrics"]["gap"]["evidence"] = [
+            {"source_id": "fixture-finance", "sha256": "a" * 64, "access": "local_authorized"},
+        ]
+        if not audit_authorized:
+            result["finance"]["metrics"]["gap"]["evidence"].append({"access": "prohibited"})
+
+    old = legacy_run(tmp_path, monkeypatch, model, code_ref="historic-with-audit", audit=raw_audit)
+    with client_for(tmp_path, model, code_ref="changed") as client:
+        response = client.get(PREFIX + "/runs/" + old["run_id"])
+        assert response.status_code == 200, response.text
+        point = response.json()["result"]["finance"]["metrics"]["gap"]
+        assert point["historical_status"] == "computed"
+        if audit_authorized:
+            assert point["value"] == "0" and point["provenance_status"] == "verified_archive_audit"
+        else:
+            assert point["value"] is None and "HISTORICAL_EVIDENCE_WITHHELD" in point["reason_codes"]
 
 
 def test_numeric_finance_and_worldcover_allowlists(api):

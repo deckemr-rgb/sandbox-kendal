@@ -114,7 +114,8 @@ QUANTILES = frozenset(("p05", "p10", "p50", "p90", "p95", "q05", "q10", "q50", "
 EXPORT_COLUMNS = (
     "run_id", "input_hash", "result_hash", "access", "path", "metric_id", "series", "year", "period",
     "phase_id", "geography_id", "beneficiary_id", "scenario_ref", "status", "unit", "basis", "value",
-    "method_id", "source_ids", "reason_codes",
+    "method_id", "source_ids", "reason_codes", "historical_status", "provenance_status", "original_result_hash",
+    "view_result_hash",
 )
 
 
@@ -713,6 +714,245 @@ def report_result(result, allowed, blocked, *, patches=()):
     return json_safe(cleaned)
 
 
+ARCHIVE_REASON = "HISTORICAL_LINEAGE_UNAVAILABLE"
+ARCHIVE_METRIC = re.compile(r"[a-z][a-z0-9_]{0,95}")
+ARCHIVE_TOKEN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_. /%²³₂-]{0,60}")
+ARCHIVE_STATUS = re.compile(r"[a-z][a-z0-9_]{0,40}")
+ARCHIVE_REASON_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,95}")
+ARCHIVE_PERIOD = re.compile(r"[0-9]{4}(?:[–-][0-9]{4})?")
+KNOWN_BAD_FINANCE_UNIT = "fc6145821969339b6d5f8cdd108daa4a910754ab"
+
+
+def archive_lineage(record, digests):
+    """Require at least one pinned source and reject unbound or denied references."""
+    if not isinstance(record, Mapping):
+        return None
+    if _withheld(record, ()):
+        return "HISTORICAL_EVIDENCE_WITHHELD"
+
+    def matches(reference):
+        if isinstance(reference, str):
+            if reference not in digests:
+                raise ValueError
+            observed.add(reference)
+        elif isinstance(reference, Mapping):
+            source_id = reference.get("source_id")
+            if source_id is not None:
+                if not isinstance(source_id, str) or source_id not in digests:
+                    raise ValueError
+                if "sha256" in reference and reference["sha256"] != digests[source_id]:
+                    raise ValueError
+                observed.add(source_id)
+            for key, value in reference.items():
+                if key == "source_id":
+                    continue
+                if key in LINEAGE_FIELDS or isinstance(value, Mapping) or (
+                    isinstance(value, (tuple, list)) and any(isinstance(item, Mapping) for item in value)
+                ):
+                    matches(value)
+        elif isinstance(reference, (tuple, list)):
+            for item in reference:
+                matches(item)
+        elif reference is not None:
+            raise ValueError
+
+    observed = set()
+    try:
+        # The enclosing metric links any inline SHA to its source_id too.
+        matches({key: item for key, item in record.items() if key in (*LINEAGE_FIELDS, "sha256")})
+    except ValueError:
+        return None
+    return sorted(observed) if observed else None
+
+
+def _archive_signature(row):
+    return tuple(row.get(key) if isinstance(row.get(key), (str, int)) else None for key in (
+        "metric_id", "year", "period", "phase_id", "geography_id", "beneficiary_group_id", "method_id",
+        "start_year", "end_year", "from_year", "through_year", "years",
+    ))
+
+
+def _archive_status(row):
+    status = row.get("status")
+    return status if identifier(ARCHIVE_STATUS, status) else "missing_input"
+
+
+def _archive_dimensions(row):
+    details = {}
+    for key in ("year", "construction_start_year", "operation_year", "start_year", "end_year",
+                "from_year", "through_year", "covered_years", "years"):
+        amount = row.get(key)
+        if type(amount) is int and 0 <= amount <= 2200:
+            details[key] = amount
+    if row.get("phase_id") in PHASE_IDS:
+        details["phase_id"] = row["phase_id"]
+    for key, pattern in (
+        ("metric_id", ARCHIVE_METRIC), ("geography_id", GEO_ID), ("period", ARCHIVE_PERIOD),
+        ("unit", ARCHIVE_TOKEN), ("basis", ARCHIVE_TOKEN), ("price_basis", ARCHIVE_TOKEN),
+        ("method_id", ARCHIVE_TOKEN),
+    ):
+        if identifier(pattern, row.get(key)):
+            details[key] = row[key]
+    return details
+
+
+def _archive_reasons(row):
+    reasons = row.get("reason_codes") or ()
+    candidates = [*reasons, row.get("reason_code")] if isinstance(reasons, (list, tuple)) else [row.get("reason_code")]
+    return list(dict.fromkeys(item for item in candidates if identifier(ARCHIVE_REASON_CODE, item)))
+
+
+def _archive_same_measure(old, candidate):
+    return (
+        isinstance(candidate, Mapping) and _numeric(old.get("value")) and _numeric(candidate.get("value"))
+        and Decimal(str(old["value"])) == Decimal(str(candidate["value"]))
+        and all(old.get(key) == candidate.get(key) for key in ("unit", "basis", "price_basis"))
+    )
+
+
+def _legacy_point(old, audit, independent, digests, unit_known):
+    status = _archive_status(old)
+    point = _archive_dimensions(old) | {
+        "value": None, "status": status, "historical_status": status, "reason_codes": _archive_reasons(old),
+    }
+    if old.get("value") is None:
+        return point
+    reason = ARCHIVE_REASON
+    if old.get("unit") == "IDR" and not unit_known:
+        reason = "HISTORICAL_FINANCE_UNIT_UNVERIFIED"
+    elif _withheld(old, ()):
+        reason = "HISTORICAL_EVIDENCE_WITHHELD"
+    else:
+        for basis, candidate in (("verified_archive_audit", audit), ("verified_pinned_source", independent)):
+            lineage = archive_lineage(candidate, digests)
+            if lineage == "HISTORICAL_EVIDENCE_WITHHELD":
+                reason = lineage
+                break
+            if _archive_same_measure(old, candidate) and isinstance(lineage, list):
+                return point | {
+                    "value": _exact(old["value"]), "source_ids": lineage,
+                    "evidence": _evidence(candidate.get("evidence", ()), set(lineage)),
+                    "provenance_status": basis,
+                }
+    return point | {"status": "withheld", "provenance_status": "withheld",
+                    "reason_codes": list(dict.fromkeys((*point["reason_codes"], reason)))}
+
+
+def _archive_index(rows):
+    candidates = {}
+    for item in rows if isinstance(rows, (tuple, list)) else ():
+        if isinstance(item, Mapping):
+            signature = _archive_signature(item)
+            candidates[signature] = None if signature in candidates else item
+    return candidates
+
+
+def _legacy_metrics(original, audit, digests, unit_known, independent=None):
+    if isinstance(original, Mapping):
+        audited = audit if isinstance(audit, Mapping) else {}
+        return {
+            key: _legacy_point(point, audited.get(key), (independent or {}).get(key), digests, unit_known)
+            for key, point in original.items() if identifier(ARCHIVE_METRIC, key) and isinstance(point, Mapping)
+        }
+    if not isinstance(original, (tuple, list)):
+        return []
+    candidates = _archive_index(audit)
+    return [_legacy_point(point, candidates.get(_archive_signature(point)), None, digests, unit_known)
+            for point in original if isinstance(point, Mapping) and identifier(ARCHIVE_METRIC, point.get("metric_id"))]
+
+
+def _legacy_windows(original, audit, digests, unit_known, key):
+    index = _archive_index(audit.get(key, ()))
+    projected = []
+    for window in original.get(key, ()):
+        if not isinstance(window, Mapping):
+            continue
+        trusted = index.get(_archive_signature(window)) or {}
+        projected.append(_archive_dimensions(window) | {
+            "status": _archive_status(window), "reason_codes": _archive_reasons(window),
+            "metrics": _legacy_metrics(window.get("metrics", ()), trusted.get("metrics", ()), digests, unit_known),
+        })
+    return projected
+
+
+def _legacy_annual(rows):
+    result = []
+    for row in rows:
+        measures = {key: None for key in row if key in ANNUAL_PROJECTIONS}
+        if measures:
+            historical_status = _archive_status(row)
+            projected = _archive_dimensions(row) | measures | {
+                "status": historical_status, "historical_status": historical_status,
+                "reason_codes": _archive_reasons(row),
+            }
+            if any(row[key] is not None for key in measures):
+                projected.update(status="withheld", provenance_status="withheld",
+                                 reason_codes=list(dict.fromkeys((*projected["reason_codes"], ARCHIVE_REASON))))
+            result.append(projected)
+    return result
+
+
+def historical_result(original, audit, digests, independent, code_ref):
+    """Construct the v3.1 historical view, using only explicitly proven scalar values."""
+    unit_known = code_ref not in (KNOWN_BAD_FINANCE_UNIT, KNOWN_BAD_FINANCE_UNIT[:7])
+    finance = original["finance"]
+    audit_finance = audit.get("finance") or {}
+    result = {"status": _archive_status(original), "finance": {
+        "status": _archive_status(finance),
+        "metrics": _legacy_metrics(finance.get("metrics", {}), audit_finance.get("metrics", {}),
+                                   digests, unit_known, independent),
+        "annual": _legacy_annual(finance.get("annual", ())),
+        "phases": _legacy_windows(finance, audit_finance, digests, unit_known, "phases"),
+        "reconciliation": [],
+    }}
+    for key in ("activity", "baseline_activity", "regional", "environment"):
+        if key in original:
+            module = original[key]
+            trusted = audit.get(key) or {}
+            result[key] = {
+                "metrics": _legacy_metrics(module.get("metrics", ()), trusted.get("metrics", ()), digests, unit_known),
+                "diagnostics": {"status": _archive_status(module.get("diagnostics", {}))},
+            }
+            if key in ("activity", "baseline_activity"):
+                result[key]["ledger"] = []
+                if module.get("ledger"):
+                    result[key]["diagnostics"].update(ledger_status="withheld", ledger_reason_codes=[ARCHIVE_REASON])
+    result["policy"] = []
+    for row in original.get("policy", ()):
+        if not isinstance(row, Mapping):
+            continue
+        point = _legacy_point(row, None, None, digests, unit_known)
+        if row.get("dimension") in (
+            "Keuangan", "Ekonomi", "Sosial", "Lingkungan", "Tata ruang dan infrastruktur", "Kesiapan bukti",
+        ):
+            point["dimension"] = row["dimension"]
+        result["policy"].append(point)
+    result["annual_comparison"] = [
+        _archive_dimensions(row) | {
+            "baseline": None, "scenario": None, "delta": None,
+            "status": "withheld" if any(row.get(key) is not None for key in ("baseline", "scenario", "delta"))
+            else _archive_status(row),
+            "historical_status": _archive_status(row),
+            "reason_codes": list(dict.fromkeys((*_archive_reasons(row), ARCHIVE_REASON))),
+        } for row in original.get("annual_comparison", ()) if isinstance(row, Mapping)
+    ]
+    result["phase_schedule"] = [_archive_dimensions(row) for row in original.get("phase_schedule", ())
+                                if isinstance(row, Mapping)]
+    result["horizons"] = _legacy_windows(original, audit, digests, unit_known, "horizons")
+    if isinstance(original.get("forecast"), Mapping):
+        forecast = original["forecast"]
+        result["forecast"] = {"status": _archive_status(forecast), "series": {}}
+        for unit, series in forecast.get("series", {}).items():
+            if unit in ("TEU", "ton", "teu") and isinstance(series, Mapping):
+                result["forecast"]["series"][unit] = {
+                    "annual": _by_year(series.get("annual", {}), lambda point: _legacy_point(
+                        point, None, None, digests, unit_known)),
+                }
+    if type(original.get("end_year")) is int and 1900 <= original["end_year"] <= 2200:
+        result["end_year"] = original["end_year"]
+    return result
+
+
 def program_report(catalog, allowed, blocked):
     result = _scrub_metadata({key: catalog[key] for key in (
         "version", "package_id", "examples", "cutoff_at", "model_base_date", "scope_approved_at",
@@ -744,7 +984,8 @@ def program_report(catalog, allowed, blocked):
 
 def _descriptor(node, inherited, path):
     names = ("method_id", "unit", "basis", "status", "year", "phase_id", "period", "geography_id",
-             "beneficiary_id", "source_ids", "reason_codes", "scenario_ref", "money_unit", "rate_unit_in_curves")
+             "beneficiary_id", "source_ids", "reason_codes", "scenario_ref", "money_unit", "rate_unit_in_curves",
+             "historical_status", "provenance_status")
     context = inherited | {name: node[name] for name in names if name in node}
     if node.get("price_basis") is not None:
         context["basis"] = node["price_basis"]
@@ -838,7 +1079,8 @@ def _rows(node, context, path):
                              "unit": "IDR" if key.endswith("_idr") else (
                                  {"teu": "TEU", "ton": "ton", "tonnes": "ton", "dscr": "x",
                                   "capital_m3": "m3", "residual_deepening_m3": "m3"}.get(key)),
-                             "status": "missing_input" if value is None else context.get("status", "available")}
+                             "status": context.get("status") if context.get("status") == "withheld"
+                             else "missing_input" if value is None else context.get("status", "available")}
         elif key not in ("evidence", "annual_evidence", "sources", "interval", "half_sample_interval",
                          "full_minus_half", "engineering_stage_range", "baseline", "scenario", "delta", "values"):
             yield from _rows(value, context, (*path, key))
@@ -849,6 +1091,8 @@ def _report_rows(bundle):
     return _rows(bundle["result"], {
         "run_id": bundle["run_id"], "input_hash": manifest["input_hash"], "result_hash": manifest["result_hash"],
         "access": manifest["export_policy"]["scope"], "scenario_ref": bundle["proposal_ref"],
+        "original_result_hash": manifest.get("original_result_hash"),
+        "view_result_hash": manifest.get("view_result_hash"),
     }, ("result",))
 
 
