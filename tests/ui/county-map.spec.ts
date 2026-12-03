@@ -2,7 +2,12 @@ import { test, expect, type Page } from "../../web/node_modules/@playwright/test
 
 async function openCountyMap(page: Page) {
   await page.goto("/riwayat/kabupaten");
+  const submitted = page.waitForResponse(response =>
+    response.url().endsWith("/api/v2/county/runs") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
+  const response = await submitted;
+  expect(response.ok()).toBe(true);
+  await response.finished();
   await expect(page.getByRole("table", { name: "Rincian wilayah" })).toBeVisible();
 }
 
