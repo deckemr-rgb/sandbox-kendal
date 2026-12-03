@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
+from starlette.middleware.gzip import GZipMiddleware
 
 from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json, fixture, read_json, schema_errors
 
@@ -120,6 +121,7 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
             yield
 
     api = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    api.add_middleware(GZipMiddleware, minimum_size=4096, compresslevel=3)
 
     @api.exception_handler(ApiError)
     async def api_error(_request, error):

@@ -6,7 +6,15 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "capex_idr",
+      "opex_idr",
+      "revenue_idr",
+      "mitigation_cost_idr",
+      "demand_multiplier",
+      "discount_rate"
+    ]
   },
   {
     "metric_id": "firr",
@@ -15,7 +23,14 @@
     "unit": "%",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "capex_idr",
+      "opex_idr",
+      "revenue_idr",
+      "mitigation_cost_idr",
+      "demand_multiplier"
+    ]
   },
   {
     "metric_id": "funding_peak",
@@ -24,7 +39,14 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "capex_idr",
+      "opex_idr",
+      "revenue_idr",
+      "mitigation_cost_idr",
+      "demand_multiplier"
+    ]
   },
   {
     "metric_id": "funding_gap",
@@ -33,7 +55,16 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "capex_idr",
+      "opex_idr",
+      "revenue_idr",
+      "mitigation_cost_idr",
+      "demand_multiplier",
+      "committed_idr",
+      "funding_year"
+    ]
   },
   {
     "metric_id": "funding_gap_year",
@@ -42,7 +73,16 @@
     "unit": "tahun",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "capex_idr",
+      "opex_idr",
+      "revenue_idr",
+      "mitigation_cost_idr",
+      "demand_multiplier",
+      "committed_idr",
+      "funding_year"
+    ]
   },
   {
     "metric_id": "cashflow",
@@ -51,7 +91,14 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "capex_idr",
+      "opex_idr",
+      "revenue_idr",
+      "mitigation_cost_idr",
+      "demand_multiplier"
+    ]
   },
   {
     "metric_id": "capex",
@@ -60,7 +107,10 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "capex_idr"
+    ]
   },
   {
     "metric_id": "opex",
@@ -69,7 +119,10 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "opex_idr"
+    ]
   },
   {
     "metric_id": "revenue",
@@ -78,7 +131,11 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "separate",
-    "method_id": "county.financial.v1"
+    "method_id": "county.financial.v1",
+    "input_keys": [
+      "revenue_idr",
+      "demand_multiplier"
+    ]
   },
   {
     "metric_id": "construction_fte_years",
@@ -87,7 +144,11 @@
     "unit": "FTE-tahun",
     "spatial": true,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.social.v1"
+    "method_id": "county.social.v1",
+    "input_keys": [
+      "construction_fte_years",
+      "radius_km"
+    ]
   },
   {
     "metric_id": "operation_fte",
@@ -96,7 +157,11 @@
     "unit": "FTE",
     "spatial": true,
     "horizon_rule": "last_operation_year",
-    "method_id": "county.social.v1"
+    "method_id": "county.social.v1",
+    "input_keys": [
+      "operation_fte",
+      "radius_km"
+    ]
   },
   {
     "metric_id": "beneficiary_profile",
@@ -105,7 +170,8 @@
     "unit": "orang",
     "spatial": false,
     "horizon_rule": "last_operation_year",
-    "method_id": "county.social.v1"
+    "method_id": "county.social.v1",
+    "input_keys": []
   },
   {
     "metric_id": "direct_va",
@@ -114,7 +180,11 @@
     "unit": "IDR",
     "spatial": true,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.economy.v1"
+    "method_id": "county.economy.v1",
+    "input_keys": [
+      "direct_va_idr",
+      "demand_multiplier"
+    ]
   },
   {
     "metric_id": "net_va",
@@ -123,7 +193,18 @@
     "unit": "IDR",
     "spatial": true,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.economy.v1"
+    "method_id": "county.economy.v1",
+    "input_keys": [
+      "direct_va_idr",
+      "procurement_idr",
+      "local_share",
+      "supplier_va_share",
+      "demand_multiplier",
+      "public_alternative_va_idr",
+      "public_alternative_start_year",
+      "public_alternative_end_year",
+      "radius_km"
+    ]
   },
   {
     "metric_id": "public_alternative_va",
@@ -132,7 +213,12 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.economy.v1"
+    "method_id": "county.economy.v1",
+    "input_keys": [
+      "public_alternative_va_idr",
+      "public_alternative_start_year",
+      "public_alternative_end_year"
+    ]
   },
   {
     "metric_id": "emissions",
@@ -141,7 +227,13 @@
     "unit": "tCO₂e",
     "spatial": true,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.environment.v1"
+    "method_id": "county.environment.v1",
+    "input_keys": [
+      "activity_units",
+      "emission_factor",
+      "demand_multiplier",
+      "mitigation_share"
+    ]
   },
   {
     "metric_id": "land",
@@ -150,7 +242,10 @@
     "unit": "ha",
     "spatial": true,
     "horizon_rule": "last_operation_year",
-    "method_id": "county.environment.v1"
+    "method_id": "county.environment.v1",
+    "input_keys": [
+      "land_ha"
+    ]
   },
   {
     "metric_id": "water",
@@ -159,7 +254,8 @@
     "unit": "indeks",
     "spatial": false,
     "horizon_rule": "last_operation_year",
-    "method_id": "county.environment.v1"
+    "method_id": "county.environment.v1",
+    "input_keys": []
   },
   {
     "metric_id": "flood",
@@ -168,7 +264,8 @@
     "unit": "orang",
     "spatial": false,
     "horizon_rule": "last_operation_year",
-    "method_id": "county.environment.v1"
+    "method_id": "county.environment.v1",
+    "input_keys": []
   },
   {
     "metric_id": "habitat",
@@ -177,7 +274,8 @@
     "unit": "ha",
     "spatial": false,
     "horizon_rule": "last_operation_year",
-    "method_id": "county.environment.v1"
+    "method_id": "county.environment.v1",
+    "input_keys": []
   },
   {
     "metric_id": "local_procurement",
@@ -186,7 +284,13 @@
     "unit": "IDR",
     "spatial": true,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.spillover.v1"
+    "method_id": "county.spillover.v1",
+    "input_keys": [
+      "procurement_idr",
+      "local_share",
+      "demand_multiplier",
+      "radius_km"
+    ]
   },
   {
     "metric_id": "supplier_va",
@@ -195,7 +299,14 @@
     "unit": "IDR",
     "spatial": true,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.spillover.v1"
+    "method_id": "county.spillover.v1",
+    "input_keys": [
+      "procurement_idr",
+      "local_share",
+      "supplier_va_share",
+      "demand_multiplier",
+      "radius_km"
+    ]
   },
   {
     "metric_id": "leakage",
@@ -204,7 +315,12 @@
     "unit": "IDR",
     "spatial": true,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.spillover.v1"
+    "method_id": "county.spillover.v1",
+    "input_keys": [
+      "procurement_idr",
+      "local_share",
+      "demand_multiplier"
+    ]
   },
   {
     "metric_id": "induced_va",
@@ -213,6 +329,7 @@
     "unit": "IDR",
     "spatial": false,
     "horizon_rule": "sum_covered_years",
-    "method_id": "county.spillover.v1"
+    "method_id": "county.spillover.v1",
+    "input_keys": []
   }
 ]

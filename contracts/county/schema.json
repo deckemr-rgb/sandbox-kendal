@@ -156,6 +156,22 @@
           "minimum": 0,
           "maximum": 3
         },
+        "public_alternative_start_year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1900,
+          "maximum": 2150
+        },
+        "public_alternative_end_year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1900,
+          "maximum": 2150
+        },
         "funding_year": {
           "anyOf": [
             {
@@ -288,6 +304,9 @@
         "clone_from": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9.-]{0,63}@[1-9][0-9]*$"
+        },
+        "input_evidence": {
+          "$ref": "#/$defs/InputEvidence"
         }
       },
       "required": [
@@ -413,6 +432,9 @@
         "clone_from": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9.-]{0,63}@[1-9][0-9]*$"
+        },
+        "input_evidence": {
+          "$ref": "#/$defs/InputEvidence"
         }
       },
       "required": [
@@ -506,6 +528,54 @@
         "reason_codes"
       ],
       "additionalProperties": false
+    },
+    "InputEvidence": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "capex_idr",
+          "opex_idr",
+          "revenue_idr",
+          "committed_idr",
+          "construction_fte_years",
+          "operation_fte",
+          "direct_va_idr",
+          "procurement_idr",
+          "activity_units",
+          "emission_factor",
+          "land_ha",
+          "public_alternative_va_idr",
+          "mitigation_cost_idr",
+          "discount_rate",
+          "local_share",
+          "supplier_va_share",
+          "mitigation_share",
+          "radius_km",
+          "demand_multiplier",
+          "public_alternative_start_year",
+          "public_alternative_end_year",
+          "funding_year"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "required": [
+          "source_id",
+          "date"
+        ],
+        "additionalProperties": false
+      }
     }
   }
 }

@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ bou
   if (name !== "kecamatan.geojson" && name !== "desa.geojson") return new Response(null, { status: 404 });
   const level = name === "kecamatan.geojson" ? "kecamatan" : "desa";
   try {
-    return await boundary(level);
+    return await boundary(level, geography.source.boundaries[level].sha256);
   } catch {
     const { default: data } = level === "kecamatan" ? await import("../batas-kecamatan.json") : await import("../batas-desa.json");
     const names = new Map(geography[level].map(row => [row.id, row.nama]));

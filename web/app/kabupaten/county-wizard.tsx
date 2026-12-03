@@ -14,7 +14,7 @@ const schedule = [
 ] as const;
 const fieldStep: Record<string, number> = {
   label: 0, sector: 0, village_id: 0, baseline_ref: 0, start_year: 1, operation_year: 1, end_year: 1, life_years: 1,
-  real_base_year: 1, currency: 1, price_mode: 1, source_ids: 2,
+  real_base_year: 1, currency: 1, price_mode: 1, source_ids: 2, input_evidence: 2,
   ...Object.fromEntries(Object.keys(inputGroups.finance).map(key => ["inputs." + key, 1])),
   ...Object.fromEntries(Object.keys(inputGroups.drivers).map(key => ["inputs." + key, 2])),
 };
@@ -38,11 +38,17 @@ export function editDraft({ version: _version, scenario_ref: _ref, clone_from: _
 
 export function cloneDraft(scenario: Scenario, kind: Kind): ScenarioDraft {
   const creatingAlternative = scenario.kind === "baseline" && kind !== "baseline";
+  const inputs = { ...scenario.inputs };
+  if (creatingAlternative && (inputs.public_alternative_va_idr ?? 0) > 0
+      && inputs.public_alternative_start_year == null && inputs.public_alternative_end_year == null) {
+    inputs.public_alternative_start_year = scenario.operation_year;
+    inputs.public_alternative_end_year = Math.min(scenario.end_year, scenario.operation_year + scenario.life_years - 1);
+  }
   return {
     ...editDraft(scenario), scenario_id: kind + "-" + crypto.randomUUID(), kind, clone_from: scenario.scenario_ref,
     baseline_ref: creatingAlternative ? scenario.scenario_ref : scenario.baseline_ref,
     label: scenario.label.replace(/ · (Tanpa proyek|Kasus rencana|Uji tekanan)$/, "").slice(0, 99) + " · " + kinds[kind],
-    inputs: creatingAlternative ? { ...scenario.inputs, public_alternative_va_idr: 0 } : scenario.inputs,
+    inputs,
   };
 }
 
@@ -76,6 +82,13 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
   function write<K extends keyof ScenarioDraft>(key: K, value: ScenarioDraft[K]) {
     setDraft(current => ({ ...current, [key]: value }));
     clearError(key);
+  }
+
+  function setInputEvidence(key: keyof Inputs, sourceId: string, evidenceDate: string) {
+    const inputEvidence = { ...draft.input_evidence };
+    if (sourceId) inputEvidence[key] = { source_id: sourceId, date: evidenceDate };
+    else delete inputEvidence[key];
+    write("input_evidence", inputEvidence);
   }
 
   function clearError(key: string) {
@@ -114,13 +127,23 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
     for (const group of Object.values(inputGroups)) {
       for (const [key, [, max, min = 0]] of Object.entries(group)) {
         const input = draft.inputs[key as keyof Inputs];
-        if (input !== null && (!Number.isFinite(input) || input < min || input > max || (key === "funding_year" && !Number.isInteger(input)))) {
+        if (input != null && (!Number.isFinite(input) || input < min || input > max || (key.endsWith("_year") && !Number.isInteger(input)))) {
           fields["inputs." + key] = "Periksa rentang dan satuan nilai ini.";
         }
       }
     }
     if (draft.inputs.committed_idr !== null && draft.inputs.funding_year === null) {
       fields["inputs.funding_year"] = "Isi tahun dana terkomitmen tersedia.";
+    }
+    const alternativeStart = draft.inputs.public_alternative_start_year;
+    const alternativeEnd = draft.inputs.public_alternative_end_year;
+    if (alternativeStart != null || alternativeEnd != null) {
+      if (alternativeStart == null || alternativeStart < draft.start_year || alternativeStart > draft.end_year) {
+        fields["inputs.public_alternative_start_year"] = "Isi awal manfaat dalam kalender skenario.";
+      }
+      if (alternativeEnd == null || alternativeEnd < (alternativeStart ?? draft.start_year) || alternativeEnd > draft.end_year) {
+        fields["inputs.public_alternative_end_year"] = "Isi akhir manfaat dalam kalender dan sesudah awal manfaat.";
+      }
     }
     if (!draft.source_ids.length) fields.source_ids = "Pilih sumber yang sesuai dengan asumsi.";
     return fields;
@@ -135,7 +158,10 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
     if (step < 2) return navigate(step + 1);
     setSaving(true);
     try {
-      await onSave({ ...draft, label: draft.label.trim() });
+      const input_evidence = Object.fromEntries(Object.entries(draft.input_evidence ?? {}).filter(([key, item]) =>
+        draft.inputs[key as keyof Inputs] != null && draft.source_ids.includes(item.source_id)));
+      await onSave({ ...draft, label: draft.label.trim(),
+        ...(draft.input_evidence && { input_evidence }) });
     } catch (error) {
       const fields = error instanceof CountyError ? error.fields : {};
       showErrors(Object.fromEntries(Object.entries(fields).map(([key, value]) => [
@@ -162,7 +188,7 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
       const field = "inputs." + key;
       const value = draft.inputs[key];
       return <label key={key}>{label}
-        <input id={fieldId(field)} type="number" min={min} max={max} step={key === "funding_year" ? 1 : "any"}
+        <input id={fieldId(field)} type="number" min={min} max={max} step={key.endsWith("_year") ? 1 : "any"}
           placeholder="Belum ada" value={value ?? ""} {...inputErrors(field)}
           onChange={e => {
             write("inputs", { ...draft.inputs, [key]: e.target.value === "" ? null : e.target.valueAsNumber });
@@ -222,7 +248,7 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
         {numericFields("finance")}
       </>}
       {step === 2 && <>
-        {draft.kind === "baseline" && <p className="kw-muted">Isi kegiatan yang tetap berlangsung dan nilai tambah alternatif dana publik apabila relevan.</p>}
+        <p className="kw-muted">Isi manfaat alternatif dana publik yang masih berlangsung pada skenario ini. Gunakan nol bila manfaat hilang seluruhnya. Jika kedua tahun kosong, periode mengikuti masa operasi skenario.</p>
         {numericFields("drivers")}
         <fieldset className="kw-source-select" aria-describedby={errors.source_ids ? fieldId("source_ids") + "-error" : undefined}>
           <legend>Sumber asumsi</legend>
@@ -234,6 +260,27 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
           </label>) : <p className="kw-warning">Katalog sumber belum tersedia.</p>}
           {issue("source_ids")}
         </fieldset>
+        <details className="kw-assumptions">
+          <summary>Tautkan bukti ke angka</summary>
+          <p className="kw-muted">Gunakan angka agregat yang boleh disimpan dan diekspor. Isian tanpa tautan memakai cakupan sumber skenario.</p>
+          {Object.entries({ ...inputGroups.finance, ...inputGroups.drivers }).map(([name, [label]]) => {
+            const key = name as keyof Inputs;
+            if (draft.inputs[key] == null) return null;
+            const linked = draft.input_evidence?.[key];
+            const options = metadata?.sources.filter(source => draft.source_ids.includes(source.source_id)) ?? [];
+            return <div className="kw-fields" key={key}>
+              <label>Sumber · {label}<select value={linked?.source_id ?? ""} onChange={event => {
+                const id = event.target.value;
+                setInputEvidence(key, id, options.find(source => source.source_id === id)?.date ?? "");
+              }}>
+                <option value="">Sumber skenario</option>
+                {options.map(source => <option key={source.source_id} value={source.source_id}>{source.title}</option>)}
+              </select></label>
+              {linked && <label>Tanggal bukti · {label}<input type="date" value={linked.date} required
+                onChange={event => setInputEvidence(key, linked.source_id, event.target.value)}/></label>}
+            </div>;
+          })}
+        </details>
       </>}
     </fieldset>
     {message && <div className="kw-warning" role="alert" id="county-wizard-error" tabIndex={-1}>

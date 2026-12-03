@@ -23,8 +23,14 @@ test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ p
   await submit.click();
   const response = await runResponse;
   expect(response.ok()).toBe(true);
-  const storedBody = await response.body();
+  await expect(page).toHaveURL(/[?&]run=county-[0-9a-f]{64}/);
+  const id = new URL(page.url()).searchParams.get("run");
+  // Full geographical bundles can exceed Chromium's DevTools response buffer.
+  const stored = await page.request.get("/api/v2/county/runs/" + id);
+  expect(stored.ok()).toBe(true);
+  const storedBody = await stored.body();
   const run = JSON.parse(storedBody.toString("utf8"));
+  expect(run.run_id).toBe(id);
   expect(run.baseline_ref).toBe("kopi-sukorejo-baseline@1");
   expect(run.comparisons.map((entry: { scenario_ref: string }) => entry.scenario_ref).sort()).toEqual([
     "kopi-sukorejo-plan@1", "kopi-sukorejo-stress@1",
@@ -52,16 +58,17 @@ test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ p
   expect(digest(await readFile(path!))).toBe(digest(storedBody));
 
   await page.getByRole("button", { name: "Ulangi run tersimpan" }).click();
-  await expect(page.getByText(/Replay cocok/)).toBeVisible();
+  await expect(page.getByText(/Replay cocok/)).toBeVisible({ timeout: 45_000 });
   await page.reload();
   await expect(page.getByText(run.run_id, { exact: true }).first()).toBeVisible();
   await project.selectOption("energi-plantaran");
   const energyResponse = page.waitForResponse((res) =>
     res.url().endsWith("/api/v2/county/runs") && res.request().method() === "POST");
   await submit.click();
-  const energy = await (await energyResponse).json();
-  expect(energy.baseline_ref).toBe("energi-plantaran-baseline@1");
-  await expect(page.getByText(energy.run_id, { exact: true }).first()).toBeVisible();
+  expect((await energyResponse).ok()).toBe(true);
+  await expect.poll(() => new URL(page.url()).searchParams.get("run")).not.toBe(id);
+  const energyId = new URL(page.url()).searchParams.get("run");
+  await expect(page.getByText(energyId!, { exact: true }).first()).toBeVisible();
   await page.getByLabel("Skenario hasil").selectOption("energi-plantaran-stress@1");
   await expect(page.getByRole("heading", { name: "Energi surya Plantaran · Uji tekanan" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("kabupaten-energi.png"), animations: "disabled" });

@@ -144,9 +144,40 @@ def test_distance_proxy_reconciles_components_when_radii_differ():
     plan["inputs"]["radius_km"] = None
     result, = simulate(baseline, [plan], geography)
     place = result["spatial"]["2027"]
-    assert value(place["unallocated"]["operation_fte"]) == 5
-    assert value(place["villages"]["33.24.03.2017"]["operation_fte"]) == -2
+    assert value(place["unallocated"]["operation_fte"]) == 3
     assert value(place["county"]["operation_fte"]) == 3
+    for level in ("districts", "villages"):
+        for measures in place[level].values():
+            point = measures["operation_fte"]
+            assert point["status"] == "missing_input" and point["value"] is None
+            assert point["reason_codes"] == ["DISTRIBUTION_RADIUS_MISSING"]
+    unresolved = result["reconciliation"]["geography"]["unresolved_distribution"]["2027"]["operation_fte"]
+    assert value(unresolved["known_allocated_delta"]) == -2
+    assert value(unresolved["scenario_unallocated"]) == 5
+
+
+def test_public_alternative_schedule_and_partial_displacement():
+    baseline, plan = hand()
+    baseline["inputs"].update(public_alternative_va_idr=100, public_alternative_start_year=2026,
+                              public_alternative_end_year=2027)
+    plan["inputs"].update(public_alternative_start_year=2026, public_alternative_end_year=2027)
+    for remaining in (100, 40, 0):
+        plan["inputs"]["public_alternative_va_idr"] = remaining
+        result, = simulate(baseline, [plan])
+        assert [value(row["values"]["public_alternative_va"]) for row in result["annual"]] == [
+            remaining - 100, remaining - 100, 0
+        ]
+        assert value(result["spatial"]["2026"]["unallocated"]["net_va"]) == remaining - 100
+
+
+def test_unknown_later_funding_reports_earlier_confirmed_deficit():
+    baseline, plan = hand()
+    plan["inputs"].update(committed_idr=None, funding_year=2028)
+    result, = simulate(baseline, [plan])
+    assert result["summary"]["funding_gap"]["value"] is None
+    evidence = result["reconciliation"]["funding_evidence"]
+    assert value(evidence["funding_gap_known_min"]) == 100
+    assert value(evidence["funding_first_known_deficit_year"]) == 2026
 
 
 def test_missing_data_is_partial_but_known_inactive_years_stay_zero():

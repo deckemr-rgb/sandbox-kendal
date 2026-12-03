@@ -52,6 +52,10 @@ def county_router(json_body):
     def result(request: Request, run_id: str):
         return Response(_store(request).result(run_id), media_type="application/json", headers=NO_STORE)
 
+    @router.get("/runs/{run_id}/context")
+    def context(request: Request, run_id: str):
+        return _store(request).context(run_id)
+
     @router.post("/runs/{run_id}/replay")
     def replay(request: Request, run_id: str):
         return _store(request).replay(run_id)

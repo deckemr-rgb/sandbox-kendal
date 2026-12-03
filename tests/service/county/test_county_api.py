@@ -343,6 +343,22 @@ def test_engine_b_hand_fixture_through_api(tmp_path):
 
 
 
+def test_public_alternative_and_input_evidence_persist(tmp_path):
+    with TestClient(app_at(tmp_path)) as client:
+        proposal = dict(draft(), scenario_id="planned-alternative")
+        proposal["inputs"].update(public_alternative_va_idr=40, public_alternative_start_year=2026,
+                                  public_alternative_end_year=2027)
+        proposal["input_evidence"] = {"capex_idr": {"source_id": "county-synthetic-v1", "date": "2026-12-03"}}
+        saved = client.post(f"{API}/scenarios", json=proposal)
+        assert saved.status_code == 201, saved.text
+        assert saved.json()["inputs"]["public_alternative_va_idr"] == 40
+        assert saved.json()["input_evidence"] == proposal["input_evidence"]
+        proposal["input_evidence"]["capex_idr"]["date"] = "2026-02-30"
+        response = client.post(f"{API}/scenarios", json=proposal)
+        assert response.status_code == 422
+        assert "input_evidence.capex_idr.date" in response.json()["fields"]
+
+
 def test_user_assumptions_keep_unverified_provenance(tmp_path):
     examples = read_json(CONTRACTS / "county" / "examples.json")
     source_id = "county-submitted-assumptions-v1"

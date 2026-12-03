@@ -5,7 +5,9 @@ import AxeBuilder from "../../web/node_modules/@axe-core/playwright";
 import examples from "../../contracts/county/examples.json";
 import catalog from "../../contracts/county/metrics.json";
 import hand from "../../contracts/county/fixtures/hand.json";
-import geo from "../../contracts/county/fixtures/geography.json";
+import fixtureGeography from "../../contracts/county/fixtures/geography.json";
+const geo = { ...fixtureGeography, source: { version: "fixture-geo", sha256: "fixture-geo-hash",
+  boundaries: { kecamatan: { sha256: "batas-kecamatan" }, desa: { sha256: "batas-desa" } } } };
 import type { RunBundle, RunRequest, Scenario, ScenarioDraft } from "../../web/app/kabupaten/county-contract";
 
 const api = "/api/v2/county";
@@ -96,6 +98,10 @@ async function mock(page: Page) {
     const [, , id, action, format] = path.split("/");
     const bundle = runs.get(id);
     if (!bundle) return route.fulfill({ status: 404, json: { code: "not_found", message: "Run tersimpan tidak ditemukan." } });
+    if (action === "context") return route.fulfill({ json: {
+      run_id: id, metrics: catalog, geography: geo, geography_hash: bundle.manifest.geography_hash,
+      geography_version: bundle.manifest.geography_version,
+    } });
     if (action === "replay") return route.fulfill({ json: { run_id: id, input_hash: "fixture-input", result_hash: "fixture-result", matches: true } });
     if (action === "export") {
       downloads.push(id + "/" + format);
@@ -225,7 +231,8 @@ test("creates a project, saves versions and clones saved alternatives", async ({
   await page.getByRole("button", { name: "Simpan versi" }).click();
   await expect(page.getByText(/Versi tersimpan/)).toBeVisible();
   const plan = scenarios.at(-1)!;
-  expect(plan).toMatchObject({ kind: "plan", baseline_ref: baseline.scenario_ref, clone_from: baseline.scenario_ref, inputs: { capex_idr: 900, committed_idr: 600, funding_year: 2065 } });
+  expect(plan).toMatchObject({ kind: "plan", baseline_ref: baseline.scenario_ref, clone_from: baseline.scenario_ref, inputs: { capex_idr: 900, committed_idr: 600, funding_year: 2065,
+      public_alternative_va_idr: 75, public_alternative_start_year: 2030 } });
 
   await page.getByRole("button", { name: "Klon sebagai uji tekanan" }).click();
   await next.click();

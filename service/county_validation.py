@@ -119,10 +119,28 @@ def validate_scenario(schema, document, *, seed=False):
     funding_year = inputs["funding_year"]
     if funding_year is None and inputs["committed_idr"] is not None:
         fields["inputs.funding_year"] = "Tentukan tahun dana terikat."
-    if not baseline and inputs["public_alternative_va_idr"] not in (None, 0):
-        fields["inputs.public_alternative_va_idr"] = "Isikan manfaat alternatif publik pada baseline."
+    alternative_start = inputs.get("public_alternative_start_year")
+    alternative_end = inputs.get("public_alternative_end_year")
+    if alternative_start is not None or alternative_end is not None:
+        if alternative_start is None or not first <= alternative_start <= last:
+            fields["inputs.public_alternative_start_year"] = "Isi awal manfaat dalam kalender skenario."
+        if alternative_end is None or not (alternative_start or first) <= alternative_end <= last:
+            fields["inputs.public_alternative_end_year"] = "Isi akhir manfaat dalam kalender dan sesudah awal manfaat."
     if seed and document["scenario_ref"] != f'{document["scenario_id"]}@{int(document["version"])}':
         fields["scenario_ref"] = "ID versi harus sesuai dengan ID dan versi skenario."
+    if fields:
+        raise invalid_scenario(fields)
+
+    for key, evidence in document.get("input_evidence", {}).items():
+        path = f"input_evidence.{key}"
+        if evidence["source_id"] not in ids:
+            fields[f"{path}.source_id"] = "Pilih salah satu sumber skenario yang terdaftar."
+        if inputs.get(key) is None:
+            fields[path] = "Tautkan sumber pada isian angka yang tersedia."
+        try:
+            date.fromisoformat(evidence["date"])
+        except ValueError:
+            fields[f"{path}.date"] = "Isi tanggal bukti yang sah."
     if fields:
         raise invalid_scenario(fields)
 

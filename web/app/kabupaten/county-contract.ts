@@ -20,6 +20,8 @@ export const inputGroups = {
     operation_fte: ["Pekerjaan operasi · FTE", 1e15],
     direct_va_idr: ["Nilai tambah langsung per tahun · Rp", 1e15],
     public_alternative_va_idr: ["Nilai tambah alternatif publik per tahun · Rp", 1e15],
+    public_alternative_start_year: ["Awal manfaat alternatif publik", 2150, 1900],
+    public_alternative_end_year: ["Akhir manfaat alternatif publik", 2150, 1900],
     procurement_idr: ["Belanja pemasok per tahun · Rp", 1e15],
     local_share: ["Porsi belanja lokal · fraksi 0–1", 1],
     supplier_va_share: ["Porsi nilai tambah pemasok · fraksi 0–1", 1],
@@ -31,7 +33,10 @@ export const inputGroups = {
     demand_multiplier: ["Pengali permintaan", 3],
   },
 } as const;
-export type Inputs = Record<keyof typeof inputGroups.finance | keyof typeof inputGroups.drivers, number | null>;
+type InputKey = keyof typeof inputGroups.finance | keyof typeof inputGroups.drivers;
+type AlternativeCalendar = "public_alternative_start_year" | "public_alternative_end_year";
+export type Inputs = Record<Exclude<InputKey, AlternativeCalendar>, number | null>
+  & Partial<Record<AlternativeCalendar, number | null>>;
 
 export type ScenarioDraft = {
   scenario_id: string;
@@ -50,6 +55,7 @@ export type ScenarioDraft = {
   price_mode: "real";
   inputs: Inputs;
   source_ids: string[];
+  input_evidence?: Partial<Record<keyof Inputs, { source_id: string; date: string }>>;
   clone_from?: string;
 };
 export type Scenario = ScenarioDraft & { version: number; scenario_ref: string };
@@ -78,8 +84,10 @@ export type Metric = {
   spatial: boolean;
   horizon_rule: string;
   method_id: string;
+  input_keys?: (keyof Inputs)[];
 };
 export type Metadata = { contract_version: string; metrics: Metric[]; sources: Source[]; geography_version: string | null };
+export type RunContext = { run_id: string; metrics: Metric[]; geography: Geography; geography_hash: string; geography_version: string };
 export type Spatial = {
   county: Measures;
   districts: Record<string, Measures>;
@@ -98,6 +106,7 @@ export type Comparison = {
   reconciliation: {
     sensitivity?: { factor: string; label: string; summary: Measures }[];
     switches?: { factor: string; unit: string; criterion: string; threshold: Measure }[];
+    funding_evidence?: Measures;
     financing?: { year: number; cashflow: Measure; committed: Measure; balance_before_funding: Measure; balance_after_funding: Measure }[];
     intervals?: Record<string, Record<string, { status: string; lower: Measure; upper: Measure }>>;
     financial_basis?: { funding_year: number | null; funding_beyond_calendar: boolean };

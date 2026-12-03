@@ -4,10 +4,9 @@
 import Link from "next/link";
 import { ArrowUpRight, Building2, Compass, Play } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import frozenCatalog from "../../../contracts/county/metrics.json";
 import {
   CountyError, compatible, countyGet, errorText, kinds, latestVersions, placeName, requestBody, runPath,
-  type Kind, type Metadata, type Metric, type RunBundle, type Scenario, type ScenarioDraft,
+  type Kind, type Metadata, type RunBundle, type RunContext, type Scenario, type ScenarioDraft,
 } from "./county-contract";
 import { CountyResults } from "./county-results";
 import { cloneDraft, CountyWizard, editDraft, newDraft } from "./county-wizard";
@@ -18,7 +17,28 @@ type Wizard = { mode: "new" | "edit" | "clone"; draft: ScenarioDraft };
 const emptySelection: Selection = { project: "", baseline: "", alternatives: [] };
 const baselineSort = (a: Scenario, b: Scenario) => b.version - a.version || a.label.localeCompare(b.label, "id");
 const listLabel = (s: Scenario) => s.label + " · " + s.scenario_ref;
-const catalog = frozenCatalog as Metric[];
+async function readContext(bundle: RunBundle, options?: RequestInit) {
+  const context = await countyGet<RunContext>(runPath(bundle.run_id) + "/context", options);
+  if (context.run_id !== bundle.run_id || context.geography_hash !== bundle.manifest.geography_hash
+      || context.geography_version !== bundle.manifest.geography_version) {
+    throw new CountyError("Referensi tersimpan berbeda dari manifest run.");
+  }
+  return context;
+}
+
+async function readRun(id: string, options?: RequestInit) {
+  const bundle = await countyGet<RunBundle>(runPath(id), options);
+  if (bundle.run_id !== id) throw new CountyError("ID yang dikembalikan berbeda dari run yang diminta.");
+  return { bundle, context: await readContext(bundle, options) };
+}
+
+function supportsBoundaries(pinned?: Geography, live?: Geography) {
+  const stored = pinned?.source;
+  const active = live?.source;
+  return !!stored && !!active && stored.version === active.version && stored.sha256 === active.sha256
+    && stored.boundaries.kecamatan.sha256 === active.boundaries.kecamatan.sha256
+    && stored.boundaries.desa.sha256 === active.boundaries.desa.sha256;
+}
 
 function chooseComparison(scenarios: Scenario[], project: string, exactBaseline?: string): Selection {
   const versions = scenarios.filter(s => s.project_id === project && s.kind === "baseline").sort(baselineSort);
@@ -43,7 +63,8 @@ export function Kabupaten() {
   const [saved, setSaved] = useState("");
   const [formError, setFormError] = useState("");
   const [runError, setRunError] = useState("");
-  const [bundle, setBundle] = useState<RunBundle>();
+  const [result, setResult] = useState<{ bundle: RunBundle; context: RunContext }>();
+  const bundle = result?.bundle;
   const [openId, setOpenId] = useState("");
   const [pending, setPending] = useState("");
   const job = useRef(false);
@@ -66,7 +87,7 @@ export function Kabupaten() {
     });
     void Promise.allSettled([
       getGeo, countyGet<Metadata>("/metadata", options), countyGet<Scenario[]>("/scenarios", options),
-      stored ? countyGet<RunBundle>(runPath(stored), options) : Promise.resolve(undefined),
+      stored ? readRun(stored, options) : Promise.resolve(undefined),
     ]).then(([geoResult, metaResult, scenarioResult, runResult]) => {
       if (controller.signal.aborted) return;
       const errors: string[] = [];
@@ -75,13 +96,13 @@ export function Kabupaten() {
       if (metaResult.status === "fulfilled") setMetadata(metaResult.value);
       else errors.push("Katalog indikator dan sumber belum tersedia. " + errorText(metaResult.reason));
       if (runResult.status === "fulfilled" && runResult.value) {
-        setBundle(runResult.value);
-        setOpenId(runResult.value.run_id);
+        setResult(runResult.value);
+        setOpenId(runResult.value.bundle.run_id);
       } else if (runResult.status === "rejected") {
         setOpenId(stored ?? "");
         setRunError(errorText(runResult.reason));
       }
-      const storedRun = runResult.status === "fulfilled" ? runResult.value : undefined;
+      const storedRun = runResult.status === "fulfilled" ? runResult.value?.bundle : undefined;
       const entries = new Map(storedRun?.scenarios.map(s => [s.scenario_ref, s]));
       if (scenarioResult.status === "fulfilled") {
         for (const scenario of scenarioResult.value) entries.set(scenario.scenario_ref, scenario);
@@ -114,12 +135,17 @@ export function Kabupaten() {
   const canRun = !!base && !!selection.alternatives.length && !pending && !loading;
   const busy = !!pending || loading;
 
-  function announceRun(run: RunBundle) {
-    setBundle(run);
+  function announceRun(run: RunBundle, context: RunContext) {
+    setResult({ bundle: run, context });
     setOpenId(run.run_id);
     const url = new URL(window.location.href);
     url.searchParams.set("run", run.run_id);
     window.history.replaceState(window.history.state, "", url);
+  }
+
+  async function createRun() {
+    const bundle = await countyGet<RunBundle>("/runs", requestBody({ baseline_ref: selection.baseline, scenario_refs: selection.alternatives }));
+    return { bundle, context: await readContext(bundle) };
   }
 
   async function runAction(event: FormEvent, mode: "create" | "open") {
@@ -131,12 +157,10 @@ export function Kabupaten() {
     setPending(mode);
     setRunError("");
     try {
-      const run = mode === "create"
-        ? await countyGet<RunBundle>("/runs", requestBody({ baseline_ref: selection.baseline, scenario_refs: selection.alternatives }))
-        : await countyGet<RunBundle>(runPath(id));
-      if (mode === "open" && run.run_id !== id) throw new CountyError("ID yang dikembalikan berbeda dari run yang diminta.");
+      const next = mode === "open" ? await readRun(id) : await createRun();
+      const run = next.bundle;
       focusResult.current = true;
-      announceRun(run);
+      announceRun(run, next.context);
       if (mode === "open") {
         setScenarios(current => [...new Map([...current, ...run.scenarios].map(s => [s.scenario_ref, s])).values()]);
         const loadedBase = run.scenarios.find(item => item.scenario_ref === run.baseline_ref);
@@ -286,8 +310,8 @@ export function Kabupaten() {
             {runError && <p className="kw-warning" role="alert">{runError}</p>}
           </section>
         </aside>
-        {bundle ? <CountyResults key={bundle.run_id} bundle={bundle} geo={geo}
-          catalog={metadata?.contract_version === bundle.manifest.contract_version ? metadata.metrics : catalog}/>
+        {result ? <CountyResults key={result.bundle.run_id} bundle={result.bundle} geo={result.context.geography}
+          catalog={result.context.metrics} showMap={supportsBoundaries(result.context.geography, geo)}/>
           : <section className="kw-panel kw-await"><h2>Peta dampak investasi</h2>
             <p>Pilih versi tanpa proyek dan alternatif, lalu jalankan perbandingan untuk membuka peta, pendanaan, dan bukti dampak.</p>
             <p className="kw-muted">Untuk usulan baru, simpan kondisi tanpa proyek terlebih dahulu. Klon versi tersebut sebagai kasus rencana, lalu klon kasus rencana untuk menguji tekanan.</p>

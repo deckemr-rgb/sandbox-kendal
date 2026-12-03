@@ -11,7 +11,7 @@ import {
 import { reasonText, statusText, Value } from "./county-values";
 import { metrics, sectors, type Dimension, type Geography } from "./projection";
 
-type Props = { bundle: RunBundle; catalog: Metric[]; geo?: Geography };
+type Props = { bundle: RunBundle; catalog: Metric[]; geo: Geography; showMap: boolean };
 const icons = { social: UsersRound, economy: ChartNoAxesCombined, environment: Leaf, spillover: GitFork };
 const dimensions = Object.keys(metrics) as Dimension[];
 const focusMetric: Record<Dimension, string> = {
@@ -34,7 +34,7 @@ function initialYear(comparison: Comparison, operationYear: number) {
   return comparison.annual.find(row => row.year === operationYear)?.year ?? comparison.annual[0]?.year ?? operationYear;
 }
 
-export function CountyResults({ bundle, catalog, geo }: Props) {
+export function CountyResults({ bundle, catalog, geo, showMap }: Props) {
   const [optionRef, setOptionRef] = useState(bundle.comparisons[0]?.scenario_ref ?? "");
   const scenarioByRef = new Map(bundle.scenarios.map(row => [row.scenario_ref, row]));
   const comp = bundle.comparisons.find(row => row.scenario_ref === optionRef);
@@ -105,7 +105,7 @@ export function CountyResults({ bundle, catalog, geo }: Props) {
         })}
       </div>
       <CountyGeography bundle={bundle} spatial={spatial} metric={selectedSpatialMetric} dimension={dimension}
-        year={year} scenario={scenario} baseline={baseline} geo={geo}/>
+        year={year} scenario={scenario} baseline={baseline} geo={geo} showMap={showMap}/>
       <h3 className="kw-section-title">Dampak tahun terpilih</h3>
       <Table name="Dampak tahun terpilih">
         <thead><tr><th scope="col">Indikator</th><th scope="col">Tanpa proyek</th><th scope="col">Skenario</th><th scope="col">Perubahan</th></tr></thead>
@@ -127,6 +127,10 @@ export function CountyResults({ bundle, catalog, geo }: Props) {
           {bundle.comparisons.map(result => <td key={result.scenario_ref}><Value measure={result.summary[item.metric_id]} year={item.metric_id === "funding_gap_year"}/></td>)}
         </tr>)}</tbody>
       </Table>
+      {comp.summary.funding_gap?.value == null && comp.reconciliation.funding_evidence?.funding_gap_known_min && <p className="kw-warning">
+        Defisit yang sudah terukur sekurang-kurangnya <Value measure={comp.reconciliation.funding_evidence.funding_gap_known_min} unit="IDR"/>.
+        Tahun pertama defisit yang diketahui <Value measure={comp.reconciliation.funding_evidence.funding_first_known_deficit_year} year/>.
+      </p>}
       {!!comp.reconciliation.financing?.length && <details className="kw-section-title">
         <summary>Saldo kas dan pencairan tahunan · IDR</summary>
         <Table name="Saldo kas dan pencairan tahunan">
@@ -242,6 +246,23 @@ function CountyEvidence({ bundle, comp, baseline, scenario, mapMetric, catalog, 
       <p>Sumber indikator · {measure?.source_ids?.length ? measure.source_ids.map(id =>
         manifest.sources.find(source => source.source_id === id)?.title ?? id).join(" · ") : "Rujuk cakupan sumber paket."}</p>
     </div>}
+    {!!metric?.input_keys?.length && <details><summary>Input dan bukti indikator terpilih</summary>
+      <Table name="Asumsi indikator">
+        <thead><tr><th scope="col">Skenario</th><th scope="col">Angka dan satuan</th><th scope="col">Sumber dan tanggal bukti</th></tr></thead>
+        <tbody>{[baseline, scenario].map(item => item && metric.input_keys!.map(key => {
+          const evidence = item.input_evidence?.[key];
+          const source = evidence && manifest.sources.find(entry => entry.source_id === evidence.source_id);
+          const value = item.inputs[key];
+          const groups = { ...inputGroups.finance, ...inputGroups.drivers };
+          return <tr key={item.scenario_ref + key}>
+            <th scope="row">{item.label}</th>
+            <td>{groups[key][0]} · {value == null ? "Data kurang" : formatNumber(value, true)}</td>
+            <td>{evidence ? [source?.title ?? evidence.source_id, evidence.date, source?.evidence_class && statusText(source.evidence_class),
+              source?.license].filter(Boolean).join(" · ") : "Cakupan sumber skenario"}</td>
+          </tr>;
+        }))}</tbody>
+      </Table>
+    </details>}
     <h3 className="kw-section-title">Daftar sumber paket</h3>
     <ul className="kw-source-list">{manifest.sources.map(source => <li key={source.source_id}>
       <strong>{source.uri && /^https?:\/\//i.test(source.uri) ? <a href={source.uri}>{source.title}</a> : source.title}</strong>

@@ -145,8 +145,11 @@ export async function catalog() {
 export const unavailable = () =>
   Response.json({ message: "Aset Atlas lokal tidak tersedia." }, { status: 503 });
 
-export async function boundary(level: "kecamatan" | "desa") {
+export async function boundary(level: "kecamatan" | "desa", expectedHash: string) {
   const data = await bytes("public/data/kendal-" + level + ".geojson", 2_000_000);
+  if (createHash("sha256").update(data).digest("hex") !== expectedHash) {
+    throw new Error("Batas Atlas berbeda dari snapshot Kendal.");
+  }
   return new Response(new Uint8Array(data), {
     headers: { "Content-Type": "application/geo+json", "Cache-Control": "no-cache" },
   });
@@ -187,7 +190,11 @@ async function streamAsset(request: Request, pkg: Package, path: string, type: s
     const status = useRange ? 206 : 200;
     if (request.method === "HEAD") return new Response(null, { status, headers });
     const stream = handle.createReadStream({ start: first, end: last, autoClose: true });
-    handle = undefined; // The stream releases the file on completion or cancellation.
+    const closeOnAbort = () => stream.destroy();
+    request.signal.addEventListener("abort", closeOnAbort, { once: true });
+    stream.once("close", () => request.signal.removeEventListener("abort", closeOnAbort));
+    if (request.signal.aborted) closeOnAbort();
+    handle = undefined; // Ownership belongs to the stream until completion or cancellation.
     return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status, headers });
   } catch {
     return unavailable();

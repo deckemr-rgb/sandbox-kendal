@@ -8,6 +8,7 @@ const config: NextConfig = {
   agentRules: false,
   devIndicators: false,
   turbopack: { root: resolve(__dirname, "..") },
+  experimental: { proxyTimeout: 180_000 },
   async rewrites() {
     return [{ source: "/api/:path*", destination: backend + "/:path*" }];
   },

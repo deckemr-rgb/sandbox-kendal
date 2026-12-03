@@ -8,7 +8,7 @@ from kendal.contract import decimal_text
 from kendal.finance.returns import ONE, ZERO
 
 from .projection import (NIL, PROXY_METRICS, SITE_METRICS, SPLIT_QUANTUM, Point,
-                         add, input_points, subtract, with_sources)
+                         add, blank, input_points, subtract, with_sources)
 
 
 def _index(rows):
@@ -86,7 +86,7 @@ def _place(row, key, site, weights):
 
 
 def _year(before, after, delta, basis, before_weights, after_weights, sources):
-    county, unallocated = {}, {}
+    county, unallocated, unresolved = {}, {}, {}
     districts = {key: {} for key in basis.districts}
     villages = {key: {} for key in basis.villages}
     for key in (*SITE_METRICS, *PROXY_METRICS, "net_va"):
@@ -94,6 +94,9 @@ def _year(before, after, delta, basis, before_weights, after_weights, sources):
         county[key] = point
         if point.value is None:
             unallocated[key] = point
+            for layer in (villages, districts):
+                for measures in layer.values():
+                    measures[key] = point
             continue
         old, old_extra = _place(before, key, basis.site, before_weights)
         new, new_extra = _place(after, key, basis.site, after_weights)
@@ -102,6 +105,18 @@ def _year(before, after, delta, basis, before_weights, after_weights, sources):
         by_district = {i: add(*(by_village[v] for v in ids)) for i, ids in basis.children.items()}
         if add(extra, *by_district.values()).value != point.value:
             raise ArithmeticError(f"SPATIAL_RECONCILIATION_FAILED: {key}")
+        if "DISTRIBUTION_RADIUS_MISSING" in extra.reasons:
+            unresolved[key] = with_sources({
+                "known_allocated_delta": add(*by_district.values()),
+                "baseline_unallocated": old_extra,
+                "scenario_unallocated": new_extra,
+            }, sources)
+            unavailable = blank("DISTRIBUTION_RADIUS_MISSING")
+            unallocated[key] = Point(point.value, unavailable.reasons)
+            for layer in (villages, districts):
+                for measures in layer.values():
+                    measures[key] = unavailable
+            continue
         unallocated[key] = extra
         for i, measure in by_village.items():
             villages[i][key] = measure
@@ -113,7 +128,7 @@ def _year(before, after, delta, basis, before_weights, after_weights, sources):
         "villages": {i: _region_measures(row, sources) for i, row in villages.items()},
         "unallocated": with_sources(unallocated, sources),
         "outside": with_sources({"leakage": delta["leakage"]}, sources),
-    }
+    }, unresolved
 
 
 def _region_measures(row, sources):
@@ -129,8 +144,12 @@ def spatial_projection(basis, baseline, before, scenario, after, deltas, sources
     after_radius = input_points(scenario)["radius_km"].value
     before_weights = basis.weights(before_radius)
     after_weights = basis.weights(after_radius)
-    spatial = {str(year): _year(before[year], row, deltas[year], basis, before_weights, after_weights, sources)
-               for year, row in after.items()}
+    spatial, unresolved = {}, {}
+    for year, row in after.items():
+        spatial[str(year)], unknown = _year(before[year], row, deltas[year], basis,
+                                            before_weights, after_weights, sources)
+        if unknown:
+            unresolved[str(year)] = unknown
     checked = sum(point.value is not None for delta in deltas.values()
                   for name, point in delta.items() if name in (*SITE_METRICS, *PROXY_METRICS, "net_va"))
     audit = {
@@ -150,6 +169,7 @@ def spatial_projection(basis, baseline, before, scenario, after, deltas, sources
         },
         "exposure": {"status": "missing_input", "reason_codes": ["EXPOSURE_DATA_AND_MODEL_REQUIRED"]},
         "coverage": {"district_count": len(basis.districts), "village_count": len(basis.villages)},
+        "unresolved_distribution": unresolved,
         "reconciliation": {
             "checked_county_metric_years": checked,
             "rule": "villages sum to districts; districts plus unallocated sum to county",

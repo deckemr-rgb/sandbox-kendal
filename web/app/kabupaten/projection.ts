@@ -1,6 +1,9 @@
 export type District = { id: string; nama: string; centroidLat: number; centroidLon: number };
 export type Village = District & { districtId: string; kind: string };
-export type Geography = { kecamatan: District[]; desa: Village[] };
+export type Geography = {
+  kecamatan: District[]; desa: Village[];
+  source?: { version: string; sha256: string; boundaries: Record<"kecamatan" | "desa", { sha256: string }> };
+};
 
 export const sectors = {
   agro: "Pertanian dan pengolahan pangan", industry: "Industri dan manufaktur",

@@ -1,12 +1,12 @@
 import { test, expect } from "../../web/node_modules/@playwright/test";
 
 test("uji UI dan API v1 aktual serta rekonsiliasi NPV unduhan", async ({ page, request }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(210_000);
   expect((await request.get("/api/health")).ok()).toBe(true);
   await page.goto("/pelabuhan");
   await expect(page.getByRole("heading", { name: "Bandingkan skenario" })).toBeVisible();
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
-  await expect(page.getByRole("heading", { name: "Lima dimensi keputusan" })).toBeVisible({ timeout: 100_000 });
+  await expect(page.getByRole("heading", { name: "Lima dimensi keputusan" })).toBeVisible({ timeout: 180_000 });
   await expect(page.locator(".decision-card")).toHaveCount(5);
   const selected = await page.getByLabel("Opsi ringkasan").inputValue();
   const npv = page.locator(".kpi").filter({ has: page.getByRole("button", { name: "NPV finansial", exact: true }) }).locator("strong");

@@ -290,6 +290,16 @@ class CountyStore:
     def result(self, run_id):
         return self._run(run_id)["bundle"]
 
+    def context(self, run_id):
+        row = self._run(run_id, pinned=True)
+        pinned = json.loads(row["payload"])
+        if (canonical_hash(pinned) != row["input_hash"] or
+                canonical_hash(pinned["geography"]) != pinned["geography_hash"]):
+            raise ApiError(409, "invalid_run_snapshot", "Snapshot input run gagal diverifikasi.")
+        return {"run_id": run_id, "metrics": list(pinned["metrics"].values()),
+                "geography": pinned["geography"], "geography_hash": pinned["geography_hash"],
+                "geography_version": pinned["geography_version"]}
+
     def export(self, run_id):
         row = self._run(run_id, pinned=True)
         payload = json.loads(row["payload"])

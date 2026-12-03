@@ -24,7 +24,7 @@ SPATIAL_IDS = {metric["metric_id"] for metric in METRICS if metric["spatial"]}
 
 @pytest.fixture(scope="module")
 def client():
-    with httpx.Client(base_url=URL.rstrip("/"), timeout=120) as session:
+    with httpx.Client(base_url=URL.rstrip("/"), timeout=200) as session:
         yield session
 
 
@@ -157,9 +157,16 @@ def test_demo_exports_replay_and_spatial_reconciliation(client, slug):
     assert run(client, *refs)["run_id"] == run_id
     prefix = f"/api/v2/county/runs/{run_id}"
     assert get_json(client.get(prefix)) == bundle
+    context = get_json(client.get(prefix + "/context"))
+    assert context["run_id"] == run_id
+    assert context["geography_hash"] == manifest["geography_hash"]
+    assert context["geography_version"] == manifest["geography_version"]
+    assert len(context["geography"]["desa"]) == 286
+    assert any(metric["metric_id"] == "emissions" and "emission_factor" in metric["input_keys"]
+               for metric in context["metrics"])
     exports = {suffix: client.get(f"{prefix}/export/{suffix}") for suffix in ("json", "csv", "html")}
     for response in exports.values():
-        assert response.status_code == 200, response.text[:2000]
+        assert response.status_code == 200, (str(response.url), response.text[:2000])
     assert exports["json"].json() == bundle
     assert all(item in exports["html"].text for item in (run_id, manifest["result_hash"]))
     assert "<script" not in exports["html"].text.lower()

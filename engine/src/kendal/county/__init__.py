@@ -2,7 +2,7 @@
 
 from decimal import localcontext
 
-from .financial import sensitivity, summarize, switches
+from .financial import confirmed_deficit, sensitivity, summarize, switches
 from .forecast import forecast
 from .policy import policy
 from .projection import annual_projection, delta_projection, operation_windows, source_ids, with_sources
@@ -40,6 +40,7 @@ def _compare(baseline, before, scenario, basis):
         "reconciliation": {
             "geography": geo_audit,
             "financing": financing,
+            "funding_evidence": with_sources(confirmed_deficit(ledger), after_sources),
             "financial_basis": {
                 "currency": scenario["currency"],
                 "price_mode": scenario["price_mode"],

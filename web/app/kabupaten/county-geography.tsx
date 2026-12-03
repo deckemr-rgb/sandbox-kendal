@@ -21,6 +21,7 @@ type Props = {
   dimension: Dimension;
   year: number;
   geo?: Geography;
+  showMap: boolean;
   scenario: Scenario;
   baseline?: Scenario;
 };
@@ -29,7 +30,7 @@ const regionId = (code: string) => "county-region-" + code;
 const parentCode = (code: string) => code.slice(0, code.lastIndexOf("."));
 const fallbackRow = (id: string): District => ({ id, nama: id, centroidLat: 0, centroidLon: 0 });
 
-export function CountyGeography({ bundle, spatial, metric, dimension, year, geo, scenario, baseline }: Props) {
+export function CountyGeography({ bundle, spatial, metric, dimension, year, geo, scenario, baseline, showMap }: Props) {
   const [selected, setSelected] = useState<Selection>({ district: "", village: "" });
   const [focus, setFocus] = useState<{ id: string }>();
   useEffect(() => {
@@ -88,7 +89,7 @@ export function CountyGeography({ bundle, spatial, metric, dimension, year, geo,
   };
 
   return <div className="kw-breakdown" data-run-id={bundle.run_id}>
-    <WilayahMap {...mapProps}/>
+    {showMap ? <WilayahMap {...mapProps}/> : <p className="kw-warning" role="status">Batas untuk versi geografi run ini belum tersedia. Gunakan rincian wilayah dari snapshot run.</p>}
     <p className="kw-map-note">{metric.label} · {metric.unit} · {year}. Warna dan nilai merujuk perubahan terhadap kondisi tanpa proyek. Penanda menunjukkan tapak. Distribusi berbasis asumsi wilayah memerlukan verifikasi. Interpretasi paparan memerlukan data tersendiri.</p>
     {metricId === "leakage" && <p className="kw-map-note">Belanja pemasok luar Kendal tercatat di pos Luar Kendal.</p>}
     {["construction_fte_years", "operation_fte", "local_procurement", "supplier_va", "net_va"].includes(metricId) &&

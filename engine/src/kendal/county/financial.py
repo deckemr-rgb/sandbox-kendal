@@ -66,6 +66,15 @@ def deficit(ledger, key):
     return Point(amount), Point(Decimal(first_minimum["year"])) if amount else blank("NO_FUNDING_GAP")
 
 
+def confirmed_deficit(ledger):
+    known = [(row["year"], -row["balance_after_funding"].value) for row in ledger
+             if row["balance_after_funding"].value is not None and row["balance_after_funding"].value < ZERO]
+    if not known:
+        return {}
+    return {"funding_gap_known_min": Point(max(amount for _, amount in known)),
+            "funding_first_known_deficit_year": Point(Decimal(known[0][0]))}
+
+
 def summarize(baseline, before, scenario, after):
     flows, fnpv = valuation(before, after, scenario)
     irr_result = irr([point.value for point in flows])

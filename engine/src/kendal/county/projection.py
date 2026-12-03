@@ -97,6 +97,8 @@ def annual_projection(scenario):
     operation = scenario["operation_year"]
     last = operation_end(scenario)
     inputs = input_points(scenario)
+    alternative_start = scenario["inputs"].get("public_alternative_start_year") or operation
+    alternative_end = scenario["inputs"].get("public_alternative_end_year") or last
     construction_years = max(1, operation - start)
     construction = inputs["construction_fte_years"]
     tranche = construction
@@ -128,7 +130,8 @@ def annual_projection(scenario):
             if elapsed == construction_years - 1 else NIL
         )
         # The public alternative is a separately stated use of funds in each counterfactual.
-        public_alternative = inputs["public_alternative_va_idr"] if active else NIL
+        alternative_active = alternative_start <= year <= alternative_end
+        public_alternative = inputs["public_alternative_va_idr"] if alternative_active else NIL
         direct_va = direct if active else NIL
         supplier_va = supplier if active else NIL
         rows[year] = {
