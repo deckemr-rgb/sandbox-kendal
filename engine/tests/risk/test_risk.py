@@ -49,6 +49,7 @@ def distributions():
 
 def test_deterministic_risk_reports_seven_sensitivities_hand_gap_and_switch_bracket():
     ctx = context()
+    ctx.inputs["risk"].pop("distributions", None)
     original = deepcopy(ctx.scenario)
     seen = []
 
