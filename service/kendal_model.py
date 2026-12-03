@@ -206,6 +206,29 @@ def comparison_forecast(context):
             "status": result.get("status"), "series": result.get("series", {})}
 
 
+def annual_comparison(modeled, baseline):
+    """Compare equal physical measures on the same time, unit, phase and geography."""
+    def key(row):
+        return (row["metric_id"], row["year"], row.get("phase_id"), row.get("geography_id"),
+                row["unit"], row.get("price_basis"))
+    before = {key(row): row for row in baseline["metrics"] if "year" in row}
+    points = []
+    for row in modeled["metrics"]:
+        if "year" not in row:
+            continue
+        base = before.get(key(row), {})
+        reference, value = base.get("value"), row["value"]
+        delta = None if reference is None or value is None else str(Decimal(value) - Decimal(reference))
+        points.append({"metric_id": row["metric_id"], "year": row["year"], "unit": row["unit"],
+                       "phase_id": row.get("phase_id"), "geography_id": row.get("geography_id"),
+                       "baseline": reference, "scenario": value, "delta": delta,
+                       "status": row["status"] if delta is not None else "missing_input",
+                       "source_ids": sorted(set(row["source_ids"]) | set(base.get("source_ids", []))),
+                       "method_id": row["method_id"],
+                       "reason_codes": sorted(set(row["reason_codes"]) | set(base.get("reason_codes", [])))})
+    return points
+
+
 def compare(proposal, seed):
     """Return the deterministic result consumed by the v3 store and its exports."""
     from kendal.regional.port import assess_port as assess_regional
@@ -223,6 +246,7 @@ def compare(proposal, seed):
     return {
         "finance": financial, "activity": modeled, "baseline_activity": baseline, "regional": regional,
         "environment": environment, "policy": _policies(financial, regional, environment),
+        "annual_comparison": annual_comparison(modeled, baseline),
         "phase_schedule": schedule, "horizons": horizon_summary(series, operation, context.scenario["end_year"], "33.24"),
         "end_year": context.scenario["end_year"], "status": "partial", "forecast": comparison_forecast(context),
     }
