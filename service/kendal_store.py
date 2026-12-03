@@ -12,11 +12,11 @@ from time import monotonic, sleep
 from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json
 
 from .kendal_exports import allowed_sources, json_safe, program_report, public_snapshot, report_result
-from .kendal_validation import MAX_VERSION, SHA256, identifier, proposal, ref, submission
+from .kendal_validation import MAX_VERSION, SHA256, identifier, patch_schedule, proposal, ref, submission, validate_scope
 from .store import ApiError
 from .worker import _exclusive_worker
 
-CONTRACT_VERSION = "kendal.v3.1"
+CONTRACT_VERSION = "kendal.v3.2"
 RETRY_DELAYS = (0.05, 0.10, 0.20, 0.40, 0.80)
 FORECAST_EDITIONS = (2024, 2025)
 SCHEMA = """
@@ -27,6 +27,11 @@ CREATE TABLE IF NOT EXISTS kendal_proposals (
     proposal TEXT NOT NULL,
     proposal_hash TEXT NOT NULL,
     UNIQUE(proposal_id, version)
+);
+CREATE TABLE IF NOT EXISTS kendal_proposal_calendars (
+    proposal_ref TEXT PRIMARY KEY REFERENCES kendal_proposals(proposal_ref),
+    calendar TEXT NOT NULL,
+    calendar_hash TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS kendal_pins (
     kind TEXT NOT NULL,
@@ -54,7 +59,7 @@ CREATE TABLE IF NOT EXISTS kendal_results (
     bundle_hash TEXT NOT NULL
 );
 """
-TABLES = ("kendal_proposals", "kendal_pins", "kendal_runs", "kendal_results", "kendal_audits")
+TABLES = ("kendal_proposals", "kendal_proposal_calendars", "kendal_pins", "kendal_runs", "kendal_results", "kendal_audits")
 EXPORT_POLICY = {
     "scope": "local_authorized", "redistribution": False,
     "contents": "decision_aggregates_and_permitted_provenance",
@@ -291,6 +296,9 @@ class KendalStore:
         catalog = (self._catalog() if self.model is not None else
                    json.loads((CONTRACTS / "kendal/program.json").read_text(encoding="utf-8-sig")))
         proposal(draft, catalog)
+        calendar = None
+        if draft["patches"]:
+            calendar = patch_schedule(draft, catalog if self.model is not None else self._catalog())
         proposal_id, parent = draft["proposal_id"], draft["parent_version"]
 
         def save(db):
@@ -317,6 +325,10 @@ class KendalStore:
             db.execute("INSERT INTO kendal_proposals VALUES (?, ?, ?, ?, ?)", (
                 proposal_ref, proposal_id, version, canonical_json(value), canonical_hash(value),
             ))
+            if calendar is not None:
+                db.execute("INSERT INTO kendal_proposal_calendars VALUES (?, ?, ?)", (
+                    proposal_ref, canonical_json(calendar), canonical_hash(calendar),
+                ))
             return value
 
         return self._write(save)
@@ -332,8 +344,9 @@ class KendalStore:
             raise _integrity()
         return value
 
-    def _pin(self):
-        snapshot, catalog = self._baseline(), self._catalog()
+    def _pin(self, catalog=None):
+        snapshot = self._baseline()
+        catalog = self._catalog() if catalog is None else catalog
         dependencies = self._live_dependencies()
         allowed, blocked = allowed_sources(snapshot, catalog, (key for key, value in dependencies.items() if value))
         # Verify complete input views internally, while returning public snapshot
@@ -390,7 +403,25 @@ class KendalStore:
         if existing is not None:
             return existing
         selected = self.get_proposal(request["proposal_ref"])
-        binding, context, _, _ = self._pin()
+        validate_scope(selected["groups"].get("identity", {}))
+        catalog = self._catalog()
+        if selected["patches"]:
+            stored_calendar = self._read(lambda db: db.execute(
+                "SELECT * FROM kendal_proposal_calendars WHERE proposal_ref = ?", (request["proposal_ref"],),
+            ).fetchone())
+            if stored_calendar is not None:
+                try:
+                    current = patch_schedule(selected, catalog)
+                except ApiError as error:
+                    if error.status != 422:
+                        raise
+                    current = None
+                if current != _stored_json(stored_calendar, "calendar", "calendar_hash"):
+                    raise ApiError(409, "proposal_schedule_conflict",
+                                   "Kalender fase berbeda dari versi yang disimpan. Simpan versi usulan baru.")
+            else:
+                patch_schedule(selected, catalog)
+        binding, context, _, _ = self._pin(catalog)
         payload = {
             "pin": binding, "proposal": selected, "seed": request["seed"], "report_context": context,
         }
@@ -432,6 +463,10 @@ class KendalStore:
         if stored is None:
             return None
         payload = self._payload(row) if payload is None else payload
+        if payload["pin"]["contract_version"] != CONTRACT_VERSION:
+            raise ApiError(409, "run_projection_version_unavailable",
+                           "Jalankan versi usulan dengan seed baru untuk memakai proyeksi izin terbaru.",
+                           run_id=row["run_id"])
         bundle = _stored_json(stored, "bundle", "bundle_hash")
         try:
             if (bundle["run_id"] != row["run_id"] or bundle["proposal_ref"] != row["proposal_ref"]
@@ -466,7 +501,7 @@ class KendalStore:
             spatial = raw["environment"].get("diagnostics", {}).get("revc_manifest_hash")
             if spatial is not None and spatial != payload["pin"].get("spatial_inventory_manifest_hash"):
                 raise _unavailable(row["run_id"], replay=replay)
-            result = report_result(raw, allowed, blocked)
+            result = report_result(raw, allowed, blocked, patches=selected["patches"])
             canonical_json(result).encode("utf-8")
         except ApiError:
             raise

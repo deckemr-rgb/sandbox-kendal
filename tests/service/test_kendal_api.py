@@ -42,9 +42,25 @@ class Model:
         self.catalog = {
             "version": "fixture.1", "package_id": "package-fixture",
             "model": {"file_hashes": {"fixture-finance": "a" * 64}},
-            "scenario_matrix": [{"id": "program-12", "depth_lws": -12}],
-            "groups": [{"id": "identity", "fields": ["proponent", "polygon"]},
-                       {"id": "finance", "fields": ["capex", "discount_rate", "institution", "financing_schedule"]}],
+            "scenario_matrix": [
+                {"id": "program-12", "depth_lws": -12, "phase_ids": ["PH1", "PH2", "PH3"]},
+                {"id": "program-14", "depth_lws": -14, "phase_ids": ["PH1", "PH2", "PH3"]},
+                {"id": "aktivasi", "depth_lws": None, "phase_ids": ["PH1"]},
+                {"id": "tanpa-program", "depth_lws": None, "phase_ids": []},
+            ],
+            "schedules": {
+                "program-12": [{"phase_id": f"PH{phase}", "construction_start_year": year,
+                                "operation_year": year + 2, "private_field": PRIVATE}
+                               for phase, year in enumerate((2026, 2030, 2036), 1)],
+                "program-14": [{"phase_id": f"PH{phase}", "construction_start_year": year,
+                                "operation_year": year + 2}
+                               for phase, year in enumerate((2026, 2033, 2038), 1)],
+                "aktivasi": [{"phase_id": "PH1", "construction_start_year": 2026, "operation_year": 2028}],
+                "tanpa-program": [],
+            },
+            "groups": [{"id": "identity", "fields": ["proponent", "polygon", "sector", "project_id"]},
+                       {"id": "finance", "fields": ["capex", "discount_rate", "institution", "financing_schedule"]},
+                       {"id": "engineering", "fields": ["capacity"]}],
             "prefill": {"capex": {"value": EXACT, "source_id": "fixture-finance", "unit": "IDR"}},
         }
 
@@ -60,8 +76,7 @@ class Model:
         assert self.resume.wait(10)
         point = {"value": self.value, "status": "computed", "unit": "IDR",
                  "source_ids": ["fixture-finance"],
-                 "evidence": [{"source_id": "fixture-finance", "locator": "E:/secret.xlsx"},
-                              {"source_id": "private-evidence", "name": PRIVATE}]}
+                 "evidence": [{"source_id": "fixture-finance", "locator": "E:/secret.xlsx"}]}
         return {
             "status": "partial",
             "finance": {
@@ -364,11 +379,19 @@ def test_joined_decision_aggregates_and_nested_comparisons(api):
                   "dredging_by_phase": {"PH1": {"capital_m3": "50", "activity_refs": [PRIVATE]}},
                   "sediment": {"unit": "m3", "annual": {"2027": {
                       "reference": {"scenario": cell, "baseline": cell, "delta": cell},
+                      "project_only": {
+                          "value": "5.125", "phase_id": "PH2", "model_case": "breakwater",
+                          "status": "computed", "annual_volume_range": {"p10": "3", "p50": "5.125", "p90": "8"},
+                          "stress": {"kind": "deterministic_scenario_endpoints",
+                                     "low": "4.5", "reference": "5.125", "high": "6.3331",
+                                     "source_ids": ["fixture-finance"]},
+                          "source_ids": ["fixture-finance"], "activity_refs": [PRIVATE],
+                      },
                       "monte_carlo": {"status": "partial", "seed": seed, "outcomes": {"delta_m3": {
                           "status": "illustrative", "interval": {"kind": "parameter", "p50": "7.123"},
                           "distributions": [PRIVATE], "valid_draws": 100}}},
 
-                  }}}},
+                  }, "2028": {"monte_carlo": {"status": "missing_input", "outcomes": None}}}}},
         )
         result["forecast"] = {"facility": "Fixture port", "series": {"TEU": {
             "model_card": {"selected_model": "naive", "observations": 2, "raw_rows": [PRIVATE]},
@@ -389,7 +412,11 @@ def test_joined_decision_aggregates_and_nested_comparisons(api):
     assert diagnostics["risk"]["funding"]["gap"]["value"] == EXACT
     assert diagnostics["risk"]["dredging_by_phase"]["PH1"]["capital_m3"] == "50"
     assert diagnostics["risk"]["sediment"]["annual"]["2027"]["reference"]["scenario"]["value"] == EXACT
-    monte_carlo = diagnostics["risk"]["sediment"]["annual"]["2027"]["monte_carlo"]
+    year = diagnostics["risk"]["sediment"]["annual"]["2027"]
+    assert year["project_only"]["model_case"] == "breakwater"
+    assert year["project_only"]["annual_volume_range"]["p50"] == "5.125"
+    assert year["project_only"]["stress"]["high"] == "6.3331"
+    monte_carlo = year["monte_carlo"]
     assert monte_carlo["outcomes"]["delta_m3"]["interval"]["p50"] == "7.123"
     assert data["forecast"]["series"]["TEU"]["annual"]["2027"]["value"] == EXACT
     url = PREFIX + "/runs/" + run.json()["run_id"]
@@ -400,6 +427,9 @@ def test_joined_decision_aggregates_and_nested_comparisons(api):
                for row in rows)
     assert any(row["metric_id"] == "delta_m3" and row["series"] == "p50" and row["value"] == "7.123"
                for row in rows)
+    assert any(row["metric_id"] == "project_sediment_m3" and row["series"] == "stress.high"
+               and row["value"] == "6.3331" and row["phase_id"] == "PH2" for row in rows)
+    assert "6.3331" in client.get(url + "/export/html").text
 
 
 def test_decimal_discount_and_dated_commitments_roundtrip(api):
@@ -461,6 +491,182 @@ def test_snapshot_checksum_supports_inventory_without_exposing_geometries(api, s
         assert "987" not in response.text
     snapshot["series"] = [{"changed": True}]
     assert client.get(PREFIX + "/snapshot").status_code == 503
+
+
+@pytest.mark.parametrize(("changes", "field"), [
+    ({"groups": {"identity": {"project_id": "agri-project"}}}, "groups.identity.project_id"),
+    ({"groups": {"identity": {"project_id": "", "sector": "pertanian"}}}, "groups.identity.sector"),
+    ({"groups": {"identity": {"project_id": "pelabuhan-kendal", "sector": "pertanian"}}}, "groups.identity.sector"),
+    ({"case_id": "tanpa-program", "patches": [patch(phaseId=1)]}, "patches.0.phaseId"),
+    ({"case_id": "aktivasi", "patches": [patch()]}, "patches.0.phaseId"),
+    ({"case_id": "program-14", "patches": [patch()]}, "patches.0.startYear"),
+    ({"patches": [patch(startYear=2031)], "shocks": {"operation_delay_years": 2}}, "patches.0.startYear"),
+    ({"patches": [patch(endYear=2062)]}, "patches.0.endYear"),
+])
+def test_port_scope_and_actual_patch_calendar(api, changes, field):
+    client, _ = api
+    response = client.post(PREFIX + "/proposals", json=draft(**changes))
+    assert response.status_code == 422, response.text
+    assert field in response.json()["fields"]
+    assert client.get(PREFIX + "/proposals/uji@1").status_code == 404
+
+
+def test_program_projects_schedule_and_accepts_delayed_patch(api):
+    client, model = api
+    catalog = client.get(PREFIX + "/program").json()
+    assert catalog["schedules"]["program-12"][1] == {
+        "phase_id": "PH2", "construction_start_year": 2030, "operation_year": 2032,
+    }
+    assert catalog["schedules"]["tanpa-program"] == []
+    saved = client.post(PREFIX + "/proposals", json=draft(
+        case_id="program-14", patches=[patch(startYear=2035)], shocks={"operation_delay_years": 2},
+    ))
+    assert saved.status_code == 201, saved.text
+    del model.catalog["schedules"]["program-12"]
+    unavailable = client.post(PREFIX + "/proposals", json=draft(proposal_id="new", patches=[patch()]))
+    assert unavailable.status_code == 503
+    assert unavailable.json()["code"] == "proposal_schedule_unavailable"
+
+
+@pytest.mark.parametrize(("case_id", "capacity"), [
+    ("aktivasi", {"PH2": "1"}), ("tanpa-program", "1"), ("tanpa-program", {"PH1": "0"}),
+    ("program-12", {"PHX": "2"}), ("program-12", {"PH2": "-0.01"}),
+    ("program-12", {"PH3": {"TEU": 4}}), ("program-12", {"PH2": False}),
+    ("program-12", ["10"]), ("program-12", "-1"), ("program-12", "NaN"),
+])
+def test_rejects_capacity_outside_active_phases_and_quantity_contract(api, case_id, capacity):
+    client, _ = api
+    rejected = client.post(PREFIX + "/proposals", json=draft(
+        case_id=case_id, groups={"engineering": {"capacity": capacity}},
+    ))
+    assert rejected.status_code == 422, rejected.text
+    assert any(key.startswith("groups.engineering.capacity") for key in rejected.json()["fields"])
+
+
+@pytest.mark.parametrize("capacity", ["10.00001", {"PH1": "0", "PH2": "2000.123", "PH3": 3000}])
+def test_active_capacity_preserves_exact_proposal_inputs(api, capacity):
+    client, _ = api
+    saved = client.post(PREFIX + "/proposals", json=draft(groups={"engineering": {"capacity": capacity}}))
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["groups"]["engineering"]["capacity"] == capacity
+
+
+def test_saved_patch_calendar_is_immutable_on_catalog_drift(api):
+    client, model = api
+    saved = client.post(PREFIX + "/proposals", json=draft(patches=[patch()]))
+    assert saved.status_code == 201
+    model.catalog["schedules"]["program-12"][1]["operation_year"] = 2033
+    failed = client.post(PREFIX + "/runs", json={"proposal_ref": "uji@1", "seed": 9})
+    assert failed.status_code == 409
+    assert failed.json()["code"] == "proposal_schedule_conflict"
+
+
+def test_nested_restrictions_exclude_values_and_ledger_before_aggregation(api):
+    client, model = api
+    original = model.compare
+
+    def assembled(proposal, seed):
+        result = original(proposal, seed)
+        forbidden = {"access": "prohibited", "source_id": "fixture-finance", "private_field": PRIVATE}
+        denied = {"access": "restricted", "source_id": "never-registered"}
+        result["finance"]["metrics"]["fnpv"] = {
+            "status": "computed", "unit": "IDR", "value": "8123440",
+            "evidence": [{"source_id": "fixture-finance", "evidence": [denied]}],
+        }
+        result["finance"]["annual"][0].update(annual_evidence=[forbidden], fcff_nominal_idr="8123441")
+        result["policy"][0].update(value="8123440")
+        result["regional"]["metrics"].append({
+            "metric_id": "restricted-number", "value": "8123442", "unit": "IDR",
+            "evidence": [{"source_id": "private-evidence"}],
+        })
+        ledger = {"year": 2027, "channel_id": "physical", "geography_id": "33.24", "unit": "TEU"}
+        result["activity"]["ledger"] = [
+            ledger | {"quantity": "2", "linked_source_ids": ["fixture-finance"]},
+            ledger | {"quantity": "3", "linked_source_ids": ["fixture-finance"]},
+            ledger | {"quantity": "8123443", "evidence": [denied]},
+            ledger | {"quantity": "8123444", "linked_source_ids": ["private-evidence"]},
+            ledger | {"quantity": "8123445", "linked_source_ids": [forbidden]},
+        ]
+        return result
+
+    model.compare = assembled
+    run, _ = post_run(client)
+    assert run.status_code == 201, run.text
+    result = run.json()["result"]
+    assert "fnpv" not in result["finance"]["metrics"]
+    assert result["finance"]["annual"] == []
+    assert result["policy"][0]["value"] is None
+    assert [row["quantity"] for row in result["activity"]["ledger"]] == ["5"]
+    url = PREFIX + "/runs/" + run.json()["run_id"]
+    for artifact in (run, *(client.get(url + "/export/" + kind) for kind in ("json", "csv", "html"))):
+        assert "812344" not in artifact.text and PRIVATE not in artifact.text
+
+
+def test_previous_report_projection_cannot_be_exported(api, monkeypatch):
+    from service import kendal_store
+
+    client, _ = api
+    with monkeypatch.context() as old:
+        old.setattr(kendal_store, "CONTRACT_VERSION", "kendal.v3.1")
+        run, request = post_run(client)
+    assert run.status_code == 201
+    url = PREFIX + "/runs/" + run.json()["run_id"]
+    for suffix in ("", "/export/json", "/export/csv", "/export/html"):
+        response = client.get(url + suffix)
+        assert response.status_code == 409
+        assert response.json()["code"] == "run_projection_version_unavailable"
+    refreshed = client.post(PREFIX + "/runs", json=request | {"seed": 10})
+    assert refreshed.status_code == 201
+
+
+def test_numeric_finance_and_worldcover_allowlists(api):
+    client, model = api
+    original = model.compare
+
+    def assembled(proposal, seed):
+        result = original(proposal, seed)
+        result["finance"]["metrics"]["firr"] = {
+            "value": None, "status": "ambiguous", "unit": "%", "roots_percent": ["5.0001", 12, PRIVATE],
+        }
+        result["finance"]["sensitivity"] = {
+            "curves": {"capex": [{"kedalaman": "-12", "faktor": "1.2", "fnpv": EXACT, "firr": PRIVATE,
+                                  "private_field": PRIVATE}], PRIVATE: [{"fnpv": 68}]},
+            "tornado": [{"parameter": "capex", "rendah": "-30", "tinggi": 2, "span": 32, "notes": PRIVATE}],
+            "matched_schedule": {"fnpv": {"value": 4, "unit": "IDR"}},
+        }
+        result["finance"]["capital_assets"] = [{"asset_id": PRIVATE, "capex_real_idr": 98}]
+        result["environment"]["diagnostics"]["land_cover_by_patch"] = [
+            {"feature_id": PRIVATE, "phase_id": "PH2", "worldcover_class": "10", "area_m2": "100.125",
+             "source_ids": ["fixture-finance"], "coordinates": [110, -7]},
+            {"feature_id": PRIVATE, "phase_id": "PH2", "worldcover_class": 10, "area_m2": "3",
+             "source_ids": ["fixture-finance"]},
+            {"feature_id": "second", "phase_id": "PH2", "worldcover_class": 10, "area_m2": "600.111",
+             "source_ids": ["private-evidence"]},
+        ]
+        return result
+
+    model.compare = assembled
+    saved = client.post(PREFIX + "/proposals", json=draft(patches=[patch(featureId=PRIVATE),
+                                                                 patch(featureId="second")]))
+    assert saved.status_code == 201, saved.text
+    run = client.post(PREFIX + "/runs", json={"proposal_ref": "uji@1", "seed": 9})
+    assert run.status_code == 201, run.text
+    result = run.json()["result"]
+    assert result["finance"]["metrics"]["firr"]["roots_percent"] == ["5.0001", "12"]
+    sensitivity = result["finance"]["sensitivity"]
+    assert sensitivity["curves"] == {"capex": [{"kedalaman": "-12", "faktor": "1.2", "fnpv": EXACT}]}
+    assert sensitivity["tornado"] == [{"parameter": "capex", "rendah": "-30", "tinggi": "2", "span": "32"}]
+    assert sensitivity["matched_schedule"]["fnpv"]["value"] == "4"
+    overlay = result["environment"]["diagnostics"]["land_cover_by_patch"]
+    assert [(row["patch_number"], row["status"]) for row in overlay] == [(1, "computed"), (2, "withheld")]
+    assert overlay[0]["classes"][0]["value"] == "103.125"
+    assert overlay[1]["classes"] == []
+    assert result["finance"]["private_audit_register"]["capital_assets"] == {"status": "withheld", "count": 1}
+    url = PREFIX + "/runs/" + run.json()["run_id"]
+    for response in (run, *(client.get(url + "/export/" + kind) for kind in ("json", "csv", "html"))):
+        assert PRIVATE not in response.text and "600.111" not in response.text and "coordinates" not in response.text
+    csv_text = client.get(url + "/export/csv").text
+    assert "103.125" in csv_text and "5.0001" in csv_text and EXACT in csv_text
 
 
 def test_sha256_verifies_stored_result_and_context(api, tmp_path):

@@ -15,6 +15,13 @@ MAX_PATCHES = 500
 MAX_VERTICES = 500
 MAX_PROPOSAL_VERTICES = 3000
 MAX_VERSION = 2_147_483_647
+PORT_PROJECT = "pelabuhan-kendal"
+PORT_SECTORS = frozenset((
+    "pelabuhan", "kepelabuhanan", "port", "transportasi", "transportasi laut", "angkutan laut",
+    "maritim", "logistik", "infrastruktur pelabuhan", "transportation", "shipping",
+    "transportasi dan pergudangan",
+))
+PHASE_IDS = ("PH1", "PH2", "PH3")
 EPS = 1e-13
 # REV-C countyExtent plus the editor's .03 degree margin.
 WEST, SOUTH, EAST, NORTH = 109.883, -7.245, 110.407, -6.689
@@ -31,7 +38,7 @@ QUANTITIES = frozenset(("height_m", "floors", "elevation_m", "capital_dredging_m
                         "travel_time", "truck_trips", "construction_fte_years", "operation_fte",
                         "local_hires", "water", "energy", "waste", "emissions", "vehicle_activity", "runoff"))
 STRUCTURED = frozenset(("admin_ids", "site", "access", "buffers", "vessel", "construction_schedule",
-                        "operation_schedule", "capacity", "replacement_schedule", "financing_schedule",
+                        "operation_schedule", "replacement_schedule", "financing_schedule",
                         "debt", "water", "energy", "waste", "emissions", "vehicle_activity", "runoff"))
 SHOCKS = {
     "capex_multiplier": (0, 100), "operation_delay_years": (0, 100),
@@ -279,6 +286,76 @@ def _field(key, value, path, budget, last_year):
         invalid(path, "Isian memerlukan teks.")
 
 
+def validate_scope(identity):
+    project_id = identity.get("project_id")
+    if project_id not in (None, "", PORT_PROJECT):
+        invalid("groups.identity.project_id", "Model ini hanya melayani ID proyek pelabuhan-kendal.")
+    sector = identity.get("sector")
+    if sector not in (None, "") and (
+        not isinstance(sector, str) or " ".join(sector.casefold().split()) not in PORT_SECTORS
+    ):
+        invalid("groups.identity.sector", "Model ini hanya melayani sektor pelabuhan dan transportasi terkait.")
+
+
+def validate_capacity(value, phases):
+    if value is None:
+        return
+    path = "groups.engineering.capacity"
+    items = value if isinstance(value, dict) else {"PH1": value}
+    if any(phase not in phases for phase in items):
+        invalid(path, "Kapasitas hanya boleh ditetapkan untuk fase aktif.")
+    for phase, amount in items.items():
+        parsed = decimal(amount)
+        if parsed is None or parsed < 0:
+            unit = "ton/tahun" if phase == "PH1" else "TEU/tahun total"
+            invalid(f"{path}.{phase}", f"Gunakan desimal nonnegatif dalam {unit}.")
+
+
+def catalog_schedule(catalog, selection):
+    """Project only the coordinator's exact phase IDs and calendar years."""
+    schedules = catalog.get("schedules")
+    calendar = schedules.get(selection["id"]) if isinstance(schedules, dict) else None
+    phases = selection.get("phase_ids")
+    if not isinstance(calendar, list) or not isinstance(phases, list) or len(calendar) != len(phases):
+        return None
+    result = []
+    for phase, row in zip(phases, calendar):
+        if phase not in PHASE_IDS or not isinstance(row, dict) or row.get("phase_id") != phase:
+            return None
+        start, operation = row.get("construction_start_year"), row.get("operation_year")
+        if not integer(start, 1900, 2200) or not integer(operation, start + 1, 2200):
+            return None
+        result.append({"phase_id": phase, "construction_start_year": start, "operation_year": operation})
+    return result if len({row["phase_id"] for row in result}) == len(result) else None
+
+
+def patch_schedule(value, catalog):
+    selection = next((case for case in catalog["scenario_matrix"] if case["id"] == value["case_id"]), None)
+    if selection is None:
+        invalid("case_id", "Pilih kasus dari scenario_matrix.")
+    phases = selection["phase_ids"]
+    for index, item in enumerate(value["patches"]):
+        if PHASE_IDS[item["phaseId"] - 1] not in phases:
+            invalid(f"patches.{index}.phaseId", "Fase patch tidak aktif dalam kasus program ini.")
+    calendar = catalog_schedule(catalog, selection)
+    if calendar is None:
+        raise ApiError(503, "proposal_schedule_unavailable", "Kalender fase kasus belum tersedia.")
+    delay = value["shocks"].get("operation_delay_years", 0)
+    actual = [{
+        "phase_id": row["phase_id"], "construction_start_year": row["construction_start_year"] + delay,
+        "operation_year": row["operation_year"] + delay,
+    } for row in calendar]
+    by_phase = {row["phase_id"]: row for row in actual}
+    last_year = catalog.get("end_year", 2061)
+    for index, item in enumerate(value["patches"]):
+        start = by_phase[PHASE_IDS[item["phaseId"] - 1]]["construction_start_year"]
+        if not start <= item["startYear"] <= last_year:
+            invalid(f"patches.{index}.startYear", f"Tahun mulai patch harus berada pada {start}–{last_year}.")
+        if item["endYear"] is not None and item["endYear"] > last_year:
+            invalid(f"patches.{index}.endYear", f"Tahun akhir patch tidak boleh melewati {last_year}.")
+    return actual
+
+
 def proposal(value, catalog):
     if not isinstance(value, dict) or not DRAFT_FIELDS <= value.keys() <= DRAFT_FIELDS | {"clone_from"}:
         invalid("$", "Kirim field proposal sesuai kontrak.")
@@ -289,7 +366,8 @@ def proposal(value, catalog):
         invalid("parent_version", "Gunakan nomor versi induk atau null.")
     if "clone_from" in value and (not ref(value["clone_from"]) or parent is not None):
         invalid("clone_from", "Klon memerlukan referensi versi asal dan induk null.")
-    if value["case_id"] not in [case["id"] for case in catalog["scenario_matrix"]]:
+    selection = next((case for case in catalog["scenario_matrix"] if case["id"] == value["case_id"]), None)
+    if selection is None:
         invalid("case_id", "Pilih kasus dari scenario_matrix.")
     groups = value["groups"]
     group_fields = {group["id"]: set(group["fields"]) for group in catalog["groups"]}
@@ -300,13 +378,19 @@ def proposal(value, catalog):
         if not isinstance(fields, dict) or not fields.keys() <= group_fields[group]:
             invalid("groups." + group, "Gunakan field dari katalog grup.")
         for key, item in fields.items():
-            _field(key, item, f"groups.{group}.{key}", budget, catalog.get("end_year", 2061))
+            if group == "engineering" and key == "capacity":
+                validate_capacity(item, selection["phase_ids"])
+            else:
+                _field(key, item, f"groups.{group}.{key}", budget, catalog.get("end_year", 2061))
+    validate_scope(groups.get("identity", {}))
     patches = value["patches"]
     if not isinstance(patches, list) or len(patches) > MAX_PATCHES:
         invalid("patches", "Gunakan daftar maksimal 500 patch.")
     prior = {}
     for index, item in enumerate(patches):
         _patch(item, f"patches.{index}", prior, budget)
+        if PHASE_IDS[item["phaseId"] - 1] not in selection["phase_ids"]:
+            invalid(f"patches.{index}.phaseId", "Fase patch tidak aktif dalam kasus program ini.")
     shocks = value["shocks"]
     if not isinstance(shocks, dict) or not shocks.keys() <= SHOCKS.keys():
         invalid("shocks", "Gunakan faktor guncangan yang terdaftar.")

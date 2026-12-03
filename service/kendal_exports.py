@@ -1,5 +1,6 @@
 """Construct one local-report projection, then render it without rounding."""
 
+from collections import Counter
 from collections.abc import Mapping
 import csv
 from decimal import Decimal, localcontext
@@ -10,13 +11,27 @@ import re
 
 from kendal.contract import canonical_json, decimal_text
 
-from .kendal_validation import DECIMAL, FEATURE_ID, SHA256, identifier
+from .kendal_validation import DECIMAL, FEATURE_ID, PHASE_IDS, SHA256, catalog_schedule, decimal, identifier
 
 DENIED = frozenset(("restricted", "private", "sensitive", "confidential", "unverified",
-                    "unknown", "rights_unknown", "unconfirmed", "not_disclosed", "withheld", "blocked", "none"))
+                    "unknown", "rights_unknown", "unconfirmed", "not_disclosed", "withheld", "blocked", "none",
+                    "prohibited", "no_export", "export_blocked", "not_exportable"))
 AUTHORIZED = frozenset(("open", "synthetic", "public", "local_only", "local_authorized",
                         "open_metadata_only", "reference_only"))
-ACCESS_FIELDS = ("access", "rights", "license_scope", "export_scope", "licence_scope", "visibility")
+ACCESS_FIELDS = ("access", "rights", "license_scope", "export_scope", "licence_scope", "visibility",
+                 "publication_scope")
+LINEAGE_FIELDS = ("source_id", "source_ids", "linked_source_ids", "source_ref", "source_refs",
+                  "source", "sources", "evidence", "annual_evidence")
+STRESS_FACTORS = frozenset(("capex", "opex", "kurs", "tarif", "permintaan", "sedimen", "wacc",
+                          "diskonto", "keterlambatan", "kapasitas", "kontingensi"))
+STRESS_SCENARIOS = frozenset(("rencana", "rendah", "tengah", "tinggi", "base", "low", "high",
+                            "tanpa-muatan-jangkar"))
+CURVE_FIELDS = ("kedalaman", "faktor", "fnpv", "firr")
+TORNADO_FIELDS = ("faktor_rendah", "faktor_tinggi", "rendah", "tinggi", "span")
+WORLDCOVER_CLASSES = frozenset(("10", "20", "30", "40", "50", "60", "70", "80", "90", "95", "100"))
+SEDIMENT_MODELS = ("none", "breakwater", "combined")
+SEDIMENT_STRESS_KINDS = ("deterministic_scenario_endpoints", "fs_engineering_quantile_endpoints")
+WITHHELD_POINT = {"value": None, "status": "missing_input", "reason_codes": ["EVIDENCE_WITHHELD"]}
 LOCAL_PATH = re.compile(
     r"(?i)(?:\bfile:|\b[A-Z]:[\\/]|\\\\|(?:^|[\s'\"(])(?:\.{1,2}[\\/]|/(?:home|mnt|tmp|var|users|etc|srv|opt|root|app|data|workspace|volumes|run)(?:[\\/]|$)))"
 )
@@ -29,7 +44,7 @@ POINT_FIELDS = frozenset((
     "beneficiary_id", "beneficiary_group_id", "layer_id", "unit", "basis", "price_basis", "value",
     "status", "interval_kind", "method_id", "assumption_ids", "source_ids", "reason_codes",
     "reason_code", "interval", "evidence", "aggregation", "minimum_year", "year_of_minimum",
-    "candidate_roots", "irr_roots", "root_count", "min_year", "peak_year", "gap_year",
+    "roots_percent", "root_count", "min_year", "peak_year", "gap_year",
     "remaining_funding_gap_year", "lower", "upper", "range_position", "range_label", "reason",
     "verification", "evidence_class", "source_id", "case_id", "assumption_id", "proposal_ref",
     "published_value", "recalculation_reason_codes",
@@ -50,6 +65,7 @@ DETAIL_FIELDS = POINT_FIELDS | frozenset((
     "verified", "provided", "matched", "count", "matched_rows", "max_difference", "expected",
     "computed", "reference", "difference", "tolerance", "actual", "absolute_difference",
     "delta", "normalization", "discount_percent", "missing_components", "rate_unit_in_curves",
+    "money_unit", "tornado_factor_basis",
     "model_id", "cutoff_at", "seed", "training_period", "backtest", "training_years", "holdout",
     "n_obs", "observations_count", "observation_count", "forecast", "benchmark", "selected_model",
     "test_count", "coverage", "missing_years", "program_horizon", "ph3_trigger", "schedule",
@@ -105,7 +121,9 @@ EXPORT_COLUMNS = (
 def _blocked(record):
     return (any(key in record and (not isinstance(record[key], str) or record[key].lower() in DENIED)
                 for key in ACCESS_FIELDS)
-            or any(record.get(key) is True for key in ("restricted", "private", "sensitive", "withheld", "confidential")))
+            or any(record.get(key) is True for key in (
+                "restricted", "prohibited", "private", "sensitive", "withheld", "confidential",
+            )))
 
 
 def _clean_leaf(value):
@@ -256,7 +274,7 @@ def _ids(items, allowed):
 def _evidence(items, allowed):
     result = []
     for row in items:
-        if not isinstance(row, Mapping) or _blocked(row) or row.get("source_id") not in allowed:
+        if not isinstance(row, Mapping) or _withheld(row, ()) or row.get("source_id") not in allowed:
             continue
         clean = {"source_id": row["source_id"]}
         if identifier(SHA256, row.get("sha256")):
@@ -272,19 +290,35 @@ def _evidence(items, allowed):
     return result
 
 
+def _restricted_ref(ref, blocked):
+    if isinstance(ref, Mapping):
+        return _blocked(ref) or any(_restricted_ref(item, blocked) for item in ref.values())
+    if isinstance(ref, (list, tuple)):
+        return any(_restricted_ref(item, blocked) for item in ref)
+    return isinstance(ref, str) and ref in blocked
+
+
 def _withheld(row, blocked):
-    return (
-        _blocked(row)
-        or bool(blocked.intersection(item for item in row.get("source_ids", ()) if isinstance(item, str)))
-        or isinstance(row.get("source_id"), str) and row["source_id"] in blocked
-    )
+    return _blocked(row) or any(_restricted_ref(row[key], blocked) for key in LINEAGE_FIELDS if key in row)
+
+
+def _numeric(value):
+    return (isinstance(value, Decimal) and value.is_finite()
+            or decimal(value) is not None)
+
+
+def _numeric_fields(row, keys):
+    return {key: _exact(row[key]) for key in keys
+            if key in row and (row[key] is None or _numeric(row[key]))}
 
 
 def _point(row, allowed, blocked, fields=POINT_FIELDS):
     if _withheld(row, blocked):
         # Even the identity and disaggregation can be sensitive.
-        return {"value": None, "status": "missing_input", "reason_codes": ["EVIDENCE_WITHHELD"]}
+        return WITHHELD_POINT.copy()
     result = {}
+    side_withheld = any(isinstance(row.get(key), Mapping) and _withheld(row[key], blocked)
+                        for key in ("baseline", "scenario"))
     for key in fields.intersection(row):
         item = row[key]
         if key == "source_ids":
@@ -297,6 +331,12 @@ def _point(row, allowed, blocked, fields=POINT_FIELDS):
         elif key == "geography_id":
             if identifier(GEO_ID, item):
                 result[key] = item
+        elif key == "roots_percent":
+            result[key] = [_exact(root) for root in item if _numeric(root)] if isinstance(item, (list, tuple)) else []
+        elif key == "delta" and side_withheld:
+            result[key] = WITHHELD_POINT.copy() if isinstance(item, Mapping) else None
+            result["delta_status"] = "missing_input"
+            result["delta_reason_codes"] = ["EVIDENCE_WITHHELD"]
         elif key in {"baseline", "scenario", "delta"} and isinstance(item, Mapping):
             result[key] = _point(item, allowed, blocked, DETAIL_FIELDS)
         elif key in {"value", "published_value", "baseline", "scenario", "delta", "capex_real_idr",
@@ -306,6 +346,9 @@ def _point(row, allowed, blocked, fields=POINT_FIELDS):
             result[key] = _point(item, allowed, blocked, DETAIL_FIELDS)
         else:
             result[key] = _clean_known(item)
+    if side_withheld and "delta" in result:
+        result["delta_status"] = "missing_input"
+        result["delta_reason_codes"] = ["EVIDENCE_WITHHELD"]
     return result
 
 
@@ -335,10 +378,38 @@ def _windows(rows, allowed, blocked):
             for row in rows if not _withheld(row, blocked)]
 
 
+def _stress_rows(rows, blocked, numeric_keys, categories):
+    projected = []
+    for row in rows:
+        if not isinstance(row, Mapping) or _withheld(row, blocked):
+            continue
+        clean = _numeric_fields(row, numeric_keys)
+        if "kedalaman" in numeric_keys and row.get("kedalaman") in ("−12", "−14"):
+            clean["kedalaman"] = "-" + row["kedalaman"][1:]
+        if not clean:
+            continue
+        for key, choices in categories.items():
+            if isinstance(row.get(key), str) and row[key] in choices:
+                clean[key] = row[key]
+        projected.append(clean)
+    return projected
+
+
 def _funding_and_market(value, allowed, blocked):
     result = _point(value, allowed, blocked, DETAIL_FIELDS)
-    if not _withheld(value, blocked) and isinstance(value.get("metrics"), Mapping):
+    if _withheld(value, blocked):
+        return result
+    if isinstance(value.get("metrics"), Mapping):
         result["metrics"] = _metrics(value["metrics"], allowed, blocked)
+    if isinstance(value.get("curves"), Mapping):
+        result["curves"] = {
+            factor: _stress_rows(rows, blocked, CURVE_FIELDS, {"skenario": STRESS_SCENARIOS})
+            for factor, rows in value["curves"].items()
+            if factor in STRESS_FACTORS and isinstance(rows, (tuple, list))
+        }
+    if isinstance(value.get("tornado"), (tuple, list)):
+        result["tornado"] = _stress_rows(value["tornado"], blocked, TORNADO_FIELDS,
+                                         {"parameter": STRESS_FACTORS, "id": STRESS_FACTORS})
     for key in ("matched_schedule", "hold_phase3", "published_reference"):
         if key in value and not _withheld(value[key], blocked):
             result[key] = _point(value[key], allowed, blocked, DETAIL_FIELDS)
@@ -349,9 +420,16 @@ def _funding_and_market(value, allowed, blocked):
     return result
 
 
+def _private_register(record, keys):
+    return {key: {"status": "withheld", "count": len(record[key])}
+            for key in keys if isinstance(record.get(key), (list, tuple))}
+
+
 def _finance(finance, allowed, blocked):
+    register = _private_register(finance, ("capital_assets", "capital_transactions", "cargo_slices"))
     if _withheld(finance, blocked):
-        return {"status": "partial", "metrics": {}, "annual": [], "phases": [], "reconciliation": []}
+        return {"status": "partial", "metrics": {}, "annual": [], "phases": [], "reconciliation": [],
+                "private_audit_register": register}
     result = {key: _scrub_metadata(finance[key]) for key in FINANCE_FIELDS if key in finance}
     result.update(
         metrics=_metrics(finance["metrics"], allowed, blocked),
@@ -359,6 +437,8 @@ def _finance(finance, allowed, blocked):
         phases=_windows(finance.get("phases", ()), allowed, blocked),
         reconciliation=_windows(finance.get("reconciliation", ()), allowed, blocked),
     )
+    if register:
+        result["private_audit_register"] = register
     for key in ("annual_evidence", "evidence"):
         if isinstance(finance.get(key), (list, tuple)):
             result[key] = _evidence(finance[key], allowed)
@@ -382,7 +462,7 @@ def _ledger(rows, allowed, blocked):
     for row in rows:
         year, unit = row.get("year"), row.get("unit")
         phase, channel, geo = row.get("phase_id"), row.get("channel_id"), row.get("geography_id")
-        if (_withheld(row, blocked) or blocked.intersection(row.get("linked_source_ids", ()))
+        if (_withheld(row, blocked)
                 or type(year) is not int or not identifier(FEATURE_ID, unit)
                 or not identifier(FEATURE_ID, channel) or row.get("quantity") is None):
             continue
@@ -413,6 +493,35 @@ def _sensitivity(rows, allowed, blocked):
     }} for row in rows if not _withheld(row, blocked)]
 
 
+def _project_sediment(row, allowed, blocked):
+    point = _point(row, allowed, blocked, {
+        "value", "status", "reason_codes", "source_ids", "phase_id", "interval_kind",
+    })
+    point.update(metric_id="project_sediment_m3", unit="m3")
+    if _withheld(row, blocked):
+        return point
+    if point.get("phase_id") not in PHASE_IDS:
+        point["phase_id"] = None
+    if point.get("interval_kind") != "fs_engineering_quantiles":
+        point["interval_kind"] = None
+    point["model_case"] = row["model_case"] if row.get("model_case") in SEDIMENT_MODELS else None
+    point["reason_codes"] = [reason for reason in point.get("reason_codes", ())
+                             if isinstance(reason, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}", reason)]
+    volume = row.get("annual_volume_range")
+    point["annual_volume_range"] = (
+        _numeric_fields(volume, ("p10", "p50", "p90"))
+        if isinstance(volume, Mapping) and not _withheld(volume, blocked) else None
+    )
+    stress = row.get("stress")
+    point["stress"] = None
+    if (isinstance(stress, Mapping) and not _withheld(stress, blocked)
+            and stress.get("kind") in SEDIMENT_STRESS_KINDS):
+        point["stress"] = _numeric_fields(stress, ("low", "reference", "high")) | {
+            "kind": stress["kind"], "source_ids": _ids(stress.get("source_ids", ()), allowed),
+        }
+    return point
+
+
 def _risk_report(risk, allowed, blocked):
     def decision(row):
         return _point(row, allowed, blocked, DETAIL_FIELDS)
@@ -440,10 +549,13 @@ def _risk_report(risk, allowed, blocked):
                            for key in ("low", "high", "monte_carlo") if key in row})
             sample = row.get("monte_carlo")
             if isinstance(sample, Mapping) and not _withheld(sample, blocked):
-                outcomes = sample.get("outcomes", {})
-                result["monte_carlo"]["outcomes"] = {
-                    key: decision(point) for key, point in outcomes.items() if key == "delta_m3"
-                }
+                outcomes = sample.get("outcomes")
+                result["monte_carlo"]["outcomes"] = (
+                    {key: decision(point) for key, point in outcomes.items() if key == "delta_m3"}
+                    if isinstance(outcomes, Mapping) else None
+                )
+            if isinstance(row.get("project_only"), Mapping):
+                result["project_only"] = _project_sediment(row["project_only"], allowed, blocked)
             return result
 
         result["sediment"] = decision(sediment) | {
@@ -495,11 +607,70 @@ def _diagnostics(value, allowed, blocked):
     return result
 
 
-def report_result(result, allowed, blocked):
+def _worldcover(rows, patches, allowed, blocked):
+    """Aggregate only authorized area by an ordinal that cannot disclose a feature ID."""
+    grouped = {}
+    for row in rows:
+        if isinstance(row, Mapping) and isinstance(row.get("feature_id"), str):
+            grouped.setdefault(row["feature_id"], []).append(row)
+    signature_counts = Counter((patch["featureId"], patch["phaseId"], patch["startYear"], patch["endYear"])
+                               for patch in patches)
+    feature_counts = Counter(patch["featureId"] for patch in patches)
+    output = []
+    for number, patch in enumerate(patches, start=1):
+        feature_id, phase_number, start, end = (
+            patch["featureId"], patch["phaseId"], patch["startYear"], patch["endYear"]
+        )
+        phase = PHASE_IDS[phase_number - 1]
+        feature_rows = [
+            row for row in grouped.get(feature_id, ())
+            if row.get("phase_id") == phase and row.get("from_year", start) == start
+            and row.get("through_year", end) == end
+        ]
+        ambiguous = signature_counts[feature_id, phase_number, start, end] > 1
+        totals = {}
+        withheld = 0
+        for row in feature_rows:
+            if (ambiguous or _restricted_ref(patch.get("sourceIds"), blocked)
+                    or (feature_counts[feature_id] > 1 and ("from_year" not in row or "through_year" not in row))):
+                withheld += 1
+                continue
+            area, category = row.get("area_m2"), str(row.get("worldcover_class"))
+            sources = _ids(row.get("source_ids", ()), allowed)
+            if _withheld(row, blocked) or not sources or category not in WORLDCOVER_CLASSES or not _numeric(area):
+                withheld += 1
+                continue
+            quantity = Decimal(str(area))
+            if quantity < 0:
+                withheld += 1
+                continue
+            with localcontext() as arithmetic:
+                arithmetic.prec = 128
+                total, refs = totals.get(category, (Decimal(0), set()))
+                totals[category] = (total + quantity, refs | set(sources))
+        status = "withheld" if withheld else "computed" if totals else "missing_input"
+        classes = [
+            {"metric_id": "worldcover_area_m2", "worldcover_class": int(category),
+             "unit": "m2", "status": "computed", "value": decimal_text(total), "source_ids": sorted(refs)}
+            for category, (total, refs) in sorted(totals.items(), key=lambda item: int(item[0]))
+        ] if status == "computed" else []
+        output.append({"patch_number": number, "phase_id": PHASE_IDS[patch["phaseId"] - 1],
+                       "status": status, "count": len(classes), "withheld_count": withheld,
+                       "coverage_complete": bool(feature_rows) and not withheld and
+                                            all(row.get("coverage_complete") is True for row in feature_rows),
+                       "classes": classes})
+    return output
+
+
+def report_result(result, allowed, blocked, *, patches=()):
+    finance = result["finance"]
+    withheld_metrics = {key for key, point in finance["metrics"].items()
+                        if _withheld(finance, blocked) or _withheld(point, blocked)}
     cleaned = {
         "status": result["status"],
-        "finance": _finance(result["finance"], allowed, blocked),
-        "policy": [_point(row, allowed, blocked, DETAIL_FIELDS) for row in result["policy"]],
+        "finance": _finance(finance, allowed, blocked),
+        "policy": [WITHHELD_POINT.copy() if row.get("metric_id") in withheld_metrics
+                   else _point(row, allowed, blocked, DETAIL_FIELDS) for row in result["policy"]],
         "evidence": _evidence(result.get("evidence", ()), allowed),
     }
     for name in ("activity", "baseline_activity", "regional", "environment"):
@@ -510,6 +681,14 @@ def report_result(result, allowed, blocked):
         if not _withheld(module, blocked):
             clean_module.update(metrics=_metrics(module.get("metrics", ()), allowed, blocked),
                                 diagnostics=_diagnostics(module.get("diagnostics", {}), allowed, blocked))
+        if name == "environment" and not _withheld(module, blocked):
+            diagnostics = module.get("diagnostics", {})
+            if not _withheld(diagnostics, blocked):
+                clean_module["diagnostics"]["land_cover_by_patch"] = _worldcover(
+                    diagnostics.get("land_cover_by_patch", ()), patches, allowed, blocked)
+                register = _private_register(diagnostics, ("inventory",))
+                if register:
+                    clean_module["diagnostics"]["private_audit_register"] = register
         if name in ("activity", "baseline_activity"):
             clean_module["ledger"] = [] if _withheld(module, blocked) else _ledger(
                 module.get("ledger", ()), allowed, blocked)
@@ -554,13 +733,18 @@ def program_report(catalog, allowed, blocked):
         item = row.get("value")
         edited["value"] = _scrub_metadata(item) if not isinstance(item, Mapping) else _clean_known(item)
         result["prefill"][key] = edited
+    if "schedules" in catalog:
+        result["schedules"] = {}
+        for case in catalog["scenario_matrix"]:
+            if (calendar := catalog_schedule(catalog, case)) is not None:
+                result["schedules"][case["id"]] = calendar
     result["usage_limits"] = {"scope": "local_authorized", "redistribution": False}
     return json_safe(result)
 
 
 def _descriptor(node, inherited, path):
     names = ("method_id", "unit", "basis", "status", "year", "phase_id", "period", "geography_id",
-             "beneficiary_id", "source_ids", "reason_codes", "scenario_ref")
+             "beneficiary_id", "source_ids", "reason_codes", "scenario_ref", "money_unit", "rate_unit_in_curves")
     context = inherited | {name: node[name] for name in names if name in node}
     if node.get("price_basis") is not None:
         context["basis"] = node["price_basis"]
@@ -604,7 +788,8 @@ def _rows(node, context, path):
             yield context | {"metric_id": metric_name, "series": series, "value": side,
                              "status": node.get(series + "_status", context.get("status")),
                              "reason_codes": node.get(series + "_reason_codes", context.get("reason_codes"))}
-    for interval_name in ("interval", "half_sample_interval", "full_minus_half", "engineering_stage_range"):
+    for interval_name in ("interval", "half_sample_interval", "full_minus_half", "engineering_stage_range",
+                          "annual_volume_range"):
         interval = node.get(interval_name)
         if isinstance(interval, dict):
             for label, amount in interval.items():
@@ -613,9 +798,28 @@ def _rows(node, context, path):
                                      "series": label if interval_name == "interval" else f"{interval_name}.{label}",
                                      "value": amount,
                                      "status": "missing_input" if amount is None else context.get("status")}
+    stress = node.get("stress")
+    if metric_name == "project_sediment_m3" and isinstance(stress, dict):
+        for field in ("low", "reference", "high"):
+            if field in stress:
+                yield _descriptor(stress, context, (*path, "stress")) | {
+                    "metric_id": metric_name, "series": "stress." + field, "value": stress[field],
+                    "status": "missing_input" if stress[field] is None else context.get("status"),
+                }
     for band, amount in node.get("values", {}).items():
         yield context | {"metric_id": metric_name, "series": band, "value": amount,
                          "status": "missing_input" if amount is None else context.get("status", "illustrative")}
+    if "roots_percent" in node:
+        for root in node["roots_percent"]:
+            yield context | {"metric_id": metric_name, "series": "roots_percent", "unit": "%", "value": root}
+    if "curves" in path or "tornado" in path:
+        for key in (*CURVE_FIELDS, *TORNADO_FIELDS):
+            if key in node:
+                unit = context.get("money_unit") if key in ("fnpv", "rendah", "tinggi", "span") else {
+                    "firr": context.get("rate_unit_in_curves"), "kedalaman": "m LWS",
+                }.get(key)
+                yield context | {"metric_id": key, "series": "sensitivity", "value": node[key], "unit": unit,
+                                 "status": "missing_input" if node[key] is None else "imported"}
     if "quantity" in node and node.get("aggregation") == "annual_channel_total":
         yield context | {"metric_id": node["channel_id"], "series": "ledger", "value": node["quantity"]}
     for key, value in node.items():
