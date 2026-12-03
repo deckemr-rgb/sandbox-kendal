@@ -132,7 +132,7 @@ export function KondisiKendal() {
         </div></div>
       </div>
       <section className="kd-card kd-map-card" aria-labelledby="peta-kendal">
-        <div className="kd-section-head"><div><h2 id="peta-kendal">Peta Kabupaten Kendal</h2><p>Batas administrasi, medan, dan objek wilayah</p></div>
+        <div className="kd-section-head"><div><h2 id="peta-kendal">Peta Kabupaten Kendal</h2><p>Batas BIG dan relief Atlas memberi konteks navigasi. Inventaris bertanggal cutoff {cutoffLabel} disajikan terpisah.</p></div>
           <a className="kd-inline-link" href="#sumber"><Database size={15} /> Sumber</a></div>
         {labeledDistricts.length > 0 && <div className="kd-map-labels" aria-label="Fokus peta menurut lokasi">
           {labeledDistricts.map(district => <button className="kd-map-label" key={district.id} type="button"

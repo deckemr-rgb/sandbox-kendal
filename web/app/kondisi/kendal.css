@@ -269,6 +269,7 @@
   .kd-phases li { padding: 4px 7px; grid-template-columns: minmax(0, 1fr) auto; }
   .kd-phases li strong { grid-area: 2 / 1; }
   .kd-phases li span { grid-area: 2 / 2; font-size: .74rem; }
+  .kd-phases li .kd-phase-dates { grid-column: 1 / -1; }
   .kd-open-row > label { min-width: 0; }
   .kd-section-fold > summary { padding: 9px; }
   .kd-fold-body { padding: 0 9px 9px; }

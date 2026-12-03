@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Activity, Anchor, ArrowDownRight, CalendarDays, Copy, Gauge, Play, Save } from "lucide-react";
 import { SiteEditor, type SiteComparison } from "../kabupaten/site-editor";
 import type { SitePatch, SiteVersion } from "../kabupaten/site-editor-model";
 import { coordinate } from "../wilayah-data/map-revc-contract";
-import { caseLabel, cutoffLabel, read, statusLabel, type Program, type ProgramCase, type Proposal, type ProposalInput, type Run } from "./contract";
+import { caseLabel, cutoffLabel, read, statusLabel, type Program, type ProgramCase, type Proposal, type ProposalInput, type Run, type ScheduledPhase } from "./contract";
 import { changedGroups, editValues, ProposalFields, type Edits } from "./proposal-fields";
 import { RunResults } from "./run-results";
 import { KendalShell } from "./shell";
@@ -43,9 +43,23 @@ function shockValues(draft: Record<string, string>): ProposalInput["shocks"] {
   return result;
 }
 
-function scopeView(next: SiteComparison, choice?: ProgramCase): SiteComparison {
-  const phase = Math.min(next.phase, Math.max(1, choice?.phase_ids.length ?? 1)) as SiteComparison["phase"];
-  return {...next, phase, depthLws: phase === 1 ? -7 : phase === 3 ? -14 : choice?.depth_lws ?? undefined};
+function scopeView(view: SiteComparison, choice?: ProgramCase): SiteComparison {
+  const {phase} = view;
+  const depthLws = !choice?.phase_ids.includes("PH" + phase) ? undefined :
+    phase === 1 ? -7 : phase === 3 ? -14 : choice.depth_lws ?? undefined;
+  return {...view, depthLws};
+}
+
+function patchCalendarError(caseChoice: ProgramCase, schedule: ScheduledPhase[], phaseNumber: number, year: number, delay: number) {
+  const phase = "PH" + phaseNumber;
+  if (!caseChoice.phase_ids.includes(phase)) return phase + " di luar kasus terpilih.";
+  const entry = schedule.find(row => row.phase_id === phase);
+  if (!entry || !Number.isInteger(entry.construction_start_year)) {
+    return "Kalender konstruksi " + phase + " belum tersedia pada katalog kasus ini.";
+  }
+  const earliest = entry.construction_start_year + delay;
+  if (year < earliest) return "Tahun patch " + year + " lebih awal dari konstruksi efektif " + phase + " pada " + earliest + ".";
+  return "";
 }
 
 function toSite(proposal: Proposal): SiteVersion {
@@ -78,12 +92,18 @@ export function PelabuhanKendal({proposalRef, runId}: {proposalRef?: string; run
   const [run, setRun] = useState<Run>();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [siteError, setSiteError] = useState("");
   const [busy, setBusy] = useState<"save" | "clone" | "open" | "run">();
   const [editorMounted, setEditorMounted] = useState(false);
   const tapak = useRef<HTMLDetailsElement>(null);
+  const siteAlert = useRef<HTMLParagraphElement>(null);
 
   const hydrateProps = useRef({proposalRef, runId});
   const selection = program?.scenario_matrix.find(row => row.id === caseId);
+  const schedule = program?.schedules?.[caseId] ?? [];
+  const delayDraft = shocks.operation_delay_years?.trim().replace(",", ".") || "0";
+  const delay = Number(delayDraft);
+  const showEffectiveYears = /^\d+(\.\d+)?$/.test(delayDraft) && Number.isInteger(delay) && delay <= 100 && delay > 0;
   const proposalId = proposal?.proposal_id ?? draftId;
   const scope = useMemo(() => scopeView(view, selection), [view, selection]);
   const editorVersion = useMemo(() => proposal ? toSite(proposal) : undefined, [proposal]);
@@ -91,6 +111,7 @@ export function PelabuhanKendal({proposalRef, runId}: {proposalRef?: string; run
   const site = coordinate(siteValue) ? siteValue : undefined;
 
   function restore(saved: Proposal) {
+    setSiteError("");
     setProposal(saved);
     setCaseId(saved.case_id);
     setEdits(editValues(saved.groups));
@@ -185,19 +206,42 @@ export function PelabuhanKendal({proposalRef, runId}: {proposalRef?: string; run
     setDirty(true);
   }
 
+  useEffect(() => {
+    if (siteError) siteAlert.current?.focus();
+  }, [siteError]);
+
+  function validateEditorSave(event: FormEvent<HTMLDivElement>) {
+    if (!selection) return;
+    try {
+      const scenarioDelay = Number(shockValues({operation_delay_years: delayDraft}).operation_delay_years ?? 0);
+      const issue = patchCalendarError(selection, schedule, scope.phase, scope.year, scenarioDelay);
+      if (issue) throw new Error(issue);
+      setSiteError("");
+    } catch (cause) {
+      event.preventDefault();
+      event.stopPropagation();
+      const message = (cause as Error).message;
+      if (message === siteError) siteAlert.current?.focus();
+      else setSiteError(message);
+    }
+  }
+
   async function save(clone: boolean) {
     if (!program || !selection || busy || (clone && !proposal)) return;
     setBusy(clone ? "clone" : "save");
     setError("");
     setNotice("");
     try {
-      if (patches.some(patch => patch.phaseId > selection.phase_ids.length)) {
-        throw new Error("Ada patch pada fase di luar kasus terpilih. Pilih kasus dengan fase yang sesuai atau mulai usulan baru.");
+      const submittedShocks = shockValues(shocks);
+      const scenarioDelay = Number(submittedShocks.operation_delay_years ?? 0);
+      for (const patch of patches) {
+        const issue = patchCalendarError(selection, schedule, patch.phaseId, patch.startYear, scenarioDelay);
+        if (issue) throw new Error(issue);
       }
       const body: ProposalInput = {
         proposal_id: clone || !proposal ? "pelabuhan-" + crypto.randomUUID() : proposal.proposal_id,
         parent_version: clone ? null : proposal?.version ?? null, case_id: selection.id,
-        groups: changedGroups(program, selection, edits), patches, shocks: shockValues(shocks),
+        groups: changedGroups(program, selection, edits), patches, shocks: submittedShocks,
         ...(clone && proposal ? {clone_from: proposal.proposal_ref} : {}),
       };
       const saved = await read<Proposal>("/proposals", {body});
@@ -275,25 +319,34 @@ export function PelabuhanKendal({proposalRef, runId}: {proposalRef?: string; run
             <p>Baseline pembanding mengikuti kondisi dinamis tanpa program.</p></div></div>
           <label className="kd-select-limit">Kasus program<select value={selection.id} onChange={event => {
             setCaseId(event.target.value);
+            setSiteError("");
             setDirty(true);
           }}>{program.scenario_matrix.map(row =>
             <option key={row.id} value={row.id}>{caseLabel(row.id)}</option>)}</select></label>
           <ol className="kd-phases" aria-label="Tahap pengembangan">{phases.map((phase, index) => {
             const active = selection.phase_ids.includes(phase.id);
+            const dates = active ? schedule.find(row => row.phase_id === phase.id) : undefined;
             return <li key={phase.id} data-active={active}>
               <small>Tahap {index + 1}{active ? " · Aktif" : " · Di luar kasus"}</small><strong>{phase.title}</strong>
               <span>{phase.id === "PH2" && selection.depth_lws != null ? String(selection.depth_lws).replace("-", "−") + " m LWS" : phase.depth}</span>
+              {dates && <small className="kd-phase-dates">
+                FS · Konstruksi {dates.construction_start_year} · Operasi {dates.operation_year}
+                {showEffectiveYears && <><br />Simulasi · Konstruksi {dates.construction_start_year + delay} · Operasi {dates.operation_year + delay}</>}
+              </small>}
             </li>;
           })}</ol>
+          {selection.phase_ids.length > 0 && schedule.length === 0 &&
+            <p className="kd-muted">Kalender kasus belum tersedia. Penyimpanan patch memerlukan kalender konstruksi dari katalog.</p>}
           {selection.phase_ids.includes("PH3") && <p className="kd-muted">{selection.depth_lws === -12 ?
-            "Jalur −12 LWS mencantumkan pendalaman sisa pada Tahap 3." : "Jalur −14 LWS mencapai kedalaman rencana pada Tahap 2."}</p>}
+            "Jalur −12 LWS mencantumkan pendalaman sisa pada Tahap 3." : "Jalur −14 LWS mencapai kedalaman rencana pada Tahap 2."}
+            {" Pemicu utilisasi PH3 hanya untuk skrining. Perubahan utilisasi tidak menggeser tanggal FS. Delay menggeser kalender simulasi."}</p>}
           <details className="kd-details">
             <summary><Gauge size={17} /> Pengaturan tekanan</summary>
             <p>Isian kosong mengikuti rencana sumber. Perubahan yang belum bisa dihitung akan diberi status oleh model.</p>
             <div className="kd-shock-grid">{shockFields.map(({id, label, normal, integer}) =>
               <label key={id}>{label}<input inputMode={integer ? "numeric" : "decimal"}
                 value={shocks[id] ?? ""} placeholder={normal || "Ikuti sumber"} maxLength={96}
-                onChange={event => {setShocks(current => ({...current, [id]: event.target.value})); setDirty(true);}} /></label>)}</div>
+                onChange={event => {setShocks(current => ({...current, [id]: event.target.value})); setSiteError(""); setDirty(true);}} /></label>)}</div>
           </details>
         </section>
 
@@ -303,12 +356,14 @@ export function PelabuhanKendal({proposalRef, runId}: {proposalRef?: string; run
           <summary><div><h2>Tapak dan desain</h2><small>Bandingkan adegan, ubah objek, dan periksa akses perjalanan.</small></div>
             <span className="kd-period">{patches.length} perubahan</span></summary>
           {selection.phase_ids.length === 0 ? <div className="kd-fold-body"><p className="kd-empty">Kasus tanpa program memakai kondisi dasar tanpa perubahan tapak.</p></div> : null}
-          {editorMounted && <div className="kd-fold-body" hidden={selection.phase_ids.length === 0}>
-              <p className="kd-muted">Tahun dan fase di sini juga mengatur tabel perbandingan. Tekan Simpan versi usulan setelah menyimpan perubahan editor.</p>
-              <SiteEditor proposalId={proposalId} scenarioRef="pelabuhan-kendal" initialVersion={editorVersion} storage="none"
-                comparison={scope} onComparisonChange={value => setView(scopeView(value, selection))}
-                site={site} onVersionChange={version => {setPatches(version.patches); setDirty(true);}} />
-            </div>}
+          {editorMounted && <div className="kd-fold-body" hidden={selection.phase_ids.length === 0} onSubmitCapture={validateEditorSave}>
+            <p className="kd-muted">Tahun dan fase mengatur peta dan tabel. Patch dapat dimulai sejak konstruksi efektif kasus ini. Tekan Simpan versi usulan setelah menyimpan perubahan editor.</p>
+            <p className="kd-muted">LWS adalah datum kedalaman teknis. Elevasi di peta mengikuti datum yang dipilih di editor. Konfirmasi datum survei, izin data, dan perizinan tapak pada instansi berwenang.</p>
+            {siteError && <p className="kd-alert" role="alert" tabIndex={-1} ref={siteAlert}>{siteError}</p>}
+            <SiteEditor proposalId={proposalId} scenarioRef="pelabuhan-kendal" initialVersion={editorVersion} storage="none"
+              comparison={scope} onComparisonChange={value => {setView(value); setSiteError("");}}
+              site={site} onVersionChange={version => {setPatches(version.patches); setDirty(true);}} />
+          </div>}
         </details>
 
         <section id="input" className="kd-card kd-padded" aria-labelledby="judul-input">

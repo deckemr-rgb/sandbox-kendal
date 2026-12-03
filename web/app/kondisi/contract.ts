@@ -39,11 +39,13 @@ export type Assumption = Status & {
   range_position?: string | number | null; range_label?: string; case_id?: string; reported_source?: string;
 };
 export type ProgramCase = {id: string; phase_ids: string[]; depth_lws: -12 | -14 | null};
+export type ScheduledPhase = {phase_id: string; construction_start_year: number; operation_year: number};
 export type Program = {
   version: string; examples: {title: string; project_id: string}[]; model_base_date: string; scope_approved_at: string;
   price_basis: string; end_year: number; package_id: string; scenario_matrix: ProgramCase[];
   groups: {id: string; title: string; fields: string[]}[];
   prefill?: Record<string, Assumption>;
+  schedules?: Record<string, ScheduledPhase[]>;
   assumptions?: {f1?: (Assumption & {assumption_id: string})[]; model?: (Assumption & {assumption_id: string})[]};
 };
 export type Groups = Record<string, Record<string, Json>>;
@@ -53,18 +55,30 @@ export type ProposalInput = {
 };
 export type Proposal = ProposalInput & {version: number; proposal_ref: string};
 
-export type Measure = Status & {
+type Quantity = string | number | null;
+type Quantiles = {kind?: string; p10?: Quantity; p50?: Quantity; p90?: Quantity; q10?: Quantity; q50?: Quantity; q90?: Quantity};
+export type Measure = Status & Quantiles & {
   metric_id?: string; unit?: string; value?: string | number | null; basis?: string; price_basis?: string;
   year?: number; phase_id?: string | null; geography_id?: string; beneficiary_group_id?: string;
   method_id?: string; source_ids?: string[]; assumption_ids?: string[]; evidence?: Evidence[];
-  aggregation?: string; interval_kind?: string;
+  aggregation?: string; interval_kind?: string; interval?: Quantiles; roots_percent?: Quantity[];
 };
 export type Comparison = Omit<Measure, "value"> & {
   year: number; metric_id: string; baseline: Scalar; scenario: Scalar; delta: Scalar;
 };
 export type Annual = {year: number; [key: string]: Json};
 export type Phase = {phase_id: string; construction_start_year?: number; operation_year?: number; end_year?: number};
-type Impact = {metrics?: Measure[]; diagnostics?: Record<string, Json>; ledger?: Record<string, Json>[]};
+type Risk = {
+  dredging_by_phase?: Record<string, Measure & {engineering_stage_range?: Quantiles}>;
+  sediment?: {annual?: Record<string, {monte_carlo?: {outcomes?: {delta_m3?: Measure}}}>};
+};
+type AuditRegister = Record<string, {status: string; count?: number}>;
+type Impact = {
+  metrics?: Measure[];
+  diagnostics?: Record<string, Json> & {risk?: Risk; private_audit_register?: AuditRegister};
+  ledger?: Record<string, Json>[];
+  sensitivity?: (Measure & {values?: Partial<Record<"rendah" | "tengah" | "tinggi" | "low" | "base" | "high", Quantity>>})[];
+};
 type Policy = Measure & {dimension: string; responsible_party?: string; timing?: string; monitoring?: string;
   mitigation?: string; threshold?: Json; beneficiary?: string; burden?: string};
 export type Result = Status & {
@@ -75,8 +89,10 @@ export type Result = Status & {
     published_reference?: {case_id?: string; metrics?: Record<string, Measure>};
     reconciliation?: (Status & {check_id?: string; item?: string; check?: string; evidence?: Evidence[]})[];
     sensitivity?: {scope: string; rate_unit_in_curves?: string; matched_schedule?: Record<string, Measure>;
-      hold_phase3?: Record<string, Measure>; curves?: Record<string, Record<string, Json>[]>; tornado?: Json; evidence?: Evidence[]};
+      hold_phase3?: Record<string, Measure>; curves?: Record<string, Record<string, Json>[]>; tornado?: Record<string, Json>[]; evidence?: Evidence[]};
     capital_assets?: Record<string, Json>[]; capital_transactions?: Record<string, Json>[]; cargo_slices?: Record<string, Json>[];
+    capital_transaction_status?: string;
+    private_audit_register?: AuditRegister;
   };
   activity?: Impact; baseline_activity?: Impact; regional?: Impact; environment?: Impact;
   annual_comparison?: Comparison[]; phase_schedule?: Phase[]; end_year?: number;
@@ -109,6 +125,7 @@ const statuses: Record<string, string> = {
   as_reported_by_fs: "Dilaporkan dalam FS", model_assumption: "Asumsi model", synthetic: "Sintetis",
   primary: "Bukti primer", derived: "Olahan", local_only: "Penggunaan lokal", open: "Terbuka",
   complete: "Lengkap", completed: "Selesai", queued: "Dalam antrean", running: "Sedang diproses",
+  withheld: "Ditahan", restricted: "Terbatas", not_disclosed: "Ditahan", blocked: "Ditahan",
 };
 export const statusLabel = (status?: string) => status ? statuses[status] ?? status : "Belum diketahui";
 export const codes = (point: Status) => [...new Set([...(point.reason_codes ?? []), ...(point.reason_code ? [point.reason_code] : [])])];

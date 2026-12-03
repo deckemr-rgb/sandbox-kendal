@@ -35,9 +35,62 @@ function Table({caption, headings, children}: {caption: string; headings: string
   </table></div>;
 }
 
+function percentiles(point: Measure, range = point.interval) {
+  return [range?.p10 ?? range?.q10 ?? point.p10 ?? point.q10,
+    range?.p50 ?? range?.q50 ?? point.p50 ?? point.q50,
+    range?.p90 ?? range?.q90 ?? point.p90 ?? point.q90];
+}
+
 function PointStatus({point}: {point: Measure}) {
   const reasons = codes(point);
-  return <><span>{statusLabel(point.status)}</span>{reasons.length > 0 && <small className="kd-reason">{reasons.join(" · ")}</small>}</>;
+  const roots = point.roots_percent?.filter(root => root != null);
+  const bounds = percentiles(point);
+  return <>
+    <span>{statusLabel(point.status)}</span>
+    {reasons.length > 0 && <small className="kd-reason">{reasons.join(" · ")}</small>}
+    {!!roots?.length && <small className="kd-reason">Akar IRR · {roots.map(root => formatMeasure(root, "%")).join(" · ")}</small>}
+    {bounds.some(value => value != null) && <small className="kd-reason">{bounds.map((value, i) => value == null ? null :
+      "P" + [10, 50, 90][i] + " " + formatMeasure(value, point.unit)).filter(Boolean).join(" · ")}
+      {point.interval_kind ? " · " + point.interval_kind : ""}</small>}
+  </>;
+}
+
+function ImpactSensitivity({run}: {run: Run}) {
+  const regional = run.result?.regional?.sensitivity ?? [];
+  const risk = run.result?.environment?.diagnostics?.risk;
+  const stageRows = Object.entries(risk?.dredging_by_phase ?? {}).map(([phase, point]) =>
+    ({label: phase, unit: point.unit ?? "m³", kind: point.interval_kind ?? point.engineering_stage_range?.kind ?? "Rentang rekayasa FS",
+      bounds: percentiles(point, point.engineering_stage_range)}));
+  const sedimentRows = Object.entries(risk?.sediment?.annual ?? {}).flatMap(([year, row]) => {
+    const point = row.monte_carlo?.outcomes?.delta_m3;
+    return point ? [{label: year + " · Delta sedimentasi", unit: point.unit ?? "m³",
+      kind: point.interval_kind ?? point.interval?.kind ?? "Monte Carlo", bounds: percentiles(point)}] : [];
+  });
+  const riskRows = [...stageRows, ...sedimentRows].filter(row => row.bounds.some(value => value != null));
+  return <>
+    {regional.length > 0 && <details className="kd-details">
+      <summary>Sensitivitas ekonomi wilayah</summary>
+      <Table caption="Sensitivitas ekonomi wilayah" headings={["Metrik", "Rendah", "Tengah", "Tinggi", "Jenis / status"]}>
+        {regional.map((row, index) => <tr key={index}>
+          <th scope="row">{title(row.metric_id ?? "Metrik")}</th>
+          <td>{formatMeasure(row.values?.rendah ?? row.values?.low, row.unit)}</td>
+          <td>{formatMeasure(row.values?.tengah ?? row.values?.base, row.unit)}</td>
+          <td>{formatMeasure(row.values?.tinggi ?? row.values?.high, row.unit)}</td>
+          <td>{row.interval_kind && <small className="kd-reason">{row.interval_kind}</small>}<PointStatus point={row} /></td>
+        </tr>)}
+      </Table>
+    </details>}
+    {riskRows.length > 0 && <details className="kd-details">
+      <summary>Persentil risiko pengerukan</summary>
+      <Table caption="Persentil risiko pengerukan" headings={["Fase / tahun", "P10", "P50", "P90", "Jenis"]}>
+        {riskRows.map(({label, bounds, unit, kind}) => <tr key={label}>
+          <th scope="row">{label}</th>
+          {bounds.map((value, i) => <td key={i}>{formatMeasure(value, unit === "m3" ? "m³" : unit)}</td>)}
+          <td>{kind}</td>
+        </tr>)}
+      </Table>
+    </details>}
+  </>;
 }
 
 function MeasureRows({metrics}: {metrics: Record<string, Measure>}) {
@@ -96,6 +149,14 @@ function AnnualImpacts({run, year, phase}: {run: Run; year: number; phase: numbe
   </>;
 }
 
+function SensitivityRows({label, rows}: {label: string; rows: Record<string, Json>[]}) {
+  const keys = [...new Set(rows.flatMap(row => Object.keys(row).filter(key => typeof row[key] !== "object" || row[key] === null)))];
+  if (!keys.length) return null;
+  return <Table caption={label} headings={keys.map(title)}>
+    {rows.map((row, index) => <tr key={index}>{keys.map(key => <td key={key}>{formatValue(row[key])}</td>)}</tr>)}
+  </Table>;
+}
+
 function FinanceDetails({run}: {run: Run}) {
   const finance = run.result?.finance;
   if (!finance) return null;
@@ -104,10 +165,12 @@ function FinanceDetails({run}: {run: Run}) {
   const references = finance.published_reference;
   const cashHeads = ["project_idr", "equity_idr", "public_idr", "identified_economic_net_idr", "funding_gap_idr"];
   const ledger = [
-    {label: "Register aset", rows: finance.capital_assets, fields: ["asset_id", "phase_id", "capex_real_idr", "deepening_shift"]},
-    {label: "Transaksi modal", rows: finance.capital_transactions, fields: ["asset_id", "phase_id", "year", "capex_real_idr"]},
-    {label: "Potongan kargo", rows: finance.cargo_slices, fields: ["cargo_slice_id", "phase_id", "year", "kendal", "unit"]},
+    {id: "capital_assets", label: "Register aset", rows: finance.capital_assets, fields: ["asset_id", "phase_id", "capex_real_idr", "deepening_shift"]},
+    {id: "capital_transactions", label: "Transaksi modal", rows: finance.capital_transactions,
+      status: finance.capital_transaction_status, fields: ["asset_id", "phase_id", "year", "capex_real_idr"]},
+    {id: "cargo_slices", label: "Potongan kargo", rows: finance.cargo_slices, fields: ["cargo_slice_id", "phase_id", "year", "kendal", "unit"]},
   ];
+  const inventory = run.result?.environment?.diagnostics?.private_audit_register?.inventory;
   return <>
     {(schedule.length > 0 || (finance.phases?.length ?? 0) > 0) && <div className="kd-table-wrap">
       <table><caption>Jadwal dan kontribusi tahap</caption>
@@ -135,34 +198,50 @@ function FinanceDetails({run}: {run: Run}) {
           {cashHeads.map(field => <td key={field}>{formatMeasure(row[field], "IDR")}</td>)}</tr>)}
       </Table>
     </details>}
-    {ledger.map(({label, rows, fields}) => !!rows?.length && <details className="kd-details" key={label}>
-      <summary>{label} · {rows.length} baris</summary>
-      <Table caption={label} headings={fields.map(title)}>
-        {rows.slice(0, 40).map((row, index) => <tr key={index}>
-          {fields.map((key, i) => i === 0 ? <th key={key} scope="row">{formatValue(row[key])}</th> :
-            <td key={key}>{formatMeasure(row[key], key.endsWith("_idr") ? "IDR" : undefined)}</td>)}
-        </tr>)}
-      </Table>
-      {rows.length > 40 && <p>40 baris pertama. Unduh JSON untuk register lengkap.</p>}
-    </details>)}
+    <details className="kd-details"><summary>Register audit</summary>
+      {ledger.map(({id, label, rows, fields, status}) => {
+        const details = finance.private_audit_register?.[id];
+        const withheld = ["withheld", "restricted", "not_disclosed", "blocked"].includes(details?.status ?? status ?? "") ||
+          (!details && status === "imported" && !rows);
+        const count = details?.count ?? rows?.length;
+        return <div key={id}>
+          <h3>{label}{count != null ? " · " + count + " baris" : ""}</h3>
+          {status && <p>Status sumber · {statusLabel(status)}</p>}
+          {withheld ? <p className="kd-empty">Rincian ditahan pada paket laporan.</p> :
+            rows?.length ? <Table caption={label} headings={fields.map(title)}>
+              {rows.slice(0, 40).map((row, index) => <tr key={index}>
+                {fields.map((key, i) => i === 0 ? <th key={key} scope="row">{formatValue(row[key])}</th> :
+                  <td key={key}>{formatMeasure(row[key], key.endsWith("_idr") ? "IDR" : undefined)}</td>)}
+              </tr>)}
+            </Table> : <p className="kd-empty">Rincian belum disertakan dalam paket laporan.</p>}
+          {!withheld && !!rows && rows.length > 40 && <p>40 baris pertama dari {rows.length} baris pada paket.</p>}
+        </div>;
+      })}
+      {inventory && <div>
+        <h3>Inventaris lingkungan{inventory.count != null ? " · " + inventory.count + " baris" : ""}</h3>
+        <p>Rincian · {statusLabel(inventory.status)}</p>
+      </div>}
+    </details>
     {references && (references.case_id || references.metrics) && <details className="kd-details">
       <summary>Angka rujukan publikasi FS{references.case_id ? " · " + references.case_id : ""}</summary>
       {references.metrics && Object.keys(references.metrics).length ? <MeasureRows metrics={references.metrics} /> :
         <p className="kd-empty">Register angka rujukan belum tersedia dalam hasil ini.</p>}
     </details>}
-    {sensitivity && <details className="kd-details"><summary>Sensitivitas dari paket FS</summary>
+    <details className="kd-details"><summary>Sensitivitas dari paket FS</summary>
+      {!sensitivity ? <p className="kd-empty">Rincian sensitivitas FS belum disertakan dalam hasil ini.</p> : <>
       <p>{sensitivity.scope}{sensitivity.rate_unit_in_curves ? " · Tingkat pada kurva dalam " + sensitivity.rate_unit_in_curves : ""}</p>
       {["matched_schedule", "hold_phase3"].map(option => {
         const metrics = option === "matched_schedule" ? sensitivity.matched_schedule : sensitivity.hold_phase3;
         return metrics && <div key={option}><h3>{title(option)}</h3><MeasureRows metrics={metrics} /></div>;
       })}
-      {Object.entries(sensitivity.curves ?? {}).map(([factor, rows]) => {
-        const keys = [...new Set(rows.flatMap(row => Object.keys(row).filter(key => typeof row[key] !== "object" || row[key] === null)))];
-        return rows.length > 0 && <Table key={factor} caption={title(factor)} headings={keys.map(title)}>
-          {rows.map((row, index) => <tr key={index}>{keys.map(key => <td key={key}>{formatValue(row[key])}</td>)}</tr>)}
-        </Table>;
-      })}
-    </details>}
+      {Object.entries(sensitivity.curves ?? {}).map(([factor, rows]) =>
+        <SensitivityRows key={factor} label={title(factor)} rows={rows} />)}
+      {sensitivity.tornado && <SensitivityRows label="Rentang sensitivitas per faktor" rows={sensitivity.tornado} />}
+      {!sensitivity.matched_schedule && !sensitivity.hold_phase3 &&
+        !sensitivity.tornado?.length && !Object.values(sensitivity.curves ?? {}).some(rows => rows.length > 0) &&
+        <p className="kd-empty">Rincian variasi sensitivitas belum disertakan dalam hasil ini.</p>}
+      </>}
+    </details>
   </>;
 }
 
@@ -243,6 +322,7 @@ export function RunResults({run, year, phase}: {run: Run; year: number; phase: n
       <div className="kd-section-head"><div><h2 id="judul-dampak">Dampak wilayah dan proyeksi</h2>
         <p>Baseline tanpa program dan kasus terpilih pada kalender yang sama.</p></div></div>
       <AnnualImpacts run={run} year={year} phase={phase} />
+      <ImpactSensitivity run={run} />
       {result.horizons?.map(window => <details className="kd-details" key={window.years}>
         <summary>Horizon {window.years} tahun · {window.start_year}–{window.end_year} · {window.covered_years}/{window.years} tahun tercakup</summary>
         <p>Awal jendela mengikuti tonggak operasi Tahap 1. {codes(window).join(" · ")}</p>
