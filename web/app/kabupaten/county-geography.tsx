@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { formatNumber, type RunBundle, type Metric, type Scenario, type Spatial } from "./county-contract";
 import { Value } from "./county-values";
-import { metrics, type Dimension, type District, type Geography, type RegionResult } from "./projection";
+import { metrics, type Dimension, type District, type Geography } from "./projection";
 
 const WilayahMap = dynamic(() => import("./map").then(module => module.WilayahMap), {
   ssr: false,
@@ -82,9 +82,8 @@ export function CountyGeography({ bundle, spatial, metric, dimension, year, geo,
 
   if (!metric || !metricId) return <p className="kw-warning">Katalog indikator spasial belum tersedia.</p>;
 
-  const mapProps: ComponentProps<typeof WilayahMap> & { presentation: { title: string; unit: string; color: string } } = {
-    // BASE types declare numeric values. The REV C map contract supports null and presentation.
-    level, rows: mapRows as RegionResult[], dimension, chosen: village || district, site: siteCoordinates, onSelect: choose,
+  const mapProps: ComponentProps<typeof WilayahMap> = {
+    level, rows: mapRows, dimension, chosen: village || district, site: siteCoordinates, onSelect: choose,
     presentation: { title: metric.label, unit: metric.unit, color: metrics[dimension].color },
   };
 

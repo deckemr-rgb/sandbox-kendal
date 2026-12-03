@@ -5,6 +5,7 @@ import { MapPin } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CountyError, errorText, inputGroups, kinds, type Inputs, type Kind, type Metadata, type Scenario, type ScenarioDraft } from "./county-contract";
 import { sectors, type Geography } from "./projection";
+import { statusText } from "./county-values";
 
 const steps = ["Usulan dan tapak", "Jadwal dan kas", "Dampak dan sumber"];
 const schedule = [
@@ -229,7 +230,7 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
             <input type="checkbox" aria-label={metadata.sources.length === 1 ? "Sumber asumsi" : source.title}
               checked={draft.source_ids.includes(source.source_id)} onChange={e => write("source_ids", e.target.checked ?
                 [...draft.source_ids, source.source_id] : draft.source_ids.filter(id => id !== source.source_id))}/>
-            {source.title} <small>({source.evidence_class})</small>
+            {source.title} <small>({statusText(source.evidence_class)})</small>
           </label>) : <p className="kw-warning">Katalog sumber belum tersedia.</p>}
           {issue("source_ids")}
         </fieldset>

@@ -129,7 +129,7 @@ test("runs both sectors and keeps year, map, table, exports and replay on the sa
   await expect(page.getByText("fixture-kopi", { exact: true }).first()).toBeVisible();
   expect(requests[0]).toEqual({ baseline_ref: "kopi-sukorejo-baseline@1", scenario_refs: ["kopi-sukorejo-plan@1", "kopi-sukorejo-stress@1"] });
   await page.getByRole("button", { name: "Lingkungan", exact: true }).click();
-  await expect(page.getByText("Batas wilayah dari Atlas sedang tidak tersedia.", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText(/Aset Atlas tidak tersedia/).first()).toBeVisible();
   await expect(page.getByRole("table", { name: "Rincian wilayah" })).toContainText("10");
   await expect(page.getByRole("table", { name: "Dampak tahun terpilih" })).toContainText("Data kurang");
   await expect(page.getByRole("table", { name: "Dampak tahun terpilih" })).toContainText("0");
@@ -201,7 +201,7 @@ test("creates a project, saves versions and clones saved alternatives", async ({
   await page.getByLabel("Awal operasi").fill("2030");
   await next.click();
   await page.getByLabel("Nilai tambah alternatif publik per tahun").fill("75");
-  await page.getByLabel("Sumber asumsi").check();
+  await page.getByRole("checkbox", { name: "Asumsi angka yang dimasukkan pengusul" }).check();
   await page.getByRole("button", { name: "Simpan versi" }).click();
   await expect(page.getByText(/Versi tersimpan/)).toBeVisible();
   const baseline = scenarios.at(-1)!;

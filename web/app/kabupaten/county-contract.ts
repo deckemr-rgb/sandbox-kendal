@@ -184,7 +184,7 @@ export const resultStatus: Record<string, string> = {
   partial: "Hasil parsial", succeeded: "Selesai", completed: "Selesai",
   computed: "Terhitung", illustrative: "Ilustratif", missing_input: "Data kurang", not_applicable: "Tidak berlaku",
   synthetic: "Sintetis", observation: "Observasi", observed: "Observasi", estimate: "Estimasi", estimated: "Estimasi",
-  simulation: "Simulasi", assumption: "Asumsi", fallback: "Fallback", conditional: "Bersyarat",
+  simulation: "Simulasi", simulation_input: "Asumsi pengusul", assumption: "Asumsi", fallback: "Fallback", conditional: "Bersyarat",
   verified: "Terverifikasi", unverified: "Belum terverifikasi", pass: "Memenuhi", fail: "Belum memenuhi",
 };
 
