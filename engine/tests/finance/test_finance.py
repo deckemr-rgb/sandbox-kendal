@@ -384,3 +384,19 @@ def test_risk_outcomes_use_identical_finance_basis(debt_share):
     outcomes = run(context, outcomes_only=True)
     assert {row["metric_id"] for row in outcomes["metrics"]} == {"fnpv", "enpv", "funding_gap"}
     assert all(row == point(complete, row["metric_id"]) for row in outcomes["metrics"])
+
+
+def test_incremental_uses_independently_modeled_predecessor_traffic():
+    context = demo_context()
+    actual = (cargo(context.scenario, 2035, "PH2", 600),
+              cargo(context.scenario, 2045, "PH3", 300))
+    predecessor = (cargo(context.scenario, 2035, "PH2", 600),
+                   cargo(context.scenario, 2045, "PH2", 650))
+    prior = replace(context, scenario=context.scenario | {
+        "phase_schedule": context.scenario["phase_schedule"][:2],
+    }, activity=predecessor)
+    program = replace(context, activity=actual, upstream={"predecessor_activity": {"PH2": predecessor}})
+    cases = run(program), run(prior)
+    independent_delta = value(cases[0], "fnpv") - value(cases[1], "fnpv")
+    assert abs(value(cases[0], "incremental_npv", phase_id="PH3") - independent_delta) < D("1e-9")
+    assert cases[0]["diagnostics"]["incremental"]["PH3"]["activity_source"] == "independent_predecessor"

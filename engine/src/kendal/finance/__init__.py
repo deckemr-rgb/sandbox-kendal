@@ -251,13 +251,21 @@ def _incremental(context, emit, params, schedule, shared, program, rate, sources
     if len(schedule) < 2:
         return {}
     variants = {}
+    activity_sources = {}
+    predecessor_activity = context.upstream.get("predecessor_activity", {})
     for index, phase in enumerate(schedule, 1):
-        prefix = {p: schedule[p] for p in list(schedule)[:index]}
         if index == len(schedule):
             variants[phase] = program
+            continue
+        prefix = {p: schedule[p] for p in list(schedule)[:index]}
+        if phase in predecessor_activity:
+            rows = checked_activity(context.scenario, predecessor_activity[phase])
+            activity_sources[phase] = "independent_predecessor"
+            prior = _build(context, params, prefix, sources, rows)
         else:
+            activity_sources[phase] = "shared_with_capacity_redispatch" if shared is not None else "local_fallback"
             prior = _build(context, params, prefix, sources, shared, predecessor=True)
-            variants[phase], _ = cashflows(prior)
+        variants[phase], _ = cashflows(prior)
 
     report = {}
     for previous, phase in zip(schedule, list(schedule)[1:]):
@@ -268,7 +276,7 @@ def _incremental(context, emit, params, schedule, shared, program, rate, sources
         emit("incremental_npv", marginal, "IDR", phase_id=phase, reason=_valuation_reason(marginal, rate))
         report[phase] = {
             "predecessor_phase_ids": list(schedule)[:list(schedule).index(phase)],
-            "activity_source": "shared_with_capacity_redispatch" if shared is not None else "local_fallback",
+            "activity_source": activity_sources[previous],
             "npv_idr": marginal,
             "npv_profile": _report_irr(emit, "incremental_irr", flow, rate, phase_id=phase),
             "annual": [
