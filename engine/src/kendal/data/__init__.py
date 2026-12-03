@@ -6,13 +6,18 @@ from kendal.contract import (
     Context, canonical_hash, module_result, scenario_errors, validate, validate_ledger,
 )
 
+from .baseline import BaselineSnapshot, LayerMetadata, SourceRecord, build_baseline
+from .coverage import audit_feature_coverage, normalize_quantity
 from .evidence import evidence_label, reconcile_claims, source_catalog, source_gaps
+from .kendal_sources import load_baseline
 from .snapshot import (
     geography_register, import_snapshot, require_exportable, require_geography, validate_snapshot,
 )
 
 
 __all__ = [
+    "BaselineSnapshot", "LayerMetadata", "SourceRecord", "audit_feature_coverage", "build_baseline",
+    "load_baseline", "normalize_quantity",
     "geography_register", "import_snapshot", "reconcile_claims", "require_exportable",
     "run", "source_catalog", "stable_id", "validate_snapshot",
 ]
