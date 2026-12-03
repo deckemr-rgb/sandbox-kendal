@@ -493,10 +493,22 @@ def test_snapshot_checksum_supports_inventory_without_exposing_geometries(api, s
     assert client.get(PREFIX + "/snapshot").status_code == 503
 
 
+@pytest.mark.parametrize(("identity", "field"), [
+    ({"project_id": "agri-project"}, "groups.identity.project_id"),
+    ({"project_id": "", "sector": "pertanian"}, "groups.identity.sector"),
+    ({"project_id": "pelabuhan-kendal", "sector": "pertanian"}, "groups.identity.sector"),
+])
+def test_other_sector_can_save_but_cannot_run_port_model(api, identity, field):
+    client, _ = api
+    saved = client.post(PREFIX + "/proposals", json=draft(groups={"identity": identity}))
+    assert saved.status_code == 201, saved.text
+    ref = saved.json()["proposal_ref"]
+    assert client.get(PREFIX + "/proposals/" + ref).json()["groups"]["identity"] == identity
+    refused = client.post(PREFIX + "/runs", json={"proposal_ref": ref, "seed": 15})
+    assert refused.status_code == 422 and field in refused.json()["fields"]
+
+
 @pytest.mark.parametrize(("changes", "field"), [
-    ({"groups": {"identity": {"project_id": "agri-project"}}}, "groups.identity.project_id"),
-    ({"groups": {"identity": {"project_id": "", "sector": "pertanian"}}}, "groups.identity.sector"),
-    ({"groups": {"identity": {"project_id": "pelabuhan-kendal", "sector": "pertanian"}}}, "groups.identity.sector"),
     ({"case_id": "tanpa-program", "patches": [patch(phaseId=1)]}, "patches.0.phaseId"),
     ({"case_id": "aktivasi", "patches": [patch()]}, "patches.0.phaseId"),
     ({"case_id": "program-14", "patches": [patch()]}, "patches.0.startYear"),

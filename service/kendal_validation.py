@@ -382,7 +382,6 @@ def proposal(value, catalog):
                 validate_capacity(item, selection["phase_ids"])
             else:
                 _field(key, item, f"groups.{group}.{key}", budget, catalog.get("end_year", 2061))
-    validate_scope(groups.get("identity", {}))
     patches = value["patches"]
     if not isinstance(patches, list) or len(patches) > MAX_PATCHES:
         invalid("patches", "Gunakan daftar maksimal 500 patch.")
