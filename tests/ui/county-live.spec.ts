@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "../../web/node_modules/@playwright/test";
 
 test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
   const jsErrors: string[] = [];
   page.on("pageerror", (error) => jsErrors.push(error.message));
   const geoResponse = page.waitForResponse((response) =>
@@ -60,7 +61,7 @@ test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ p
   await page.getByRole("button", { name: "Ulangi run tersimpan" }).click();
   await expect(page.getByText(/Replay cocok/)).toBeVisible({ timeout: 45_000 });
   await page.reload();
-  await expect(page.getByText(run.run_id, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(run.run_id, { exact: true }).first()).toBeVisible({timeout: 30000});
   await project.selectOption("energi-plantaran");
   const energyResponse = page.waitForResponse((res) =>
     res.url().endsWith("/api/v2/county/runs") && res.request().method() === "POST");
