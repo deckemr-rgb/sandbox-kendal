@@ -16,10 +16,14 @@ def reconcile_map_inventory(snapshot, inventory):
     cutoff = datetime.fromisoformat(snapshot["cutoff_at"])
     sources = {row["source_id"]: row for row in snapshot["sources"]}
     known = set()
+    documented_licenses = {"osm-java-20261129": "ODbL 1.0", "overture-places-20261118": "CDLA-Permissive-2.0",
+                           "esa-worldcover-2021-v200": "CC BY 4.0"}
     for source in inventory["sources"]:
         ref = source["id"]
         by = source.get("releasedAt") or source.get("availableBy")
-        if by and datetime.fromisoformat(by.replace("Z", "+00:00")) <= cutoff:
+        license_text = source.get("rights") or ""
+        license_match = ref in documented_licenses and documented_licenses[ref] in license_text
+        if by and license_match and datetime.fromisoformat(by.replace("Z", "+00:00")) <= cutoff:
             known.add(ref)
         sources[ref] = {
             "source_id": ref, "title": source["title"], "publisher": source["publisher"],

@@ -170,8 +170,12 @@ def port_context(proposal, seed):
                 "source_records": [{"source_id": "atlas_technical", "access": "local_only"}]}
     config = {"port_package": port_package(), "market_case": "base", "dredging_asset_ids": assets,
               "comparison_depth_lws_m": depth}
-    config["sediment_case"] = proposal.get("groups", {}).get("engineering", {}).get("sediment_case", "none")
-    gate = proposal.get("groups", {}).get("engineering", {}).get("phase3_trigger")
+    engineering = proposal.get("groups", {}).get("engineering", {})
+    config["sediment_case"] = engineering.get("sediment_case") or "none"
+    capacity = engineering.get("capacity")
+    if capacity is not None:
+        config["capacity_overrides"] = capacity if isinstance(capacity, dict) else {"PH1": capacity}
+    gate = engineering.get("phase3_trigger")
     if gate is None:
         gate = catalog["prefill"]["phase3_trigger"].get("value")
     if gate is not None and 0 < Decimal(str(gate)) <= 1:
