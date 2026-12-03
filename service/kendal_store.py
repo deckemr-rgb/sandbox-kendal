@@ -2,6 +2,7 @@
 
 from contextlib import closing, contextmanager
 from hashlib import file_digest, sha256
+import gzip
 import json
 import os
 from pathlib import Path
@@ -42,13 +43,18 @@ CREATE TABLE IF NOT EXISTS kendal_runs (
     payload TEXT NOT NULL,
     UNIQUE(proposal_ref, seed)
 );
+CREATE TABLE IF NOT EXISTS kendal_audits (
+    run_id TEXT PRIMARY KEY REFERENCES kendal_runs(run_id),
+    private_gzip BLOB NOT NULL,
+    sha256 TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS kendal_results (
     run_id TEXT PRIMARY KEY REFERENCES kendal_runs(run_id),
     bundle TEXT NOT NULL,
     bundle_hash TEXT NOT NULL
 );
 """
-TABLES = ("kendal_proposals", "kendal_pins", "kendal_runs", "kendal_results")
+TABLES = ("kendal_proposals", "kendal_pins", "kendal_runs", "kendal_results", "kendal_audits")
 EXPORT_POLICY = {
     "scope": "local_authorized", "redistribution": False,
     "contents": "decision_aggregates_and_permitted_provenance",
@@ -467,7 +473,7 @@ class KendalStore:
             raise ApiError(503, "kendal_comparison_unavailable", "Perbandingan Kendal tidak dapat diselesaikan.",
                            run_id=row["run_id"]) from None
         self._verify_active(row, payload, replay)
-        return result
+        return result, raw
 
     @staticmethod
     def _manifest(row, payload, result):
@@ -489,12 +495,19 @@ class KendalStore:
             ready = self._read_result(row, payload)
             if ready is not None:
                 return ready, False
-            result = self._compare(row, payload)
+            result, raw = self._compare(row, payload)
             bundle = {"run_id": run_id, "proposal_ref": row["proposal_ref"], "status": result["status"],
                       "manifest": self._manifest(row, payload, result), "result": result}
-            self._write(lambda db: db.execute("INSERT INTO kendal_results VALUES (?, ?, ?)", (
-                run_id, canonical_json(bundle), canonical_hash(bundle),
-            )))
+            audit = {"run_id": run_id, "manifest": bundle["manifest"], "proposal": payload["proposal"],
+                     "raw_model": raw, "usage": "restricted_local_audit"}
+            content = canonical_json(json_safe(audit)).encode("utf-8")
+            packed = gzip.compress(content, compresslevel=3, mtime=0)
+
+            def save_completed(db):
+                db.execute("INSERT INTO kendal_audits VALUES (?, ?, ?)", (run_id, packed, sha256(packed).hexdigest()))
+                db.execute("INSERT INTO kendal_results VALUES (?, ?, ?)", (run_id, canonical_json(bundle), canonical_hash(bundle)))
+
+            self._write(save_completed)
             return bundle, True
 
     def result(self, run_id):
@@ -523,7 +536,7 @@ class KendalStore:
         stored = self._read_result(row, payload)
         if stored is None:
             raise ApiError(409, "run_pending", "Run belum memiliki hasil tersimpan.", run_id=run_id)
-        result = self._compare(row, payload, replay=True)
+        result, _ = self._compare(row, payload, replay=True)
         previous = stored["manifest"]["result_hash"]
         replayed = canonical_hash(result)
         return {"run_id": run_id, "input_hash": row["input_hash"], "matches": previous == replayed,
