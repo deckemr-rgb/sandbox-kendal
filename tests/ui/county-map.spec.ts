@@ -1,4 +1,10 @@
-import { test, expect } from "../../web/node_modules/@playwright/test";
+import { test, expect, type Page } from "../../web/node_modules/@playwright/test";
+
+async function openCountyMap(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
+  await expect(page.getByRole("table", { name: "Rincian wilayah" })).toBeVisible();
+}
 
 test("snapshot joins 20 districts and 286 villages independently of Atlas", async ({ request }) => {
   const response = await request.get("/wilayah-data/indeks");
@@ -82,7 +88,7 @@ test("terrain, landmark GLBs and canopy records draw in 3D and turn off in 2D", 
       setTimeout(collect, 25);
     };
   });
-  await page.goto("/");
+  await openCountyMap(page);
   expect((await pmtiles).headers()["content-range"]).toMatch(/^bytes /);
   const map = page.getByRole("region", { name: "Peta dampak Kabupaten Kendal" });
   await expect(map).toHaveAttribute("data-map-mode", "3d", { timeout: 35000 });
@@ -108,20 +114,22 @@ test("WebGL fallback retains signed legend, site marker, and keyboard drill-down
       return Reflect.apply(getContext, this, [type, options]);
     } as typeof getContext;
   });
-  await page.goto("/");
+  await openCountyMap(page);
   await expect(page.getByText(/WebGL tidak tersedia/)).toBeVisible();
   const map = page.getByRole("img", { name: "Batas wilayah Kendal dua dimensi" });
   await expect(map.locator("path[data-region-id]")).toHaveCount(20);
   await expect(map.locator("[data-site-marker]")).toBeVisible();
-  const table = page.getByRole("table");
-  const sukorejo = table.getByRole("button", { name: "Sukorejo", exact: true });
+  const table = page.getByRole("table", { name: "Rincian wilayah" });
+  const sukorejo = table.getByRole("button", { name: "Buka kecamatan Sukorejo", exact: true });
   await sukorejo.focus();
   await page.keyboard.press("Enter");
-  await page.getByLabel("Cakupan peta").selectOption("desa");
   await expect(map.locator("path[data-region-id='33.24.03.2017']")).toBeAttached();
+  await table.getByRole("button", { name: "Pilih desa Sukorejo", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Desa Sukorejo" })).toBeFocused();
   await page.getByRole("button", { name: "Lingkungan", exact: true }).click();
   await expect(page.getByLabel("Legenda peta")).toContainText("tCO₂e");
-  await page.getByLabel("Cakupan peta").selectOption("kecamatan");
+  await page.getByRole("button", { name: "Kembali ke kecamatan Sukorejo" }).press("Enter");
+  await page.getByRole("button", { name: "Kembali ke Kabupaten Kendal" }).press("Enter");
   await expect(map.locator("path[data-region-id]")).toHaveCount(20);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -129,9 +137,9 @@ test("WebGL fallback retains signed legend, site marker, and keyboard drill-down
 test("missing Atlas keeps the offline district boundaries and indexed keyboard table", async ({ page, request }) => {
   const atlas = await request.head("/wilayah-data/medan.pmtiles");
   test.skip(atlas.ok(), "Jalankan instance kedua dengan SANDBOX_ATLAS_ROOT yang tidak ada.");
-  await page.goto("/");
+  await openCountyMap(page);
   await expect(page.getByText(/Aset Atlas tidak tersedia/)).toBeVisible();
   const map = page.getByRole("img", { name: "Batas wilayah Kendal dua dimensi" });
   await expect(map.locator("path[data-region-id]")).toHaveCount(20);
-  await expect(page.getByRole("table").getByRole("button", { name: "Sukorejo", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Rincian wilayah" }).getByRole("button", { name: "Buka kecamatan Sukorejo", exact: true })).toBeVisible();
 });

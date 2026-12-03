@@ -22,8 +22,12 @@ export default defineConfig({
     : ["workbench.spec.ts", "kabupaten.spec.ts"],
   outputDir: "test-results",
   workers: 1,
-  timeout: 50000,
-  use: { baseURL: live ?? ui, trace: "retain-on-failure" },
+  timeout: live ? 90000 : 50000,
+  use: {
+    baseURL: live ?? ui,
+    trace: "retain-on-failure",
+    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+  },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } } },
     { name: "chromium-390", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
