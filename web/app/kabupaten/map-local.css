@@ -1,0 +1,88 @@
+.kc-map-frame {
+  position: relative;
+  isolation: isolate;
+  height: clamp(355px, 53vh, 530px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #102636;
+}
+.kc-map-frame > .kw-map, .kc-map-frame > svg { width: 100%; height: 100%; }
+.kc-map-controls {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 63px);
+}
+.kc-map-controls span, .kc-map-controls button {
+  color: #ecf4fb;
+  background: #163748;
+  border: 1px solid #507181;
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: .78rem;
+}
+.kc-map-controls button { cursor: pointer; }
+.kc-map-frame button:focus-visible, .kc-map-frame summary:focus-visible {
+  outline: 2px solid #fad276;
+  outline-offset: 2px;
+}
+
+.kc-map-frame [hidden] { display: none !important; }
+.kc-map-frame svg path[data-region-id] { cursor: pointer; }
+
+.kc-map-context {
+  position: absolute;
+  inset: 53px auto auto 10px;
+  max-width: calc(100% - 65px);
+  pointer-events: none;
+}
+
+.kc-map-context p, .kc-map-legend, .kc-map-credits {
+  background: #102736;
+  color: #eef6fc;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: .75rem;
+}
+
+.kc-map-context p { display: table; margin: 0 0 4px; }
+.kc-map-footer {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  max-width: calc(100% - 105px);
+}
+
+.kc-map-legend i {
+  display: inline-block;
+  width: .72em;
+  height: .72em;
+  margin: 0 4px 0 7px;
+  border: 1px solid #9fb4bf;
+  border-radius: 2px;
+}
+
+.kc-map-legend i:last-of-type { margin-left: 9px; }
+.kc-map-legend i:first-child { margin-left: 0; }
+.kc-map-credits { margin-top: 3px; max-height: 180px; overflow: auto; }
+.kc-map-credits summary { color: #eef6fc; cursor: pointer; }
+.kc-map-credits a { color: #a7d7f4; }
+.kc-map-credits p { margin: 5px 0; }
+.kc-map-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .kc-map-frame { height: 370px; }
+  .kc-map-context { top: 83px; }
+  .kc-map-footer { max-width: calc(100% - 81px); }
+}
