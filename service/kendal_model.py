@@ -204,10 +204,20 @@ def _policies(financial, area, ecology):
         matches = [r for module in (area, ecology) for r in module.get("metrics", [])
                    if r["metric_id"] == key and r.get("value") is not None]
         status = point.get("status") or ("partial" if matches else "missing_input")
+        threshold = None
+        decision = "perlu_verifikasi"
+        if key in ("fnpv", "enpv", "funding_gap"):
+            threshold = {"value": "0", "unit": "IDR", "method": "nilai kini" if key != "funding_gap" else "saldo pendanaan"}
+            if point.get("value") is not None:
+                amount = Decimal(point["value"])
+                met = amount <= 0 if key == "funding_gap" else amount >= 0
+                decision = "memenuhi_ambang_model" if met else "kendala_model"
         rows.append({"dimension": dimension, "metric_id": key, "status": status, "value": point.get("value"),
                      "unit": point.get("unit"), "source_ids": [s["source_id"] for s in point.get("evidence", [])
                                                                if "source_id" in s],
-                     "responsible_party": owner, "timing": timing, "monitoring": action})
+                     "responsible_party": owner, "timing": timing, "monitoring": action, "threshold": threshold,
+                     "decision": decision, "reason_codes": point.get("reason_codes", []),
+                     "review_state": "F1_SCOPE_APPROVED_MODEL_UNVERIFIED"})
     return rows
 
 def comparison_forecast(context):
