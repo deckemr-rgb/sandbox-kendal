@@ -1,0 +1,532 @@
+[
+  {
+    "metric_id": "fnpv",
+    "label": "NPV finansial",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "firr",
+    "label": "IRR finansial",
+    "unit": "%",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "equity_irr",
+    "label": "IRR ekuitas",
+    "unit": "%",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "enpv",
+    "label": "NPV ekonomi",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "eirr",
+    "label": "IRR ekonomi",
+    "unit": "%",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "bcr",
+    "label": "Rasio manfaat-biaya",
+    "unit": "x",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "dscr",
+    "label": "Rasio layanan utang",
+    "unit": "x",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "funding_peak",
+    "label": "Kebutuhan pendanaan puncak",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "funding_cumulative",
+    "label": "Kebutuhan pendanaan kumulatif",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "funding_gap",
+    "label": "Kesenjangan pendanaan",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "funding_gap_year",
+    "label": "Tahun gap puncak",
+    "unit": "tahun",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "break_even_year",
+    "label": "Tahun titik impas",
+    "unit": "tahun",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "break_even_tariff",
+    "label": "Tarif impas",
+    "unit": "IDR per TEU",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "phase_npv",
+    "label": "Kontribusi NPV tahap",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "incremental_npv",
+    "label": "NPV inkremental tahap",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "incremental_irr",
+    "label": "IRR inkremental tahap",
+    "unit": "%",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "project_cashflow",
+    "label": "Arus kas proyek",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "economic_cashflow",
+    "label": "Arus ekonomi",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "capex",
+    "label": "Belanja modal",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "opex",
+    "label": "Belanja operasi",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "revenue",
+    "label": "Pendapatan proyek",
+    "unit": "IDR",
+    "domain": "finance",
+    "method_id": "finance.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_direct",
+    "label": "Output langsung bersih",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_indirect",
+    "label": "Output tidak langsung bersih",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_induced",
+    "label": "Output terinduksi",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_gross",
+    "label": "Output bruto",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_net",
+    "label": "Output regional bersih",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_ntb",
+    "label": "Nilai tambah bruto",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_wages",
+    "label": "Upah",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_supply",
+    "label": "Belanja pemasok",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_leakage",
+    "label": "Kebocoran belanja",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_displacement",
+    "label": "Pengalihan aktivitas",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "regional_public_alternative",
+    "label": "Alternatif belanja publik",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "fiscal_revenue",
+    "label": "Penerimaan fiskal",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "construction_fte",
+    "label": "Kerja konstruksi",
+    "unit": "FTE-tahun",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "operation_fte",
+    "label": "Kerja operasi",
+    "unit": "FTE",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "local_hires",
+    "label": "Rekrutmen lokal",
+    "unit": "FTE",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "fishers_access",
+    "label": "Akses nelayan",
+    "unit": "rumah tangga",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "traffic_burden",
+    "label": "Beban lalu lintas",
+    "unit": "perjalanan",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "sme_income",
+    "label": "Pendapatan UMKM",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "regional.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "emissions_project",
+    "label": "Emisi skenario proyek",
+    "unit": "tCO₂e",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "emissions_baseline",
+    "label": "Emisi pembanding",
+    "unit": "tCO₂e",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "emissions_net",
+    "label": "Perubahan emisi",
+    "unit": "tCO₂e",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "dredging_volume",
+    "label": "Volume keruk",
+    "unit": "m³",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "sedimentation",
+    "label": "Sedimen dan pemeliharaan",
+    "unit": "m³",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "turbidity",
+    "label": "Kekeruhan",
+    "unit": "NTU",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "habitat",
+    "label": "Paparan habitat",
+    "unit": "ha",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "water_quality",
+    "label": "Kualitas air",
+    "unit": "indeks",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "coastal_risk",
+    "label": "Paparan pesisir",
+    "unit": "ha",
+    "domain": "environment",
+    "method_id": "environment.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "throughput",
+    "label": "Arus peti kemas",
+    "unit": "TEU",
+    "domain": "activity",
+    "method_id": "activity.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "throughput_bulk",
+    "label": "Arus curah",
+    "unit": "ton",
+    "domain": "activity",
+    "method_id": "activity.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "market_demand",
+    "label": "Proyeksi pasar peti kemas",
+    "unit": "TEU",
+    "domain": "activity",
+    "method_id": "activity.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "capacity",
+    "label": "Kapasitas peti kemas",
+    "unit": "TEU",
+    "domain": "activity",
+    "method_id": "activity.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  },
+  {
+    "metric_id": "operation_year",
+    "label": "Awal operasi",
+    "unit": "tahun",
+    "domain": "activity",
+    "method_id": "activity.v1",
+    "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
+    "aggregation": "Ikuti definisi metode untuk periode atau geografi",
+    "display_decimals": 2
+  }
+]

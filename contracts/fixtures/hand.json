@@ -1,0 +1,83 @@
+{
+  "finance": {
+    "t": [
+      0,
+      1,
+      2
+    ],
+    "cashflow": [
+      "-100",
+      "60",
+      "60"
+    ],
+    "committed": [
+      "70",
+      "0",
+      "0"
+    ],
+    "rate": "0.10",
+    "expected": {
+      "fnpv": "4.13223140495867768595",
+      "firr_percent": "13.06623862918075",
+      "contributions": [
+        "-100",
+        "54.545454545454545455",
+        "49.586776859504132231"
+      ],
+      "gap": "30",
+      "gap_t": 0
+    }
+  },
+  "regional": {
+    "matrix": [
+      [
+        0.2,
+        0.1
+      ],
+      [
+        0,
+        0.5
+      ]
+    ],
+    "demand": [
+      70,
+      50
+    ],
+    "value_added": [
+      0.4,
+      0.3
+    ],
+    "expected": {
+      "output": [
+        100,
+        100
+      ],
+      "direct": 120,
+      "indirect": 80,
+      "ntb": 70,
+      "induced": null
+    }
+  },
+  "environment": {
+    "activities": [
+      {
+        "quantity": 10,
+        "factor": 2
+      },
+      {
+        "quantity": 5,
+        "factor": 4
+      }
+    ],
+    "baseline": 30,
+    "expected": {
+      "project": 40,
+      "net": 10
+    }
+  },
+  "variants": {
+    "identical": "Same scenario inputs and seed, different identity",
+    "missing": "Remove an activity factor, retain provenance",
+    "duplicate": "Repeat the exact same allocation ID in the same scenario year"
+  }
+}

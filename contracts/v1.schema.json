@@ -1,0 +1,1312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sandbox-kendal.local/contracts/v1.schema.json",
+  "$defs": {
+    "SourceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "publisher",
+        "title",
+        "source_uri",
+        "locator",
+        "observed_period",
+        "accessed_date",
+        "geography_id",
+        "original_unit",
+        "evidence_class",
+        "verification_status",
+        "license",
+        "access"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "source_uri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "observed_period": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "release_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accessed_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "geography_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "original_unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "evidence_class": {
+          "enum": [
+            "observation",
+            "derived",
+            "draft_quote",
+            "assumption",
+            "synthetic"
+          ]
+        },
+        "verification_status": {
+          "enum": [
+            "verified",
+            "unverified",
+            "synthetic",
+            "needs_review"
+          ]
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "access": {
+          "enum": [
+            "public",
+            "restricted",
+            "synthetic"
+          ]
+        },
+        "transformation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "DatasetSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshot_id",
+        "source_records",
+        "acquired_at",
+        "publication_cutoff",
+        "manifest_hash",
+        "license_scope",
+        "geography_version"
+      ],
+      "properties": {
+        "snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "source_records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SourceRecord"
+          },
+          "minItems": 1
+        },
+        "acquired_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publication_cutoff": {
+          "type": "string",
+          "format": "date"
+        },
+        "manifest_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "license_scope": {
+          "enum": [
+            "public",
+            "restricted",
+            "synthetic"
+          ]
+        },
+        "geography_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        }
+      }
+    },
+    "Assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assumption_id",
+        "variable_id",
+        "value",
+        "lower",
+        "upper",
+        "unit",
+        "range_position",
+        "rationale",
+        "source_ids",
+        "verification_status",
+        "valid_period"
+      ],
+      "properties": {
+        "assumption_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "variable_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "price_basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "range_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "verification_status": {
+          "enum": [
+            "verified",
+            "unverified",
+            "synthetic",
+            "needs_review"
+          ]
+        },
+        "valid_period": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "ProjectSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "project_version",
+        "label",
+        "location_ids",
+        "asset_ids",
+        "cargo_slice_ids",
+        "phase_ids",
+        "annual_cashflow_inputs",
+        "effect_channels",
+        "permit_constraints"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "project_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "location_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "asset_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "cargo_slice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "phase_ids": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "PH1",
+              "PH2",
+              "PH3"
+            ]
+          },
+          "minItems": 0
+        },
+        "annual_cashflow_inputs": {
+          "type": "object"
+        },
+        "effect_channels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "permit_constraints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0
+        },
+        "demo_scenarios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScenarioSpec"
+          },
+          "minItems": 0
+        },
+        "data_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "PhaseSchedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase_id",
+        "construction_start_year",
+        "operation_year"
+      ],
+      "properties": {
+        "phase_id": {
+          "enum": [
+            "PH1",
+            "PH2",
+            "PH3"
+          ]
+        },
+        "construction_start_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2150
+        },
+        "operation_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2150
+        }
+      }
+    },
+    "ScenarioSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario_id",
+        "scenario_version",
+        "scenario_version_id",
+        "label",
+        "project_version",
+        "baseline_ref",
+        "snapshot_id",
+        "start_year",
+        "end_year",
+        "real_base_year",
+        "currency",
+        "price_mode",
+        "phase_schedule",
+        "option_depth_lws_m",
+        "assumptions",
+        "shocks",
+        "seed"
+      ],
+      "properties": {
+        "scenario_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "scenario_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scenario_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "project_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "baseline_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "start_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2150
+        },
+        "end_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2150
+        },
+        "real_base_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2150
+        },
+        "currency": {
+          "enum": [
+            "IDR"
+          ]
+        },
+        "price_mode": {
+          "enum": [
+            "real"
+          ]
+        },
+        "phase_schedule": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhaseSchedule"
+          },
+          "minItems": 0,
+          "maxItems": 3
+        },
+        "option_depth_lws_m": {
+          "anyOf": [
+            {
+              "enum": [
+                -12,
+                -14
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assumption"
+          },
+          "minItems": 0,
+          "maxItems": 180
+        },
+        "shocks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "maxProperties": 20
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "cloned_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "RunSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "input_hash",
+        "comparison_set_id",
+        "scenario_version_ids",
+        "seed",
+        "model_versions",
+        "method_version",
+        "snapshot_id",
+        "code_ref"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "input_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "comparison_set_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "scenario_version_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 2,
+          "uniqueItems": true,
+          "maxItems": 12
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "model_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          }
+        },
+        "method_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "code_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        }
+      }
+    },
+    "MetricPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_id",
+        "scenario_version_id",
+        "geography_id",
+        "unit",
+        "value",
+        "status",
+        "source_ids",
+        "assumption_ids",
+        "method_id",
+        "reason_codes"
+      ],
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "scenario_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "geography_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2150
+        },
+        "period": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "phase_id": {
+          "enum": [
+            "PH1",
+            "PH2",
+            "PH3"
+          ]
+        },
+        "beneficiary_group_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "price_basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "computed",
+            "illustrative",
+            "missing_input",
+            "not_applicable",
+            "failed"
+          ]
+        },
+        "interval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "q10",
+            "q50",
+            "q90"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "projection",
+                "parameter",
+                "scenario"
+              ]
+            },
+            "q10": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 80
+            },
+            "q50": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 80
+            },
+            "q90": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 80
+            }
+          }
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "assumption_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "method_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "year"
+          ]
+        },
+        {
+          "required": [
+            "period"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "missing_input",
+                  "not_applicable",
+                  "failed"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason_codes": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 80
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "IDR"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "price_basis"
+            ]
+          }
+        }
+      ]
+    },
+    "AllocationLedger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allocation_id",
+        "scenario_version_id",
+        "year",
+        "channel_id",
+        "geography_id",
+        "quantity",
+        "unit",
+        "fraction",
+        "linked_source_ids"
+      ],
+      "properties": {
+        "allocation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "asset_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "cargo_slice_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "scenario_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "phase_id": {
+          "enum": [
+            "PH1",
+            "PH2",
+            "PH3"
+          ]
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2150
+        },
+        "channel_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "geography_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "quantity": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 80
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "fraction": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+          "maxLength": 80
+        },
+        "linked_source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "asset_id",
+            "phase_id"
+          ]
+        },
+        {
+          "required": [
+            "cargo_slice_id"
+          ]
+        }
+      ]
+    },
+    "Decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "status",
+        "reason",
+        "conditions",
+        "responsible_party",
+        "monitoring"
+      ],
+      "properties": {
+        "dimension": {
+          "enum": [
+            "finance",
+            "economic",
+            "social",
+            "environment",
+            "evidence"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0
+        },
+        "responsible_party": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "monitoring": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "ComparisonResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "baseline_ref",
+        "scenario_ref",
+        "series",
+        "decision_metrics",
+        "financing",
+        "distribution",
+        "risks",
+        "missing_evidence",
+        "reconciliation",
+        "provenance",
+        "decisions"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "baseline_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "scenario_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetricPoint"
+          },
+          "minItems": 0
+        },
+        "decision_metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetricPoint"
+          },
+          "minItems": 0
+        },
+        "financing": {
+          "type": "object"
+        },
+        "distribution": {
+          "type": "object"
+        },
+        "risks": {
+          "type": "object"
+        },
+        "missing_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0
+        },
+        "reconciliation": {
+          "type": "object"
+        },
+        "provenance": {
+          "type": "object"
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Decision"
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "ComparisonBundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "status",
+        "baseline_ref",
+        "scenarios",
+        "comparisons",
+        "provenance"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "partial"
+          ]
+        },
+        "baseline_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScenarioSpec"
+          },
+          "minItems": 2
+        },
+        "comparisons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ComparisonResult"
+          },
+          "minItems": 1
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "ScenarioSubmission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario"
+      ],
+      "properties": {
+        "scenario": {
+          "$ref": "#/$defs/ScenarioSpec"
+        },
+        "clone_from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        }
+      }
+    },
+    "RunSubmission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario_version_ids",
+        "baseline_ref"
+      ],
+      "properties": {
+        "scenario_version_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+          },
+          "minItems": 2,
+          "uniqueItems": true,
+          "maxItems": 12
+        },
+        "baseline_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "retry_of": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        }
+      }
+    },
+    "RunState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "status",
+        "input_hash",
+        "attempt"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "partial",
+            "failed"
+          ]
+        },
+        "input_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "fields"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$"
+        }
+      }
+    }
+  }
+}
