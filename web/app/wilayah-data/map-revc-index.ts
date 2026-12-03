@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile, realpath } from "node:fs/promises";
+import { readFile, realpath, stat } from "node:fs/promises";
 import { basename, resolve, sep } from "node:path";
 import type { Polygon } from "geojson";
 import geography from "../../../contracts/county/geography-index.json";
@@ -51,8 +51,10 @@ function snapshot(manifest?: Manifest, manifestSha256?: string): MapSnapshot {
 }
 
 const fallback = snapshot();
-let opening: Promise<FeatureIndex> | undefined;
-let backoffUntil = 0;
+type IndexCache = {opening?: Promise<FeatureIndex>; backoffUntil: number};
+// Next can place every route in a separate runtime bundle in the same process.
+const runtimes = globalThis as typeof globalThis & {kendalRevcIndexes?: Map<string, IndexCache>};
+const indexes = runtimes.kendalRevcIndexes ??= new Map<string, IndexCache>();
 
 function runtimeFolder() {
   const cwd = process.cwd();
@@ -64,13 +66,15 @@ async function localFile(root: string, name: string, maxBytes: number) {
   const candidate = resolve(root, name);
   const actual = await realpath(/* turbopackIgnore: true */ candidate);
   if (actual.toLowerCase() !== candidate.toLowerCase() || !actual.toLowerCase().startsWith(root.toLowerCase() + sep)) throw new Error("Path out of scope");
+  const info = await stat(/* turbopackIgnore: true */ actual);
+  if (!info.isFile() || info.size > maxBytes) throw new Error("Unsupported index size");
   const data = await readFile(/* turbopackIgnore: true */ actual);
   if (data.length > maxBytes) throw new Error("Unsupported index size");
   return data;
 }
 
-async function loadIndex() {
-  const root = await realpath(/* turbopackIgnore: true */ runtimeFolder());
+async function loadIndex(folder: string) {
+  const root = await realpath(/* turbopackIgnore: true */ folder);
   const raw = await localFile(root, "manifest.json", 1_000_000);
   const manifest = JSON.parse(raw.toString("utf8")) as Manifest;
   if (manifest.schema !== 1 || manifest.cutoffAt !== cutoffAt || manifest.geographyVersion !== geographyVersion ||
@@ -88,13 +92,21 @@ async function loadIndex() {
 }
 
 export async function getFeatureIndex() {
-  if (Date.now() < backoffUntil) return null;
-  opening ??= loadIndex();
+  const folder = runtimeFolder();
+  let cache = indexes.get(folder);
+  if (!cache) {
+    cache = {backoffUntil: 0};
+    indexes.set(folder, cache);
+  }
+  if (Date.now() < cache.backoffUntil) return null;
+  const opened = cache.opening ??= loadIndex(folder);
   try {
-    return await opening;
+    return await opened;
   } catch {
-    opening = undefined;
-    backoffUntil = Date.now() + 3000;
+    if (cache.opening === opened) {
+      cache.opening = undefined;
+      cache.backoffUntil = Date.now() + 3000;
+    }
     return null;
   }
 }

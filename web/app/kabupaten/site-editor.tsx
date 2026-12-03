@@ -69,7 +69,8 @@ export function SiteEditor({proposalId, scenarioRef, initialVersion, baselineFea
   const [point, setPoint] = useState("");
   const [geojson, setGeojson] = useState("");
   const [draft, setDraft] = useState<Polygon>();
-  const [draftFocus, setDraftFocus] = useState<MapFocus>();
+  const [draftFocus, setDraftFocus] = useState<MapFocus | undefined>(focus);
+  useEffect(() => { if (focus) setDraftFocus(focus); }, [focus]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [targets, setTargets] = useState<BaseSiteFeature[]>([]);
@@ -303,8 +304,8 @@ export function SiteEditor({proposalId, scenarioRef, initialVersion, baselineFea
     </div>
     <WilayahMap condition level="kecamatan" rows={[]} chosen="" dimension="social" site={site} onSelect={() => {}}
       onObjectSelect={pickTarget} onPoint={drawing && view.variant === "after" ? setPointFromMap : undefined}
-      onViewport={onViewport} overlay={overlay} focus={draftFocus ?? focus}/>
-    <div className="revc-site-results" aria-label="Status objek menurut fase">
+      onViewport={onViewport} overlay={overlay} focus={draftFocus}/>
+    <div className="revc-site-results" role="region" aria-label="Status objek menurut fase">
       {view.variant === "after" && scene.removed.map(item => <p key={"old-" + item.id}>
         {item.name} · {item.status === "moved" ? "Posisi sebelum dipindah" : statusLabel.removed}
       </p>)}
@@ -373,7 +374,8 @@ export function SiteEditor({proposalId, scenarioRef, initialVersion, baselineFea
           <button type="button" disabled={!draft || scanning} onClick={checkAffected}>Periksa objek beririsan</button>
         </div>
       </fieldset>
-      {affected && <div className="revc-site-results" aria-label="Objek beririsan">
+      {scanning && <p role="status">Memeriksa objek beririsan…</p>}
+      {affected && <div className="revc-site-results" role="region" aria-label="Objek beririsan">
         <p>{affected.total} objek beririsan secara geometris · skrining berdasarkan fitur terpetakan</p>
         {Object.entries(affected.counts).map(([kind, count]) => <small key={kind}>{kind} {count} · </small>)}
         {affected.total > affected.features.length && <p>Menampilkan {affected.features.length} objek pertama.</p>}

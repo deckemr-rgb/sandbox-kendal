@@ -13,7 +13,7 @@ $env:PLAYWRIGHT_BROWSERS_PATH = 'E:/sandbox-kendal/.cache/playwright'
 $env:REVC_TEST_URL = "http://127.0.0.1:$Port"
 $env:SANDBOX_API_URL = 'http://127.0.0.1:3188'
 $env:SANDBOX_RUNTIME_DIR = "$root/.runtime/dec-revc"
-$env:REVC_RUNTIME_DIR = $env:SANDBOX_RUNTIME_DIR
+if (-not $env:REVC_RUNTIME_DIR) { $env:REVC_RUNTIME_DIR = $env:SANDBOX_RUNTIME_DIR }
 if ($Missing) {
     $env:REVC_MISSING_TEST = '1'
     $env:SANDBOX_ATLAS_ROOT = "$root/.runtime/dec-revc/empty-atlas"
@@ -54,7 +54,7 @@ try {
     $testArgs = @('test','-c','tests/ui/dec-revc.playwright.cjs')
     if ($Grep) { $testArgs += @('-g',$Grep) }
     node web/node_modules/@playwright/test/cli.js @testArgs
-    if ($LASTEXITCODE) { throw "REV-C browser tests failed. See $directory/browser." }
+    if ($LASTEXITCODE) { throw "REV-C browser tests failed. See $directory/browser-$kind." }
 } finally {
     Stop-SandboxListener $process $Port
     if (Test-Path -LiteralPath (Join-Path $route 'page.tsx')) { Remove-Item -LiteralPath (Join-Path $route 'page.tsx') }

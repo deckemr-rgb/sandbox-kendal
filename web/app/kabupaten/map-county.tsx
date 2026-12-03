@@ -64,6 +64,7 @@ export function CountySpatialMap({className, onFeatureSelect, onRegionSelect, on
   const [matches, setMatches] = useState<Match>();
   const [selected, setSelected] = useState<SpatialFeature>();
   const [focus, setFocus] = useState<MapFocus>();
+  useEffect(() => { if (externalFocus) setFocus(externalFocus); }, [externalFocus]);
   const [lookup, setLookup] = useState<{id: string; token: number}>();
   const index = useMemo(() => new Map([...(geo?.kecamatan ?? []), ...(geo?.desa ?? [])].map(row => [row.id, row])), [geo]);
   const names = useMemo(() => {
@@ -121,7 +122,7 @@ export function CountySpatialMap({className, onFeatureSelect, onRegionSelect, on
     values: {social: null, economy: null, environment: null, spillover: null}})), [shownRegions]);
 
   const timedFocus = (center: [number, number], zoom: number) =>
-    setFocus(prior => ({key: Number(prior?.key ?? 0) + 1, center, zoom}));
+    setFocus(prior => ({key: "pilih-" + ((Number(String(prior?.key).split("-").pop()) || 0) + 1), center, zoom}));
 
   function selectRegion(region: NamedRegion) {
     setDistrict(region.districtId ?? region.id);
@@ -151,7 +152,7 @@ export function CountySpatialMap({className, onFeatureSelect, onRegionSelect, on
     <div className="revc-spatial-grid">
       <div className="revc-map-column">
         <WilayahMap condition imagery={showImagery} atlasBuildings={showAtlasBuildings} level={level} rows={rows} dimension="social"
-          chosen={village || district} overlay={overlay} site={site} focus={externalFocus ?? focus}
+          chosen={village || district} overlay={overlay} site={site} focus={focus}
           onViewport={viewport => {
             if (viewport.extent[2] - viewport.extent[0] > .00005 && viewport.extent[3] - viewport.extent[1] > .00005) {
               setExtent(viewport.extent);
@@ -175,6 +176,8 @@ export function CountySpatialMap({className, onFeatureSelect, onRegionSelect, on
               }}/>{layer.title} <small>{number.format(layer.count ?? 0)} objek · {layer.mappedVillages}/286 desa/kel.</small></label> :
               <p>{layer.title} · {layer.reason}</p>}
           </div>)}
+          {snapshot?.audit && <p>Bangunan dengan tag tinggi · {number.format(snapshot.audit.buildingsWithHeight)} dari
+            {" "}{number.format(snapshot.audit.featureCounts.building ?? 0)} terpetakan.</p>}
           {(snapshot?.sources ?? []).map(source => <div className="revc-source" key={source.id}>
             <strong>{source.title}</strong> · {source.placement === "baseline" ? "Kondisi awal" : "Konteks tambahan"}
             <p>Periode {source.observedPeriod ?? "belum terbukti"} · Rilis {source.releasedAt ?? "belum dipastikan"}

@@ -1,7 +1,7 @@
 import type { FeatureCollection, Geometry, Polygon } from "geojson";
 import { isRecord } from "../wilayah-data/map-revc-contract";
 export { parseSiteGeometry } from "./site-editor-geometry";
-import { parseSiteGeometry } from "./site-editor-geometry";
+import { parseSiteGeometry, touchesSite } from "./site-editor-geometry";
 
 export type PhaseId = 1 | 2 | 3;
 export type VerticalDatum = "WGS84-ellipsoid" | "terrain-relative" | "LWS" | "unverified";
@@ -14,7 +14,7 @@ export type SitePatch = {
 };
 export type SiteVersion = {
   proposalId: string; scenarioRef: string; parentVersion: number | null;
-  version: number; patches: SitePatch[];
+  version: number; horizontalCrs: "EPSG:4326"; patches: SitePatch[];
 };
 export type BaseSiteFeature = {id: string; name: string; geometry: Geometry; heightM: number | null; sourceIds?: string[]};
 export type SceneFeature = BaseSiteFeature & {
@@ -56,12 +56,13 @@ export function validatePatch(value: unknown): SitePatch {
 }
 
 export function emptySite(proposalId: string, scenarioRef: string): SiteVersion {
-  return {proposalId, scenarioRef, parentVersion: null, version: 1, patches: []};
+  return {proposalId, scenarioRef, parentVersion: null, version: 1, horizontalCrs: "EPSG:4326", patches: []};
 }
 
 export function validateSite(value: unknown): SiteVersion {
   if (!isRecord(value) || !id(value.proposalId) || !id(value.scenarioRef) ||
       typeof value.version !== "number" || !Number.isInteger(value.version) || value.version < 1 || value.version > 501 ||
+      (value.horizontalCrs !== undefined && value.horizontalCrs !== "EPSG:4326") ||
       value.parentVersion !== (value.version === 1 ? null : value.version - 1) ||
       !Array.isArray(value.patches) || value.patches.length !== value.version - 1) {
     throw new Error("Versi usulan tidak sah.");
@@ -86,6 +87,14 @@ export function nextSite(site: SiteVersion, input: SitePatch): SiteVersion {
   return { ...site, parentVersion: site.version, version: site.version + 1, patches: [...site.patches, patch] };
 }
 
+function translated(previous: Geometry, next: Polygon) {
+  if (previous.type !== "Polygon" || previous.coordinates.length !== next.coordinates.length) return false;
+  const source = previous.coordinates, target = next.coordinates;
+  const dx = target[0][0][0] - source[0][0][0], dy = target[0][0][1] - source[0][0][1];
+  return Math.hypot(dx, dy) > 1e-7 && source.every((ring, i) => ring.length === target[i].length &&
+    ring.every(([x, y], j) => Math.abs(target[i][j][0] - x - dx) < 1e-7 && Math.abs(target[i][j][1] - y - dy) < 1e-7));
+}
+
 export function compareSite(base: BaseSiteFeature[], patches: SitePatch[], year: number, phase: PhaseId): SiteScene {
   const before = base.map(feature => ({...feature, status: "retained" as const}));
   const after = new Map<string, SceneFeature>(before.map(feature => [feature.id, feature]));
@@ -102,7 +111,7 @@ export function compareSite(base: BaseSiteFeature[], patches: SitePatch[], year:
       continue;
     }
     if (!patch.geometry) continue;
-    const moved = original && JSON.stringify(original.geometry) !== JSON.stringify(patch.geometry);
+    const moved = original && (!touchesSite(original.geometry, patch.geometry) || translated(original.geometry, patch.geometry));
     if (moved) removed.set(patch.featureId, {...original, status: "moved", patch});
     else removed.delete(patch.featureId);
     after.set(patch.featureId, {
@@ -120,6 +129,8 @@ export function siteOverlay(scene: SiteScene, variant: "before" | "after"): Feat
   return { type: "FeatureCollection", features: shown.map((item, index) => ({
     type: "Feature", id: index, geometry: item.geometry,
     properties: { featureId: item.id, color: colors[item.status], status: item.status,
-      oldFootprint: scene.removed.includes(item), heightM: scene.removed.includes(item) ? 0 : item.heightM ?? 0 },
+      oldFootprint: scene.removed.includes(item),
+      baseM: item.patch?.verticalDatum === "terrain-relative" ? item.patch.elevationM ?? 0 : 0,
+      heightM: scene.removed.includes(item) ? 0 : item.heightM ?? 0 },
   })) };
 }

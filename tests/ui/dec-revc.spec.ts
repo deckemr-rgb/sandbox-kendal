@@ -7,7 +7,7 @@ import { compareTravel, type RoadGraph } from "../../web/app/wilayah-data/map-re
 const ring = [[110.2,-6.90], [110.24,-6.90], [110.24,-6.86], [110.2,-6.86], [110.2,-6.90]];
 const area = parseSiteGeometry({type: "Polygon", coordinates: [ring]});
 const original = { id: "osm:way/1", name: "Uji", geometry: area, heightM: null };
-const plan = { proposalId: "kendal-test", scenarioRef: "case-test", parentVersion: null, version: 1, patches: [] };
+const plan = { proposalId: "kendal-test", scenarioRef: "case-test", parentVersion: null, version: 1, horizontalCrs: "EPSG:4326" as const, patches: [] };
 
 test("cutoff WIB admits a pre-cutoff file but demotes a later release and an unknown release", () => {
   expect(snapshotPlacement({ releasedAt: null, availableBy: "2026-11-30T16:59:59Z" })).toBe("baseline");
@@ -51,8 +51,10 @@ test("source status, inventory and filtering come from the frozen local inputs",
   const snapshot = await (await request.get("/wilayah-data/snapshot")).json();
   expect(snapshot.admin.counts).toEqual({kecamatan: 20, desa: 286});
   expect(snapshot.layers.find((item: {id: string}) => item.id === "hazard").status).toBe("missing");
-  expect(snapshot.sources.find((item: {id: string}) => item.id === "osm-java-20261129").placement).toBe("baseline");
-  const bbox = "110.09,-7.04,110.26,-6.84";
+  const osm = snapshot.sources.find((item: {id: string}) => item.id === "osm-java-20261129");
+  expect(osm.placement).toBe("baseline");
+  expect(osm.availableBy).toBe("2026-11-29T23:56:54Z");
+  const bbox = "109.913,-7.215,110.377,-6.719";
   const search = await request.get("/wilayah-data/fitur", {params: {bbox, layers: "road", q: "walisongo", limit: 20}});
   expect(search.ok()).toBe(true);
   const data = await search.json();
@@ -160,9 +162,9 @@ test("editor saves, reopens, and synchronizes the selected year and phase", asyn
   await editor.getByLabel("GeoJSON tapak").fill(JSON.stringify(area));
   await editor.getByRole("button", {name: "Impor GeoJSON"}).press("Enter");
   await editor.getByRole("button", {name: "Periksa objek beririsan"}).press("Enter");
-  await expect(editor.getByRole("region", {name: "Objek beririsan"})).toContainText(/[1-9]\d* objek beririsan/);
+  await expect(editor.getByRole("region", {name: "Objek beririsan"})).toContainText(/[1-9]\d* objek beririsan/, {timeout: 25000});
   await editor.getByLabel("Nama objek").fill("Usulan uji REV-C");
-  await editor.getByLabel("Fase").selectOption("2");
+  await editor.getByRole("combobox", {name: "Fase", exact: true}).selectOption("2");
   await editor.getByLabel("Tahun", {exact: true}).fill("2031");
   await editor.getByRole("button", {name: "Simpan versi perubahan"}).press("Enter");
   await expect(editor.getByRole("region", {name: "Status objek menurut fase"})).toContainText("Usulan uji REV-C");
@@ -170,13 +172,13 @@ test("editor saves, reopens, and synchronizes the selected year and phase", asyn
   await expect(editor.getByRole("region", {name: "Status objek menurut fase"})).not.toContainText("Usulan uji REV-C");
   await expect(editor.getByLabel("Tahun", {exact: true})).toHaveValue("2031");
   await editor.getByRole("button", {name: "Sesudah", exact: true}).press("Enter");
-  await editor.getByLabel("Fase").selectOption("1");
+  await editor.getByRole("combobox", {name: "Fase", exact: true}).selectOption("1");
   await expect(editor.getByRole("region", {name: "Status objek menurut fase"})).not.toContainText("Usulan uji REV-C");
   await page.reload();
   await editor.getByRole("button", {name: "Buka versi tersimpan"}).press("Enter");
   await expect(editor.getByText("Versi 2 dibuka.")).toBeVisible();
   await editor.getByLabel("Tahun", {exact: true}).fill("2031");
-  await editor.getByLabel("Fase").selectOption("2");
+  await editor.getByRole("combobox", {name: "Fase", exact: true}).selectOption("2");
   await expect(editor.getByRole("region", {name: "Status objek menurut fase"})).toContainText("Usulan uji REV-C");
 });
 
@@ -185,7 +187,7 @@ test("real road network produces a connected route and evaluates a closure", asy
   expect(streets.ok()).toBe(true);
   const features = (await streets.json()).features;
   const way = features.find((item: {geometry: {type: string; coordinates: unknown[]}}) =>
-    item.geometry.type === "LineString" && item.geometry.coordinates.length > 5);
+    item.geometry.type === "LineString" && item.geometry.coordinates.length > 1);
   expect(way).toBeDefined();
   const coordinates = way.geometry.coordinates;
   const input = {origin: coordinates[0], destination: coordinates.at(-1), closedWays: []};

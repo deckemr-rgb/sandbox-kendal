@@ -110,8 +110,8 @@ if not replication_timestamp.startswith("2026-11-29T") or not header.get("osmosi
     raise ValueError("Unexpected OSM extract header")
 sources.append(source(item, OSM, "Ekstrak OSM Jawa 29 November 2026", "OpenStreetMap / Geofabrik",
                       "Pemetaan hingga ekstrak 29 November 2026", "Ketelitian bervariasi menurut objek",
-                      available=replication_timestamp,
-                      evidence=f"Edisi harian Geofabrik 261129 dan header replikasi {replication_timestamp}; waktu unggah tidak tercatat. https://download.geofabrik.de/technical.html"))
+                      available="2026-11-29T23:56:54Z",
+                      evidence="Geofabrik HEAD: Last-Modified 2026-11-29 23:56:54 UTC; ukuran 899797646 byte; MD5 publik 688d55aa367bacd84d32b15c956e8b13 cocok dengan arsip lokal. Header replikasi PBF 2026-11-29T21:21:19Z."))
 minx, miny, maxx, maxy = county.bounds
 west, south, east, north = minx - .03, miny - .03, maxx + .03, maxy + .03
 search_extent = box(west, south, east, north)
