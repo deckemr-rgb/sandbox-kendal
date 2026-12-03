@@ -1,6 +1,7 @@
-﻿"""Read the authorized Kendal packages on the local host and assemble program comparisons."""
+"""Read the authorized Kendal packages on the local host and assemble program comparisons."""
 
 from dataclasses import replace
+from decimal import Decimal, localcontext
 from functools import lru_cache
 import json
 import os
@@ -74,7 +75,7 @@ def port_context(proposal, seed):
     assets = {"PH1": "KDL-ALUR-01/T1/-7", "PH2": f"KDL-ALUR-01/T2/-7-{depth}",
               "PH3": "KDL-ALUR-01/T3/-12--14" if depth == -12 else "KDL-KOLAM-01/T3/EXT"}
     project = {"project_id": "pelabuhan-kendal", "location_ids": ["33.24"], "asset_ids": list(assets.values()),
-               "phase_ids": ["PH1", "PH2", "PH3"], "cargo_slice_ids": []}
+               "phase_ids": ["PH1", "PH2", "PH3"], "cargo_slice_ids": ["KDL/CURAH/KENDAL", "KDL/BOX/KENDAL"]}
     snapshot = {"snapshot_id": geography["snapshot_id"], "geography_version": geography["geography_version"],
                 "license_scope": "local_only", "publication_cutoff": "2026-11-30",
                 "source_records": [{"source_id": "atlas_technical", "access": "local_only"}]}
@@ -105,6 +106,16 @@ def finance_for_scope(proposal, selection):
     metrics = {key: {"value": None, "unit": point["unit"], "status": "missing_input",
                      "reason_codes": ["STANDALONE_PHASE_CASHFLOWS_MISSING"]}
                for key, point in result["metrics"].items()}
+    if not overrides and phases and all(row["metrics"]["phase_npv"]["value"] is not None for row in phases):
+        with localcontext() as arithmetic:
+            arithmetic.prec = 42
+            npv = sum(Decimal(row["metrics"]["phase_npv"]["value"]) for row in phases)
+        evidence = [ref for row in phases for ref in row["evidence"]]
+        metrics["fnpv"] = {"value": str(npv), "unit": "IDR", "basis": "nominal",
+                           "status": "recalculated", "evidence": evidence,
+                           "reason_codes": ["SUM_OF_INCREMENTAL_PHASE_NPVS"]}
+        if len(phases) == 1:
+            metrics["firr"] = phases[0]["metrics"]["incremental_irr"]
     return {"case_id": case, "phase_ids": selection["phase_ids"], "package_id": result["package_id"],
             "status": "partial", "metrics": metrics, "annual": [], "phases": phases,
             "reconciliation": [{"status": "partial", "reason_code": "STANDALONE_PHASE_CASHFLOWS_MISSING"}]}
