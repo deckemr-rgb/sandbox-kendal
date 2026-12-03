@@ -56,7 +56,7 @@ DETAIL_FIELDS = POINT_FIELDS | frozenset((
     "triggered", "eligible", "utilization", "threshold", "required_years", "status_reason", "horizons",
     "intervals", "fallback", "mae", "rmse", "bias", "mape", "smape", "size", "prediction",
     "financial", "social", "economic", "environmental", "dimension", "timing", "monitoring",
-    "responsible_party", "aggregation", "warnings", "gaps", "controls", "reason", "status_reason",
+    "responsible_party", "beneficiary", "burden", "mitigation", "aggregation", "warnings", "gaps", "controls", "reason", "status_reason",
     "design_depth_lws", "depth_lws", "capital_dredging_m3", "maintenance_dredging_m3",
     "decision", "threshold", "rate_fraction", "capex_real_idr", "capex_nominal_idr",
     "method", "mismatched_years", "review_state", "facility", "publication_status",
@@ -336,6 +336,8 @@ def _windows(rows, allowed, blocked):
 
 def _funding_and_market(value, allowed, blocked):
     result = _point(value, allowed, blocked, DETAIL_FIELDS)
+    if not _withheld(value, blocked) and isinstance(value.get("metrics"), Mapping):
+        result["metrics"] = _metrics(value["metrics"], allowed, blocked)
     for key in ("matched_schedule", "hold_phase3", "published_reference"):
         if key in value and not _withheld(value[key], blocked):
             result[key] = _point(value[key], allowed, blocked, DETAIL_FIELDS)

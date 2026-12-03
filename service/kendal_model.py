@@ -271,6 +271,14 @@ def _policies(financial, area, ecology):
         ("Kesiapan bukti", "funding_gap", "Pemilik program", "Sebelum komitmen dana",
          "Lengkapi bukti komitmen bertanggal, batimetri LWS dan register aset."),
     ]
+    distribution = {
+        "fnpv": ("Operator dan pengguna jasa", "Penyandang modal dan pemberi pinjaman", "Tahapkan belanja sesuai komitmen bertanggal."),
+        "enpv": ("Pengguna jasa pada rute yang dapat dibandingkan", "Pembayar biaya sumber daya dan pengguna rute asal", "Verifikasi biaya peluang dan pengalihan muatan."),
+        "operation_fte": ("Calon pekerja dan pemasok lokal", "Pekerja serta nelayan yang aksesnya dapat berubah", "Catat asal pekerja dan keluhan akses sebelum konstruksi."),
+        "emissions_net": ("Warga dan pekerja di sekitar sumber emisi", "Operator alat, kapal dan truk", "Ukur emisi dasar dan efektivitas kendali sumber."),
+        "zoning": ("Pengguna akses darat dan pesisir", "Pengguna lahan pada tapak perubahan", "Verifikasi RDTR dan penguasaan lahan bersama instansi."),
+        "funding_gap": ("Pengguna layanan dan pemilik aset", "Pihak yang menandatangani komitmen pendanaan", "Sandingkan jadwal pencairan dengan kebutuhan tahunan."),
+    }
     rows = []
     for dimension, key, owner, timing, action in rules:
         point = financial["metrics"].get(key, {})
@@ -298,6 +306,7 @@ def _policies(financial, area, ecology):
         rows.append({"dimension": dimension, "metric_id": key, "status": status, "value": point.get("value"),
                      "unit": point.get("unit"), "source_ids": sorted(source_ids),
                      "responsible_party": owner, "timing": timing, "monitoring": action, "threshold": threshold,
+                     "beneficiary": distribution[key][0], "burden": distribution[key][1], "mitigation": distribution[key][2],
                      "decision": decision, "reason_codes": point.get("reason_codes", []),
                      "review_state": "F1_SCOPE_APPROVED_MODEL_UNVERIFIED"})
     return rows

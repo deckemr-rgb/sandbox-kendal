@@ -145,7 +145,7 @@ function FinanceDetails({run}: {run: Run}) {
       </Table>
       {rows.length > 40 && <p>40 baris pertama. Unduh JSON untuk register lengkap.</p>}
     </details>)}
-    {references && <details className="kd-details"><summary>Angka rujukan publikasi FS · {references.case_id}</summary>
+    {references?.metrics && Object.keys(references.metrics).length > 0 && <details className="kd-details"><summary>Angka rujukan publikasi FS · {references.case_id}</summary>
       <MeasureRows metrics={references.metrics} />
     </details>}
     {sensitivity && <details className="kd-details"><summary>Sensitivitas dari paket FS</summary>
