@@ -1,8 +1,8 @@
 param(
     [string]$UiUrl = 'http://127.0.0.1:3040',
     [ValidateRange(1024, 65535)][int]$ReplayPort = 3141,
-    [switch]$County,
-    [string]$EvidenceName = ''
+    [string]$EvidenceName = '',
+    [switch]$County
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
