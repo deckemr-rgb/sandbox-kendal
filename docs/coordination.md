@@ -20,3 +20,25 @@ Request Gateway `kendal-sb-w1-f60d877`, mode local. Gateway melaporkan proyek ak
 | SB-12 | `.worktrees/sb-12` | [SB-12](thread://agent-2e2dc892fd8ad97e09e15d31e0c7c10f) |
 | SB-13 | `.worktrees/sb-13` | [SB-13](thread://agent-084d3527df5a734a97ec21a7589210f8) |
 | SB-14 | `.worktrees/sb-14` | [SB-14](thread://agent-25d217506bf2441791a6f39cbcabf66a) |
+
+
+### Hasil gelombang 1
+
+| Task | SHA anak | Tes fokus |
+|---|---|---:|
+| SB-11 | `37bd03b0456898bdfd2e30b3629cfcd011097608` | 44 |
+| SB-12 | `d316fe03e8072098a51caf69de7b691b75b233d4` | 36 |
+| SB-13 | `f92f5c25e8db1e797d46cd3c5dd9c589cee3c747` | 21 |
+| SB-14 | `a1109ac7fb607a3a0af61143d93cd6ba72144d23` | 26 |
+
+Integrasi berurutan SB-11, SB-12, SB-13, SB-14. Diff dan ruang lingkup setiap branch diperiksa. Penambahan distribusi sintetis pada fixture membuka jalur sampling, sehingga tes tanpa distribusi sekarang menghapus distribusi secara eksplisit untuk tetap menguji kegagalan yang dimaksud. BASE_W2 `1e018aacfec375b32f91789cd475186970ec58bb`, **133 tes lulus** termasuk kontrak, domain dan ringkasan horizon. Log `.evidence/base-w2-tests.log`.
+
+## Dispatch gelombang 2
+
+Request `kendal-sb-w2-1e018aa`. Ketiga worktree baru diverifikasi pada BASE_W2 yang sama.
+
+| Task | Path relatif dari Sandbox | Thread |
+|---|---|---|
+| SB-21 | `.worktrees/sb-21` | [SB-21](thread://agent-354d3be7a52fbbdaa5b221a1700c1e6a) |
+| SB-22 | `.worktrees/sb-22` | [SB-22](thread://agent-6f927058f868bb1d234ed70fa688a547) |
+| SB-23 | `.worktrees/sb-23` | [SB-23](thread://agent-6ed37ee8ea77db2417f351b85643c80d) |
