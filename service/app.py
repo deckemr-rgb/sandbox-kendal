@@ -1,0 +1,199 @@
+"""Local HTTP v1 entry point for `uvicorn service.app:app`."""
+
+from contextlib import asynccontextmanager
+from hashlib import sha256
+import json
+import math
+import os
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
+
+from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json, fixture, read_json, schema_errors
+
+from .exports import csv_export, html_export
+from .store import ApiError, Store
+from .worker import Worker
+
+MAX_BODY = 256 * 1024
+
+
+def _fallback_code_ref():
+    files = [
+        *ROOT.joinpath("engine", "src", "kendal").rglob("*.py"),
+        *ROOT.joinpath("service").glob("*.py"),
+        *CONTRACTS.glob("*.json"),
+    ]
+    return "tree-" + canonical_hash({
+        path.relative_to(ROOT).as_posix(): sha256(path.read_bytes()).hexdigest() for path in files
+    })
+
+
+def _object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return result
+
+
+def _finite_float(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("Non-finite JSON number")
+    return value
+
+
+def _invalid_constant(_):
+    raise ValueError("Non-finite JSON number")
+
+
+async def _submission(request, schema, code, message):
+    length = request.headers.get("content-length")
+    if length is not None and (not length.isascii() or not length.isdecimal() or len(length) > 12):
+        raise ApiError(400, "invalid_content_length", "Panjang permintaan tidak sah.")
+    too_large = ApiError(413, "payload_too_large", "Batas permintaan adalah 256 KiB.")
+    if length is not None and int(length) > MAX_BODY:
+        raise too_large
+    media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if media_type != "application/json":
+        raise ApiError(415, "unsupported_media_type", "Gunakan application/json.")
+    payload = bytearray()
+    async for chunk in request.stream():
+        if len(payload) + len(chunk) > MAX_BODY:
+            raise too_large
+        payload.extend(chunk)
+    try:
+        value = json.loads(payload.decode("utf-8"), parse_constant=_invalid_constant,
+                           parse_float=_finite_float, object_pairs_hook=_object)
+        # Also reject unpaired Unicode surrogates introduced as JSON escapes.
+        canonical_json(value).encode("utf-8")
+    except (ValueError, RecursionError):
+        raise ApiError(400, "invalid_json", "Isi permintaan harus berupa JSON UTF-8 yang sah.") from None
+    errors = schema_errors(schema, value)
+    if errors:
+        fields = {path[:180]: "Isian tidak sesuai kontrak v1."
+                  for path in list(errors)[:50]}
+        if schema == "ScenarioSubmission":
+            fields = {path.removeprefix("scenario."): issue for path, issue in fields.items()}
+        raise ApiError(422, code, message, fields)
+    return value
+
+
+def _stored_json(text):
+    return Response(content=text, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+def create_app(*, root=None, source=None, code_ref=None):
+    """Inject an isolated storage root and in-memory fixture in service tests."""
+    @asynccontextmanager
+    async def lifespan(api):
+        directory = Path(root or os.environ.get("SANDBOX_RUNTIME_DIR") or ROOT / ".runtime").resolve()
+        if os.name == "nt" and directory.drive.upper() != "E:":
+            raise ValueError("SANDBOX_RUNTIME_DIR must resolve to drive E:")
+        active_ref = code_ref or os.environ.get("SANDBOX_CODE_REF") or _fallback_code_ref()
+        store = Store(directory, fixture("demo") if source is None else source, active_ref)
+        store.initialize()
+        api.state.store = store
+        api.state.metrics = read_json(CONTRACTS / "metrics.json")
+        with Worker(store) as worker:
+            api.state.worker = worker
+            yield
+
+    api = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @api.exception_handler(ApiError)
+    async def api_error(_request, error):
+        return JSONResponse(error.body, status_code=error.status)
+
+    @api.exception_handler(HTTPException)
+    async def http_error(_request, error):
+        return JSONResponse(
+            {"code": f"http_{error.status_code}", "message": "Rute atau metode HTTP tidak tersedia.", "fields": {}},
+            status_code=error.status_code, headers=error.headers,
+        )
+
+    @api.get("/health")
+    def health():
+        status = "ok" if api.state.worker.healthy else "degraded"
+        return {"status": status, "contract": "v1", "code_ref": api.state.store.code_ref}
+
+    @api.get("/v1/projects")
+    def projects():
+        store = api.state.store
+        store.snapshot(store.snapshot_id)
+        return [dict(store.source["project"], demo_scenarios=store.source["scenarios"])]
+
+    @api.get("/v1/metrics")
+    def metrics():
+        return api.state.metrics
+
+    @api.get("/v1/snapshots/{snapshot_id:path}")
+    def snapshot(snapshot_id: str):
+        return api.state.store.snapshot(snapshot_id)
+
+    @api.get("/v1/scenarios")
+    def scenarios():
+        return api.state.store.scenarios()
+
+    @api.get("/v1/scenarios/{scenario_id:path}")
+    def scenario_versions(scenario_id: str):
+        family, separator, version = scenario_id.rpartition("/versions/")
+        if separator and version.isascii() and version.isdecimal():
+            if len(version) > 19 or int(version) > 2**63 - 1:
+                raise ApiError(404, "scenario_not_found", "Versi skenario tidak ditemukan.")
+            return api.state.store.version(family, int(version))
+        return api.state.store.scenarios(scenario_id)
+
+    @api.post("/v1/scenarios", status_code=201)
+    async def new_scenario(request: Request):
+        submission = await _submission(
+            request, "ScenarioSubmission", "invalid_scenario", "Periksa isian skenario.")
+        # JSON Schema accepts integral number syntax such as 2026.0.
+        # The Python engine uses integer range bounds and an integer seed.
+        scenario = submission["scenario"]
+        for key in ("start_year", "end_year", "real_base_year", "seed", "option_depth_lws_m"):
+            if scenario[key] is not None:
+                scenario[key] = int(scenario[key])
+        for phase in scenario["phase_schedule"]:
+            for key in ("construction_start_year", "operation_year"):
+                phase[key] = int(phase[key])
+        return await run_in_threadpool(api.state.store.add_scenario, submission)
+
+    @api.post("/v1/runs", status_code=202)
+    async def new_run(request: Request):
+        submission = await _submission(request, "RunSubmission", "invalid_run", "Periksa versi yang dibandingkan.")
+        result = await run_in_threadpool(api.state.store.submit, submission)
+        if result["status"] == "queued":
+            api.state.worker.notify()
+        return result
+
+    @api.get("/v1/runs/{run_id}")
+    def run_state(run_id: str):
+        return api.state.store.state(run_id)
+
+    @api.get("/v1/runs/{run_id}/comparison")
+    def comparison(run_id: str):
+        return _stored_json(api.state.store.result(run_id))
+
+    @api.get("/v1/runs/{run_id}/export/{format}")
+    def export(run_id: str, format: str):
+        if format not in {"json", "csv", "html"}:
+            raise ApiError(404, "export_not_found", "Gunakan format json, csv, atau html.")
+        text = api.state.store.result(run_id)
+        headers = {"Content-Disposition": f'attachment; filename="{run_id}.{format}"',
+                   "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+        if format == "json":
+            return Response(content=text, media_type="application/json", headers=headers)
+        bundle = json.loads(text)
+        if format == "csv":
+            return Response(csv_export(bundle), media_type="text/csv", headers=headers)
+        headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'"
+        return Response(html_export(bundle), media_type="text/html", headers=headers)
+
+    return api
+
+
+app = create_app()
