@@ -119,7 +119,7 @@ def program_catalog():
         catalog["prefill"][field] = {**field_item, "source_id": item["evidence"][0]["source_id"]}
     sediment = assumptions["sedimentasi_kolam_tahunan_indikatif"]
     catalog["prefill"]["maintenance_dredging_m3"] = {
-        "value": None, "unit": "m³/tahun", "source_id": sediment["evidence"][0]["source_id"],
+        "value": None, "unit": "mÂ³/tahun", "source_id": sediment["evidence"][0]["source_id"],
         "reason": "Konversi laju sedimentasi (m/tahun) ke volume memerlukan luas efektif kolam.",
     }
     catalog["prefill"]["capex"] = {**published["metrics"]["capex_nominal"],
