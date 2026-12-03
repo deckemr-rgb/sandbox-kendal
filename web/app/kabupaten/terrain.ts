@@ -3,7 +3,7 @@ import { PMTiles } from "pmtiles";
 export const terrainProtocol = "kendal-dem";
 export const tileSize = 256;
 
-export function terrainTiles(archiveUrl: string) {
+export function terrainTiles(archiveUrl: string, tileDecoded: () => void) {
   const archive = new PMTiles(archiveUrl);
   let empty: Promise<ArrayBuffer> | undefined;
 
@@ -36,9 +36,18 @@ export function terrainTiles(archiveUrl: string) {
     const [z, x, y] = match.slice(1).map(Number);
     // Atlas stores even zooms. Crop the corresponding quadrant for intervening zooms.
     const missingLevel = z % 2 === 1;
-    const resolution = missingLevel ? await archive.getZxy(z - 1, x >> 1, y >> 1, controller.signal) :
-      await archive.getZxy(z, x, y, controller.signal);
-    if (resolution) return { data: missingLevel ? await crop(resolution.data, x, y) : resolution.data };
+    try {
+      const resolution = missingLevel ? await archive.getZxy(z - 1, x >> 1, y >> 1, controller.signal) :
+        await archive.getZxy(z, x, y, controller.signal);
+      if (resolution) {
+        const data = missingLevel ? await crop(resolution.data, x, y) : resolution.data;
+        if (!controller.signal.aborted) tileDecoded();
+        return { data };
+      }
+    } catch (cause) {
+      if (controller.signal.aborted) throw cause;
+      throw new Error("kendal-dem: gagal membaca medan Atlas.", { cause });
+    }
     empty ??= seaLevel();
     return { data: (await empty).slice(0) };
   };
