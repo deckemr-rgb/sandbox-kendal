@@ -64,6 +64,8 @@ def baseline_snapshot():
     }
     snapshot["series"] = [series]
     snapshot["spatial_inventory"] = spatial_inventory()
+    from .kendal_inventory import reconcile_map_inventory
+    reconcile_map_inventory(snapshot, snapshot["spatial_inventory"])
     snapshot["source_manifest_hash"] = snapshot["manifest_hash"]
     snapshot["manifest_hash"] = canonical_hash({"sources": snapshot["source_manifest_hash"], "series": [series],
                                                 "inventory": (snapshot["spatial_inventory"] or {}).get("manifest_hash"),
@@ -101,6 +103,8 @@ def program_catalog():
                                "source_id": "atlas_technical", "unit": "tahun", "phase_id": "PH1"},
         "capacity": {"value": package["timing"]["t1_max_tonnes_year"], "unit": "ton/tahun",
                      "source_id": "atlas_technical", "phase_id": "PH1"},
+        "sediment_case": {"value": "none", "source_id": "atlas_technical",
+                          "reason": "Skrining awal memakai distribusi tanpa mitigasi teknis. Pilihan lain adalah breakwater dan combined."},
         "institution": {"value": "S-B", "source_id": "fs-f1-model-context"},
     }
     published = finance.run_project_finance(cost)
@@ -161,6 +165,7 @@ def port_context(proposal, seed):
                 "source_records": [{"source_id": "atlas_technical", "access": "local_only"}]}
     config = {"port_package": port_package(), "market_case": "base", "dredging_asset_ids": assets,
               "comparison_depth_lws_m": depth}
+    config["sediment_case"] = proposal.get("groups", {}).get("engineering", {}).get("sediment_case", "none")
     gate = proposal.get("groups", {}).get("engineering", {}).get("phase3_trigger")
     if gate is None:
         gate = catalog["prefill"]["phase3_trigger"].get("value")

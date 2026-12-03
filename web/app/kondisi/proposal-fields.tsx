@@ -14,7 +14,7 @@ const fields: Record<string, Field> = {
   horizontal_crs: ["Sistem koordinat horizontal"], vertical_datum: ["Datum vertikal"], design_source: ["Sumber desain"],
   depth_lws: ["Kedalaman Tahap 2", "m LWS", "decimal"], vessel: ["Kapal rencana"],
   capital_dredging_m3: ["Keruk awal", "m³", "decimal"], maintenance_dredging_m3: ["Keruk pemeliharaan", "m³/tahun", "decimal"],
-  disposal_site: ["Lokasi material keruk"], construction_schedule: ["Jadwal konstruksi", "tahun", "json"],
+  sediment_case: ["Mitigasi sedimentasi (none / breakwater / combined)"], disposal_site: ["Lokasi material keruk"], construction_schedule: ["Jadwal konstruksi", "tahun", "json"],
   operation_schedule: ["Awal operasi", "tahun", "integer"], capacity: ["Kapasitas", "ton/tahun", "decimal"],
   phase3_trigger: ["Pemicu utilisasi Tahap 3", "fraksi", "decimal"], replacement_schedule: ["Jadwal penggantian", "tahun", "json"],
   origin: ["Asal kargo"], destination: ["Tujuan kargo"], cargo_slice_id: ["ID potongan kargo"], teu: ["Arus peti kemas", "TEU/tahun", "decimal"],

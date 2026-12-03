@@ -246,6 +246,9 @@ def _field(key, value, path, budget, last_year):
     elif key == "phase_id":
         if value not in ("PH1", "PH2", "PH3") and not integer(value, 1, 3):
             invalid(path, "Gunakan ID fase PH1–PH3.")
+    elif key == "sediment_case":
+        if value not in ("none", "breakwater", "combined"):
+            invalid(path, "Pilih none, breakwater atau combined.")
     elif key == "institution":
         if value not in ("S-A", "S-B", "S-C", "S-D", "S-E"):
             invalid(path, "Pilih struktur kelembagaan S-A hingga S-E.")

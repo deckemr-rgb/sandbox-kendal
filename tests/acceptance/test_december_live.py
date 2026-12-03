@@ -39,12 +39,13 @@ def test_live_port_cases_and_replay():
         assert len(catalog["examples"]) == 1 and len(catalog["groups"]) == 8
         cases = [(row["id"], {}) for row in catalog["scenario_matrix"]]
         cases += [("program-12", {"demand_multiplier": 0.8}), ("program-14", {"operation_delay_years": 1})]
-        cases.append(("program-12", {"coastal_risk_multiplier": 1.25}))
+        cases.append(("program-12", {"coastal_risk_multiplier": 1.25, "sedimentation_multiplier": 1.25}))
         for case_id, shocks in cases:
             draft = {"proposal_id": "accept-" + uuid4().hex[:10], "case_id": case_id,
                      "parent_version": None, "groups": {}, "patches": [], "shocks": shocks}
             if "coastal_risk_multiplier" in shocks:
-                draft["groups"] = {"environment": {"mitigation_cost": "1000000000"}}
+                draft["groups"] = {"environment": {"mitigation_cost": "1000000000", "mitigation_year": 2029},
+                                   "engineering": {"sediment_case": "combined"}}
                 draft["patches"] = [{
                     "featureId": "site-accept-01", "operation": "add", "baseFeatureId": None,
                     "name": "Tapak uji mitigasi", "phaseId": 1, "startYear": 2027, "endYear": None,

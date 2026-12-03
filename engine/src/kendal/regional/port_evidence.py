@@ -61,7 +61,7 @@ def scope_reason(context, modeled, baseline, finance, proposal):
         activity_inputs = context.inputs["activity"]
         package = activity_inputs["port_package"]
         if activity_inputs.keys() - {"port_package", "market_case", "comparison_depth_lws_m",
-                                     "dredging_asset_ids", "phase3_utilization_gate"}:
+                                     "dredging_asset_ids", "phase3_utilization_gate", "sediment_case"}:
             return "FS_PROGRAM_ACTIVITY_OVERRIDE_UNVERIFIED"
         if (tuple(row["phase_id"] for row in schedule) != PHASES
                 or scenario["phase_schedule"] != schedule or after["schedule"] != schedule or before["schedule"]

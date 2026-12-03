@@ -18,7 +18,7 @@
   "groups": [
     {"id":"identity","title":"Identitas dan ruang","fields":["project_id","proponent","sector","admin_ids","site","polygon","effective_date","land_use","zoning_document","tenure"]},
     {"id":"design","title":"Rekayasa 3D","fields":["feature_id","phase_id","operation","geometry","height_m","floors","elevation_m","access","buffers","horizontal_crs","vertical_datum","design_source"]},
-    {"id":"engineering","title":"Pelabuhan dan konstruksi","fields":["depth_lws","vessel","capital_dredging_m3","maintenance_dredging_m3","disposal_site","construction_schedule","operation_schedule","capacity","phase3_trigger","replacement_schedule"]},
+    {"id":"engineering","title":"Pelabuhan dan konstruksi","fields":["depth_lws","vessel","capital_dredging_m3","maintenance_dredging_m3","sediment_case","disposal_site","construction_schedule","operation_schedule","capacity","phase3_trigger","replacement_schedule"]},
     {"id":"market","title":"Pasar dan jaringan","fields":["origin","destination","cargo_slice_id","teu","tonnes","ship_calls","capture_share","tariff","travel_time","truck_trips","alternative_route","worker_access","conversion_basis"]},
     {"id":"finance","title":"Finansial dan tata kelola","fields":["capex","opex","revenue","contingency","price_basis","exchange_rate","discount_rate","financing_schedule","debt","tax","residual_value","institution","fiscal_recipient"]},
     {"id":"regional","title":"Sosial, ekonomi dan pemasok","fields":["construction_fte_years","operation_fte","occupation","local_hires","wages","worker_origin","supplier_sector","supplier_location","local_share","livelihood","alternative_public_spend"]},
