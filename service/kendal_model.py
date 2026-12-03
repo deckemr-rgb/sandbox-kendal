@@ -180,7 +180,7 @@ def comparison_forecast(context):
     for year in (2024, 2025):
         try:
             docs.append(forecast.load_bps_tanjung_emas(
-                directory / f"BPS_RI_Statistik_Transportasi_Laut_{year}.txt", edition_year=year))
+                directory / f"STL_{year}_TanjungEmas.txt", edition_year=year))
         except (FileNotFoundError, ValueError):
             continue
     config = {"history": [doc["record"] for doc in docs],
