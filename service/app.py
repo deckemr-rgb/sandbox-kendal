@@ -16,6 +16,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json, fixture, read_json, schema_errors
 
 from .county_api import county_router
+from .kendal_api import kendal_router
 from .county_store import CountyStore
 from .exports import csv_export, html_export
 from .store import ApiError, Store
@@ -213,6 +214,7 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
         return Response(html_export(bundle), media_type="text/html", headers=headers)
 
     api.include_router(county_router(_json_body))
+    api.include_router(kendal_router(_json_body))
     return api
 
 
