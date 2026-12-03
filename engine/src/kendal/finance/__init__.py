@@ -40,14 +40,14 @@ NOT_APPLICABLE = {
 }
 
 
-def run(context: Context) -> dict:
-    """Compute one scenario and its paired baseline using the frozen v1 context."""
+def run(context: Context, *, outcomes_only=False) -> dict:
+    """Compute one pair; risk sweeps may request only their three financial outcomes."""
     if context.snapshot["license_scope"] != "synthetic":
         return _empty(context, "SYNTHETIC_SNAPSHOT_REQUIRED", status="missing_input")
     with localcontext() as arithmetic:
         arithmetic.prec = 28
         try:
-            return _run(context)
+            return _run(context, outcomes_only=outcomes_only)
         except FinanceInputError as error:
             return _empty(context, error.reason, message=str(error))
         except (DecimalException, TypeError, KeyError) as error:
@@ -68,7 +68,7 @@ def _shared(context, baseline=False):
     return None
 
 
-def _run(context):
+def _run(context, *, outcomes_only):
     params = _params(context, context.scenario)
     sources = [s["source_id"] for s in context.snapshot["source_records"] if s["access"] != "restricted"]
     schedule = actual_schedule(params)
@@ -106,6 +106,10 @@ def _run(context):
     economic_npv = npv(economic_flow, economic_rate)
     emit("fnpv", financial_npv, "IDR", reason=_valuation_reason(financial_npv, financial_rate))
     emit("enpv", economic_npv, "IDR", reason=comparison_issue or _valuation_reason(economic_npv, economic_rate))
+    if outcomes_only:
+        gap = _funding_gap(annual)
+        emit("funding_gap", gap, "IDR", reason="FUNDING_INPUT_MISSING" if gap is None else None)
+        return module_result(metrics)
     diag["npv_profile"] = {
         "project": _report_irr(emit, "firr", project_flow, financial_rate),
         "economic": _report_irr(emit, "eirr", economic_flow, economic_rate, reason=comparison_issue),
@@ -300,11 +304,8 @@ def _financing_report(emit, annual, tranches):
     else:
         peak = max(ZERO, -min(pre_cash))
         cumulative = total(max(ZERO, -value) for value in _flow(annual, "project_cashflow_idr"))
-    gap = gap_year = None
-    gaps = _flow(annual, "funding_gap_idr")
-    if all(value is not None for value in gaps):
-        gap = max(gaps)
-        gap_year = next(year for year, row in annual.items() if row["funding_gap_idr"] == gap) if gap else None
+    gap = _funding_gap(annual)
+    gap_year = next(year for year, row in annual.items() if row["funding_gap_idr"] == gap) if gap else None
     emit("funding_peak", peak, "IDR", reason="CASHFLOW_INPUT_MISSING" if peak is None else None)
     emit("funding_cumulative", cumulative, "IDR", reason="CASHFLOW_INPUT_MISSING" if cumulative is None else None)
     emit("funding_gap", gap, "IDR", reason="FUNDING_INPUT_MISSING" if gap is None else None)
@@ -312,6 +313,11 @@ def _financing_report(emit, annual, tranches):
         "FUNDING_INPUT_MISSING" if gap is None else "NO_FUNDING_GAP" if gap_year is None else None))
     return {"tranches": tranches, "funding_peak_idr": peak, "funding_cumulative_idr": cumulative,
             "funding_gap_idr": gap, "funding_gap_year": gap_year, "minimum_dscr": minimum}
+
+
+def _funding_gap(annual):
+    gaps = _flow(annual, "funding_gap_idr")
+    return max(gaps) if all(value is not None for value in gaps) else None
 
 
 def _annual_rows(annual):

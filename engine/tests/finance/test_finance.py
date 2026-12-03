@@ -374,3 +374,13 @@ def test_all_demo_scenarios_have_usable_annual_series(scenario):
     assert value(r, "funding_gap") is not None
     assert sum(1 for row in r["metrics"] if row["metric_id"] == "capex") == len(c.years)
     assert list(r["diagnostics"]["phases"]) == [p["phase_id"] for p in c.scenario["phase_schedule"]]
+
+
+@pytest.mark.parametrize("debt_share", [0, .35])
+def test_risk_outcomes_use_identical_finance_basis(debt_share):
+    context = hand_context()
+    assumptions(context.scenario, debt_share=debt_share)
+    complete = run(context)
+    outcomes = run(context, outcomes_only=True)
+    assert {row["metric_id"] for row in outcomes["metrics"]} == {"fnpv", "enpv", "funding_gap"}
+    assert all(row == point(complete, row["metric_id"]) for row in outcomes["metrics"])

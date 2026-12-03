@@ -129,7 +129,7 @@ def test_valid_singular_correlation_and_incomplete_evaluation():
 
 
 def test_finance_stub_reports_missing_outcome_and_named_stress(monkeypatch):
-    monkeypatch.setattr(finance, "run", lambda case: module_result(
+    monkeypatch.setattr(finance, "run", lambda case, **options: module_result(
         diagnostics={"status": "missing_input", "reason": "MODULE_STUB"}
     ))
     result = run(context())["diagnostics"]
@@ -149,7 +149,7 @@ def test_runtime_finance_consumes_regenerated_activity_and_upstream_for_referenc
         token = (case.scenario["scenario_version_id"], assumption(case, "demand_multiplier"))
         return module_result(diagnostics={"status": "illustrative"}, ledger=[token])
 
-    def fin(case):
+    def fin(case, *, outcomes_only=False):
         calls.append(case)
         value = -10 * Decimal(str(assumption(case, "capex_multiplier")))
         if case.activity:
@@ -182,10 +182,10 @@ def test_shared_shock_outside_baseline_bounds_does_not_expand_source_range():
 
 def test_auto_finance_never_evaluates_demand_with_stale_upstream_only(monkeypatch):
     ctx = context()
-    monkeypatch.setattr(activity, "run", lambda case: module_result(
+    monkeypatch.setattr(activity, "run", lambda case, **options: module_result(
         diagnostics={"status": "missing_input", "reason": "MODULE_STUB"}
     ))
-    monkeypatch.setattr(finance, "run", lambda case: module_result(
+    monkeypatch.setattr(finance, "run", lambda case, **options: module_result(
         metrics=[metric(case, "fnpv", 1, "IDR", "finance.v1")]
     ))
     ctx = replace(ctx, upstream={

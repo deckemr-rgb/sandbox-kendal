@@ -221,7 +221,7 @@ class _Evaluation:
         if self.evaluator is None:
             result = case.upstream.get("finance") if not changed else None
             if result is None:
-                result = finance.run(case)
+                result = finance.run(case, outcomes_only=True)
             raw, reasons = _finance_values(case, result)
         else:
             raw, reasons = self.evaluator(case), {}
