@@ -36,6 +36,13 @@ const fromFeature = (feature: SpatialFeature): BaseSiteFeature => ({
   geometry: feature.geometry, heightM: feature.properties.heightM, sourceIds: feature.properties.sourceIds,
 });
 
+function polygonCamera(polygon: Polygon, key: string): MapFocus {
+  const [west, south, east, north] = geometryExtent(polygon);
+  const span = Math.max(east - west, north - south, .001);
+  return {key, center: [(west + east) / 2, (south + north) / 2],
+    zoom: Math.min(15.6, Math.max(9.5, 9 + Math.log2(.22 / span)))};
+}
+
 function parsePoint(text: string): LonLat {
   const parts = text.split(",").map(chunk => chunk.trim() ? Number(chunk) : NaN);
   if (!coordinate(parts)) throw new Error("Masukkan koordinat longitude, latitude.");
@@ -70,7 +77,11 @@ export function SiteEditor({proposalId, scenarioRef, initialVersion, baselineFea
   const [geojson, setGeojson] = useState("");
   const [draft, setDraft] = useState<Polygon>();
   const [draftFocus, setDraftFocus] = useState<MapFocus | undefined>(focus);
-  useEffect(() => { if (focus) setDraftFocus(focus); }, [focus]);
+  useEffect(() => {
+    const last = initialVersion?.patches.at(-1);
+    setDraftFocus(focus ?? (initialVersion && last?.geometry
+      ? polygonCamera(last.geometry, initialVersion.proposalId + "@" + initialVersion.version) : undefined));
+  }, [focus, initialVersion]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [targets, setTargets] = useState<BaseSiteFeature[]>([]);
@@ -171,9 +182,8 @@ export function SiteEditor({proposalId, scenarioRef, initialVersion, baselineFea
     setDrawing(false);
     setPositions([]);
     updateView({variant: "after"});
-    const [w, s, e, n] = geometryExtent(polygon);
-    setDraftFocus(prior => ({key: "tapak-" + ((Number(String(prior?.key).split("-").pop()) || 0) + 1),
-      center: [(w + e) / 2, (s + n) / 2], zoom: Math.min(15.6, Math.max(9.5, 9 + Math.log2(.22 / Math.max(e - w, n - s, .001))))}));
+    setDraftFocus(prior => polygonCamera(polygon,
+      "tapak-" + ((Number(String(prior?.key).split("-").pop()) || 0) + 1)));
     setNotice("Poligon tapak siap diperiksa.");
   }
 
