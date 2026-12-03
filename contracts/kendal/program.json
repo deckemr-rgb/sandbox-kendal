@@ -1,0 +1,28 @@
+﻿{
+  "version": "kendal.program.1",
+  "examples": [{"project_id":"pelabuhan-kendal","title":"Program Pengembangan Pelabuhan Kendal"}],
+  "cutoff_at": "2026-11-30T23:59:59+07:00",
+  "model_base_date": "2026-12-01",
+  "scope_approved_at": "2026-12-03",
+  "scope_source": "FS-F1 § Usulan ruang lingkup dan keputusan pemilik",
+  "price_basis": "IDR riil tahun dasar 2026",
+  "end_year": 2061,
+  "scenario_matrix": [
+    {"id":"tanpa-program","phase_ids":[],"depth_lws":null},
+    {"id":"aktivasi","phase_ids":["PH1"],"depth_lws":null},
+    {"id":"terminal-i-12","phase_ids":["PH1","PH2"],"depth_lws":-12},
+    {"id":"terminal-i-14","phase_ids":["PH1","PH2"],"depth_lws":-14},
+    {"id":"program-12","phase_ids":["PH1","PH2","PH3"],"depth_lws":-12},
+    {"id":"program-14","phase_ids":["PH1","PH2","PH3"],"depth_lws":-14}
+  ],
+  "groups": [
+    {"id":"identity","title":"Identitas dan ruang","fields":["project_id","proponent","sector","admin_ids","site","polygon","effective_date","land_use","zoning_document","tenure"]},
+    {"id":"design","title":"Rekayasa 3D","fields":["feature_id","phase_id","operation","geometry","height_m","floors","elevation_m","access","buffers","horizontal_crs","vertical_datum","design_source"]},
+    {"id":"engineering","title":"Pelabuhan dan konstruksi","fields":["depth_lws","vessel","capital_dredging_m3","maintenance_dredging_m3","disposal_site","construction_schedule","operation_schedule","capacity","phase3_trigger","replacement_schedule"]},
+    {"id":"market","title":"Pasar dan jaringan","fields":["origin","destination","cargo_slice_id","teu","tonnes","ship_calls","capture_share","tariff","travel_time","truck_trips","alternative_route","worker_access","conversion_basis"]},
+    {"id":"finance","title":"Finansial dan tata kelola","fields":["capex","opex","revenue","contingency","price_basis","exchange_rate","discount_rate","financing_schedule","debt","tax","residual_value","institution","fiscal_recipient"]},
+    {"id":"regional","title":"Sosial, ekonomi dan pemasok","fields":["construction_fte_years","operation_fte","occupation","local_hires","wages","worker_origin","supplier_sector","supplier_location","local_share","livelihood","alternative_public_spend"]},
+    {"id":"environment","title":"Lingkungan, utilitas dan mitigasi","fields":["land_cover","water","energy","waste","emissions","vehicle_activity","runoff","drainage","receptor","flood","habitat","mitigation_cost","mitigation_year"]},
+    {"id":"evidence","title":"Bukti dan pembanding","fields":["baseline_value","unit","lower","upper","range_position","rationale","evidence_class","observed_at","released_at","method","comparator","rights","owner","verification"]}
+  ]
+}
