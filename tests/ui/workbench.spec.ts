@@ -3,7 +3,7 @@ import AxeBuilder from "../../web/node_modules/@axe-core/playwright";
 import fixtures from "../../contracts/fixtures/api.json";
 
 test("membandingkan dua opsi, menelusuri bukti dan mengunduh hasil kanonis", async ({ page, request }, info) => {
-  await page.goto("/pelabuhan");
+  await page.goto("/riwayat/pelabuhan");
   await expect(page.getByRole("heading", { name: "Bandingkan skenario" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Langsung ke isi" })).toBeFocused();
@@ -75,7 +75,7 @@ test("membandingkan dua opsi, menelusuri bukti dan mengunduh hasil kanonis", asy
 
 test("simpan klon dan tampilkan diff dengan fokus pada kesalahan API", async ({ page }, info) => {
   const cloneId = "uji-klon-sb23-" + info.project.name;
-  await page.goto("/pelabuhan");
+  await page.goto("/riwayat/pelabuhan");
   await page.getByRole("button", { name: "Usulan", exact: true }).click();
   await page.getByLabel("Versi tersimpan").selectOption("program-12@1");
   await page.getByRole("button", { name: "Klon versi" }).click();
@@ -117,7 +117,7 @@ test("simpan klon dan tampilkan diff dengan fokus pada kesalahan API", async ({ 
 });
 
 test("memulihkan job gagal dengan input yang dipatok", async ({ page }) => {
-  await page.goto("/pelabuhan");
+  await page.goto("/riwayat/pelabuhan");
   await page.getByLabel(/Tekanan gabungan/).check();
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
   await expect(page.getByText("Komputasi gagal", { exact: true })).toBeVisible({ timeout: 12000 });
@@ -140,7 +140,7 @@ test("paket beku lama tetap terbaca setelah koneksi status pulih", async ({ page
     const run_id = new URL(route.request().url()).pathname.split("/").at(-2);
     await route.fulfill({ json: { ...fixtures.comparison_response, run_id } });
   });
-  await page.goto("/pelabuhan");
+  await page.goto("/riwayat/pelabuhan");
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Sambungan mock terputus." })).toBeVisible();
   await page.getByRole("button", { name: "Periksa status lagi" }).click();
@@ -152,7 +152,7 @@ test("paket beku lama tetap terbaca setelah koneksi status pulih", async ({ page
 });
 
 test("mendukung satu opsi terhadap versi pembanding", async ({ page }) => {
-  await page.goto("/pelabuhan");
+  await page.goto("/riwayat/pelabuhan");
   const selected = page.locator('input[type="checkbox"]:checked');
   await expect(selected).toHaveCount(2);
   await selected.last().uncheck();

@@ -129,7 +129,7 @@ test("runs both sectors and keeps year, map, table, exports and replay on the sa
   expect(full.desa).toHaveLength(286);
 
   const { requests, downloads } = await mock(page);
-  await page.goto("/");
+  await page.goto("/riwayat/kabupaten");
   await expect(page.getByRole("heading", { name: "Dampak investasi Kendal" })).toBeVisible();
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
   await expect(page.getByText("fixture-kopi", { exact: true }).first()).toBeVisible();
@@ -196,7 +196,7 @@ test("runs both sectors and keeps year, map, table, exports and replay on the sa
 
 test("creates a project, saves versions and clones saved alternatives", async ({ page }) => {
   const { scenarios, requests } = await mock(page);
-  await page.goto("/");
+  await page.goto("/riwayat/kabupaten");
   await page.getByRole("button", { name: "Usulan baru" }).click();
   await page.getByLabel("Nama skenario").fill("Wisata Kendal");
   await page.getByLabel("Sektor investasi").selectOption("tourism");
@@ -286,7 +286,7 @@ test("preserves the stored spatial result with two-dimensional boundaries when W
       })),
     } });
   });
-  await page.goto("/");
+  await page.goto("/riwayat/kabupaten");
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
   const frame = page.locator(".kw-map-frame");
   await expect(frame.getByText(/2D/i).first()).toBeVisible();

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "../../web/node_modules/@playwright/test";
 
 async function openCountyMap(page: Page) {
-  await page.goto("/");
+  await page.goto("/riwayat/kabupaten");
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
   await expect(page.getByRole("table", { name: "Rincian wilayah" })).toBeVisible();
 }

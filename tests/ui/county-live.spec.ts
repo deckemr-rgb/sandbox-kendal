@@ -7,7 +7,7 @@ test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ p
   page.on("pageerror", (error) => jsErrors.push(error.message));
   const geoResponse = page.waitForResponse((response) =>
     response.url().endsWith("/wilayah-data/indeks") && response.ok());
-  await page.goto("/");
+  await page.goto("/riwayat/kabupaten");
   const { kecamatan, desa } = await (await geoResponse).json();
   expect(kecamatan).toHaveLength(20);
   expect(desa).toHaveLength(286);
