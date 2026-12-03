@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, ExternalLink, FileBraces, FileSpreadsheet, Printer, X } from "lucide-react";
-import { api, assumptionNames, display, errorText, geoLabel, id, object, phaseLabel, priceLabel, publicWebLink, runPath, scenarioLabel, scenarioPrice, statusLabel,
+import { amount, api, assumptionNames, display, errorText, geoLabel, id, object, phaseLabel, priceLabel, publicWebLink, runPath, scenarioLabel, scenarioPrice, statusLabel,
   type Assumption, type Bundle, type Catalog, type Point, type Run, type Scenario, type Snapshot, type Source } from "./model";
 import { metricValue, pointStatus, readInterval, type Inspect } from "./series";
 
@@ -162,10 +162,32 @@ export function Evidence({ bundle, catalog, scenarios, inspect }: {
     </section>
     {bundle && <section className="panel section-pad"><h2>Kartu model prakiraan</h2>
       {bundle.comparisons.map(c => {
-        const model = object(c.provenance.model_card ?? c.reconciliation.model_card ?? object(c.reconciliation.forecast).model_card);
-        return <details className="asset-list" key={c.scenario_ref}><summary>{scenarioLabel(bundle.scenarios, c.scenario_ref)}</summary><div className="detail-body">
-          {Object.keys(model).length > 0 ? <dl className="metadata compact">{Object.entries(model).map(([key, value]) => <div key={key}><dt>{statusLabel(key)}</dt><dd>{display(value)}</dd></div>)}</dl>
-            : <p className="muted">Paket hasil ini belum menyertakan kartu model prakiraan.</p>}
+        const models = object(c.provenance.forecast_model_card);
+        const legacy = object(c.provenance.model_card ?? c.reconciliation.model_card);
+        const cards = Object.entries(models).flatMap(([side, series]) =>
+          Object.entries(object(series)).map(([unit, raw]) => ({ side, unit, card: object(raw) })));
+        return <details className="asset-list" key={c.scenario_ref}><summary>{scenarioLabel(bundle.scenarios, c.scenario_ref)}</summary><div className="detail-body stack-sm">
+          {cards.map(({ side, unit, card }) => {
+            const selected = typeof card.selected_model === "string" ? card.selected_model : "";
+            const score = object(object(card.scores)[selected]);
+            const percent = typeof score.coverage === "number" ? amount(score.coverage * 100, 1) + "%" : "?";
+            return <article className="mini-panel" key={side + unit}>
+              <h3>{side === "case" ? "Kasus proyek" : "Pembanding"} ? {unit}</h3>
+              <dl className="metadata compact">
+                <div><dt>Model terpilih</dt><dd>{display(card.selected_model)}</dd></div>
+                <div><dt>Pembanding backtest</dt><dd>{display(card.benchmark)}</dd></div>
+                <div><dt>Origin prakiraan</dt><dd>{display(card.forecast_origin)}</dd></div>
+                <div><dt>Observasi dan lipatan</dt><dd>{display(card.observations)} observasi ? {display(score.folds)} lipatan</dd></div>
+                <div><dt>MAE dan bias</dt><dd>{amount(typeof score.mae === "number" ? score.mae : null, 2)} ? {amount(typeof score.bias === "number" ? score.bias : null, 2)} {unit}</dd></div>
+                <div><dt>Cakupan interval</dt><dd>{percent}</dd></div>
+                <div><dt>Validasi antarwilayah</dt><dd>{card.geographic_holdout === "unavailable" ? "Belum tersedia" : display(card.geographic_holdout)}</dd></div>
+                {card.fallback_reason != null && <div><dt>Alasan fallback</dt><dd>{display(card.fallback_reason)}</dd></div>}
+              </dl>
+            </article>;
+          })}
+          {cards.length === 0 && (Object.keys(legacy).length > 0
+            ? <dl className="metadata compact">{Object.entries(legacy).map(([key, value]) => <div key={key}><dt>{statusLabel(key)}</dt><dd>{display(value)}</dd></div>)}</dl>
+            : <p className="muted">Paket hasil ini belum menyertakan kartu model prakiraan.</p>)}
         </div></details>;
       })}
     </section>}

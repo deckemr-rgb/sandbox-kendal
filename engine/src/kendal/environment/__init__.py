@@ -292,9 +292,14 @@ def _match_identical_activity(scenario, baseline, shared, baseline_shared):
 def _build_inventory(context, scenario, schedule, shared):
     inventory = _Inventory(context, scenario)
     _capital_dredging(inventory, schedule)
+    handling_years = {
+        row["year"] for row in shared or ()
+        if row["channel_id"] == "physical" and row["geography_id"] == context.geography_id
+        and "cargo_slice_id" in row and Decimal(row["quantity"]) > 0
+    }
     for year in context.years:
         phase = _active_phase(schedule, year)
-        existing_port_proxy = shared is None and phase is None
+        existing_port_proxy = phase is None and year not in handling_years
         if existing_port_proxy:
             existing = _number(inventory.factors.get("baseline_emissions"))
             inventory.add(year, "existing_port_proxy", existing, "tCO₂e",

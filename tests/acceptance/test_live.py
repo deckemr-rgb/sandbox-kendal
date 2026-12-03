@@ -205,3 +205,13 @@ def test_combined_domains_use_one_calendar_and_distinct_routes(comparison_run):
         sampling = comparison["risks"]["monte_carlo"]
         assert sampling["seed"] == 20261203 and sampling["draws"] == 32
         assert sampling["outcomes"]["fnpv"]["valid_draws"] == 32
+        terminal = cases[ref.replace("program-", "terminal-")]
+        program_npv = next(amount(point) for point in comparison["decision_metrics"] if point["metric_id"] == "fnpv")
+        terminal_npv = next(amount(point) for point in terminal["decision_metrics"] if point["metric_id"] == "fnpv")
+        increment = next(amount(point) for point in comparison["decision_metrics"]
+                         if point["metric_id"] == "incremental_npv" and point.get("phase_id") == "PH3")
+        assert abs(increment - (program_npv - terminal_npv)) < Decimal("0.0001")
+        ledger = comparison["reconciliation"]["allocation_ledger"]
+        assert len({row["allocation_id"] for row in ledger}) == len(ledger)
+        assert any("cargo_slice_id" in row for row in ledger)
+        assert any("asset_id" in row for row in ledger)

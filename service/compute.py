@@ -5,7 +5,7 @@ from decimal import Decimal
 import logging
 
 from kendal import activity, data, environment, finance, forecast, regional, risk
-from kendal.contract import Context, canonical_hash, decimal_text, metric, module_result, validate
+from kendal.contract import Context, canonical_hash, decimal_text, metric, module_result, validate, validate_ledger
 from kendal.horizons import horizon_summary
 
 from .store import SHARED_FACTORS, check_exportable
@@ -78,7 +78,39 @@ def _safe_points(results, allowed_sources):
             yield point
 
 
-def _decision_rows(context, decisions, annual):
+def _model_cards(result):
+    diagnostics = result["diagnostics"]
+    if diagnostics.get("model_card"):
+        return diagnostics["model_card"]
+    return {unit: series["model_card"] for unit, series in diagnostics.get("series", {}).items()
+            if "model_card" in series}
+
+
+def _predecessor_activity(context, forecast_result):
+    schedule = context.scenario["phase_schedule"]
+    cases = {}
+    for count, last_phase in enumerate(schedule[:-1], start=1):
+        predecessor = dict(context.scenario, phase_schedule=schedule[:count])
+        if count == 1:
+            predecessor["option_depth_lws_m"] = None
+        modeled = _call(activity, replace(
+            context, scenario=predecessor, upstream={"forecast": forecast_result}))
+        if modeled["diagnostics"].get("status") == "illustrative":
+            cases[last_phase["phase_id"]] = modeled["ledger"]
+    return cases
+
+
+def _allocation_ledger(*results):
+    rows = {}
+    for result in results:
+        for row in result["ledger"]:
+            saved = rows.setdefault(row["allocation_id"], row)
+            if saved != row:
+                raise ValueError("Inconsistent shared allocation")
+    return validate_ledger(list(rows.values()))
+
+
+def _decision_rows(context, decisions, annual, delivery_gate):
     index = {row["metric_id"]: row["value"] for row in decisions}
     fnpv, gap, enpv = (None if index.get(key) is None else Decimal(index[key])
                        for key in ("fnpv", "funding_gap", "enpv"))
@@ -110,9 +142,13 @@ def _decision_rows(context, decisions, annual):
     evidence_reason = ("Bukti model sintetis dan memerlukan verifikasi sumber primer."
                        if context.snapshot["license_scope"] == "synthetic"
                        else "Masukan kajian terverifikasi belum tersedia untuk perhitungan layanan.")
+    finance_conditions = ["Verifikasi CAPEX, OPEX dan tarif.",
+                          "Tutup gap kas dengan komitmen yang dapat diverifikasi."]
+    if delivery_gate.get("gate_met_in_planned_year") is False:
+        finance_conditions.append("Tinjau ulang jadwal Tahap 3 karena ambang utilisasi Tahap 2 belum tercapai.")
+        finance_status = "constrained"
     rows = (
-        ("finance", finance_status, finance_reason,
-         ["Verifikasi CAPEX, OPEX dan tarif.", "Tutup gap kas dengan komitmen yang dapat diverifikasi."],
+        ("finance", finance_status, finance_reason, finance_conditions,
          "Pengelola proyek dan penyandang dana", ["Saldo kas, gap pendanaan dan DSCR jika ada utang"]),
         ("economic", economic_status, economic_reason,
          ["Verifikasi arus sumber daya, pengalihan kargo, dan biaya eksternal.",
@@ -159,8 +195,7 @@ def _comparison(payload, case, provenance):
         base_activity = record("baseline_activity", _call(
             activity, replace(baseline_context, upstream={"forecast": base_forecast})))
         cards = {side: card for side, output in (("case", case_forecast), ("baseline", base_forecast))
-                 if (card := output["diagnostics"].get("model_card")
-                     or output["diagnostics"].get("forecast_model_card")) is not None}
+                 if (card := _model_cards(output))}
         if cards:
             prov["forecast_model_card"] = cards
 
@@ -179,7 +214,9 @@ def _comparison(payload, case, provenance):
             base_context = replace(baseline_context, activity=base_ledger, baseline_activity=base_ledger,
                                    upstream=base_upstream)
             base_finance = record("baseline_finance", _call(finance, base_context))
-            case_finance = record("finance", _call(finance, replace(context, upstream=dict(upstream, data=intake))))
+            predecessor_activity = _predecessor_activity(context, case_forecast)
+            case_finance_inputs = dict(upstream, data=intake, predecessor_activity=predecessor_activity)
+            case_finance = record("finance", _call(finance, replace(context, upstream=case_finance_inputs)))
             finance_upstream = module_result([*case_finance["metrics"], *base_finance["metrics"]],
                                              case_finance["diagnostics"], case_finance["ledger"])
             paired_upstream = dict(upstream, data=intake, finance=finance_upstream, baseline_finance=base_finance)
@@ -203,6 +240,10 @@ def _comparison(payload, case, provenance):
             schedule = case_finance["diagnostics"].get("schedule", [])
             reconciliation = {
                 "actual_schedule": schedule,
+                "allocation_ledger": _allocation_ledger(case_activity, case_finance),
+                "baseline_allocation_ledger": _allocation_ledger(base_activity, base_finance),
+                "phase_three_gate": case_activity["diagnostics"].get("ph3_trigger", {}),
+                "activity_routes": case_activity["diagnostics"].get("routes", []),
                 "finance": _diagnostics(case_finance, "activity_source", "comparison", "phases", "incremental"),
                 "regional": regional_result["diagnostics"].get("reconciliation", {}),
                 "environment": _diagnostics(environment_result, "coverage", "layers"),
@@ -240,7 +281,7 @@ def _comparison(payload, case, provenance):
         "scenario_ref": case["scenario_version_id"], "series": series, "decision_metrics": decisions,
         "financing": financing, "distribution": distribution, "risks": risks,
         "reconciliation": reconciliation, "missing_evidence": sorted(gaps), "provenance": prov,
-        "decisions": _decision_rows(context, decisions, series),
+        "decisions": _decision_rows(context, decisions, series, reconciliation.get("phase_three_gate", {})),
     }, any(row["status"] in {"missing_input", "failed"} for row in points) or any(
         row.get("status") in PARTIAL_STATUSES for row in diagnostic_modules.values()) or not results
 

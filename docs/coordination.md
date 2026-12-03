@@ -42,3 +42,14 @@ Request `kendal-sb-w2-1e018aa`. Ketiga worktree baru diverifikasi pada BASE_W2 y
 | SB-21 | `.worktrees/sb-21` | [SB-21](thread://agent-354d3be7a52fbbdaa5b221a1700c1e6a) |
 | SB-22 | `.worktrees/sb-22` | [SB-22](thread://agent-6f927058f868bb1d234ed70fa688a547) |
 | SB-23 | `.worktrees/sb-23` | [SB-23](thread://agent-6ed37ee8ea77db2417f351b85643c80d) |
+
+
+### Hasil gelombang 2
+
+| Task | SHA anak | Tes fokus |
+|---|---|---:|
+| SB-21 | `4a0b9d7603c73b2cb281a988842e8393718ab02c` | 22 Python |
+| SB-22 | `47229be373b38e2a89aceb4c69ab9aacdaf3729d` | 12 Python |
+| SB-23 | `0f4269cd06c3e3041646e3ca04702a64b41bbdc9` | 8 Chromium |
+
+Integrasi berurutan SB-21, SB-22 dan SB-23. Pemeriksaan menambahkan cakupan dua seri permintaan, kode rute yang berbeda, arsip ledger tanpa duplikasi, pemodelan aktivitas konfigurasi pendahulu, kartu prakiraan, dan pemeriksaan pemicu PH3 terpisah dari jadwal rencana. Pemeriksaan tahap awal integrasi terdapat di `.evidence/combined-domain-probe.json` dan `.evidence/pre-review-api/`. Optimasi sampling pra-API mempertahankan kuantil dan hasil penarikan fixture yang sama. Catatan perbandingan waktu berada di `.evidence/risk-performance.json`.

@@ -86,7 +86,9 @@ export const phases = ["PH1", "PH2", "PH3"];
 export const phaseNames: Record<string, string> = { PH1: "Aktivasi", PH2: "Terminal peti kemas tahap I", PH3: "Terminal peti kemas tahap II" };
 export const phaseLabel = (phase?: string) => phase ? "Tahap " + phase.slice(2) : "Agregat";
 export const geographies: Record<string, string> = {
-  "33.24": "Kabupaten Kendal", "33": "Jawa Tengah", "33-rest": "Jawa Tengah di luar Kendal", "ID-rest": "Luar Jawa Tengah", ID: "Indonesia",
+  "33.24": "Kabupaten Kendal", "33.25": "Kabupaten Batang", "33.74": "Kota Semarang",
+  "33": "Jawa Tengah", "33-rest": "Jawa Tengah di luar Kendal", "outside-33": "Luar Jawa Tengah",
+  "ID-rest": "Luar Jawa Tengah", ID: "Indonesia",
 };
 export const geoLabel = (geo: string) => geographies[geo] ?? geo;
 
@@ -102,7 +104,7 @@ export const assumptionNames: Record<string, string> = {
 export const statuses: Record<string, string> = {
   queued: "Dalam antrean", running: "Sedang dihitung", partial: "Hasil parsial", failed: "Komputasi gagal",
   succeeded: "Hasil tersedia", illustrative: "Ilustratif", missing_input: "Data belum cukup",
-  not_applicable: "Tidak berlaku", computed: "Terhitung", conditional: "Bersyarat", synthetic: "Sintetis",
+  not_applicable: "Tidak berlaku", computed: "Terhitung", conditional: "Bersyarat", constrained: "Ada kendala", synthetic: "Sintetis",
   verified: "Terverifikasi", unverified: "Belum terverifikasi", observation: "Observasi primer", needs_review: "Perlu ditinjau",
   derived: "Data olahan", draft_quote: "Kutipan draf", assumption: "Asumsi analis",
 };

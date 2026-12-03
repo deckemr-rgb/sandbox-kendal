@@ -242,10 +242,10 @@ def test_forecast_history_is_wired_and_both_finance_versions_reach_regional(tmp_
         assert context.upstream["forecast"]["diagnostics"]["model_card"] == {"model": "uji"}
         return actual_activity(context)
 
-    def observe_finance(context):
-        if context.upstream.get("data"):
+    def observe_finance(context, **options):
+        if context.upstream.get("data") and not options.get("outcomes_only"):
             bases.append((context.scenario["shocks"], context.baseline["shocks"]))
-        return actual_finance(context)
+        return actual_finance(context, **options)
 
     def observe_regional(context):
         assert {p["scenario_version_id"] for p in context.upstream["finance"]["metrics"]} == {
@@ -270,8 +270,9 @@ def test_forecast_history_is_wired_and_both_finance_versions_reach_regional(tmp_
         comparison = result["comparisons"][0]
         assert comparison["financing"]["funding_gap_idr"] is not None
         assert comparison["risks"]["monte_carlo"]["draws"] == 2
-        assert any(row["metric_id"] == "throughput" and row["value"] is None
-                   and "MODULE_STUB" in row["reason_codes"] for row in comparison["series"])
+        assert any(row["metric_id"] == "throughput" and row["value"] is not None
+                   and Decimal(row["value"]) > 0 for row in comparison["series"])
+        assert comparison["reconciliation"]["finance"]["incremental"]["PH3"]["activity_source"] == "independent_predecessor"
         numbers = {row["metric_id"]: Decimal(row["value"]) for row in comparison["decision_metrics"]
                    if row["value"] is not None}
         contributions = [Decimal(row["value"]) for row in comparison["decision_metrics"]
