@@ -3,12 +3,13 @@
 from dataclasses import replace
 from decimal import Decimal, localcontext
 from functools import lru_cache
+from hashlib import file_digest
 import json
 import os
 from pathlib import Path
 
 from kendal import activity, data, finance
-from kendal.contract import CONTRACTS, Context
+from kendal.contract import CONTRACTS, Context, canonical_hash
 
 CATALOG = CONTRACTS / "kendal" / "program.json"
 ATLAS = Path(os.getenv("SANDBOX_ATLAS_ROOT", "E:/atlas-kendal-runtime"))
@@ -18,7 +19,32 @@ ARCHIVE = ATLAS / "arsip-bab-kelayakan-2026-12-03/public/financial-feasibility"
 
 @lru_cache(maxsize=1)
 def baseline_snapshot():
-    return data.load_baseline(ATLAS, fs_root=FS).as_dict()
+    snapshot = data.load_baseline(ATLAS, fs_root=FS).as_dict()
+    source = ATLAS / "dunia-mentah/statistik/pdrb/pdrb-2020-2024.pdf"
+    digest = "6d80c2a4cf79d5f932f3c9ceed7656b93c6e91ff731f814258e37fcdabc43338"
+    try:
+        with source.open("rb") as stream:
+            available = file_digest(stream, "sha256").hexdigest() == digest
+    except OSError:
+        available = False
+    # Independently transcribed from the total row, not inferred from the graph.
+    values = ["30449.02", "31632.28", "33428.96", "35287.70", "37201.45"]
+    series = {
+        "metric_id": "pdrb_adhk_2010", "label": "PDRB Kendal atas dasar harga konstan 2010",
+        "unit": "miliar IDR", "geography_id": "33.24", "status": "available" if available else "missing_input",
+        "source_id": "bps-kendal-pdrb-2020-2024", "sha256": digest, "released_at": "2025-04-11",
+        "publisher": "BPS Kabupaten Kendal", "locator": "Tabel 2, hlm. 134 (PDF 152), baris total",
+        "url": "https://kendalkab.bps.go.id/id/publication/2025/04/11/738cc397e20d83533a3321ff/lapor.go.id",
+        "coverage": "Kabupaten Kendal, 2020–2024", "rights": "Agregat statistik untuk rujukan lokal",
+        "points": [{"year": 2020 + i, "value": value,
+                    "status": ("sangat sementara" if i == 4 else "sementara" if i == 3 else "resmi")}
+                   for i, value in enumerate(values)] if available else [],
+    }
+    snapshot["series"] = [series]
+    snapshot["source_manifest_hash"] = snapshot["manifest_hash"]
+    snapshot["manifest_hash"] = canonical_hash({"sources": snapshot["source_manifest_hash"], "series": [series]})
+    snapshot["snapshot_id"] = "kendal-status-quo:" + snapshot["manifest_hash"]
+    return snapshot
 
 
 @lru_cache(maxsize=1)
