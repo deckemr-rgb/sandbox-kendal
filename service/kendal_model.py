@@ -3,9 +3,10 @@
 from dataclasses import replace
 from decimal import Decimal, localcontext
 from functools import lru_cache
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 import os
+import re
 from pathlib import Path
 
 from kendal import activity, data, finance, forecast
@@ -15,6 +16,25 @@ CATALOG = CONTRACTS / "kendal" / "program.json"
 ATLAS = Path(os.getenv("SANDBOX_ATLAS_ROOT", "E:/atlas-kendal-runtime"))
 FS = Path(os.getenv("SANDBOX_FS_ROOT", "E:/fs-pelabuhan-kendal"))
 ARCHIVE = ATLAS / "arsip-bab-kelayakan-2026-12-03/public/financial-feasibility"
+
+
+def spatial_inventory():
+    root = Path(os.getenv("REVC_RUNTIME_DIR", str(CONTRACTS.parent / ".runtime/dec-revc"))) / "geography"
+    try:
+        raw = (root / "manifest.json").read_bytes()
+        manifest = json.loads(raw)
+        digest = manifest["payloadSha256"]
+        if (manifest["schema"] != 1 or manifest["cutoffAt"] != "2026-11-30T23:59:59+07:00"
+                or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+            return None
+        with (root / (digest + ".json")).open("rb") as stream:
+            if file_digest(stream, "sha256").hexdigest() != digest:
+                return None
+        return {"manifest_hash": sha256(raw).hexdigest(), "payload_hash": digest,
+                "geography_version": manifest["geographyVersion"], "layers": manifest["layers"],
+                "audit": manifest["audit"], "sources": manifest["sources"], "admin": manifest["admin"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 @lru_cache(maxsize=1)
@@ -41,8 +61,10 @@ def baseline_snapshot():
                    for i, value in enumerate(values)] if available else [],
     }
     snapshot["series"] = [series]
+    snapshot["spatial_inventory"] = spatial_inventory()
     snapshot["source_manifest_hash"] = snapshot["manifest_hash"]
-    snapshot["manifest_hash"] = canonical_hash({"sources": snapshot["source_manifest_hash"], "series": [series]})
+    snapshot["manifest_hash"] = canonical_hash({"sources": snapshot["source_manifest_hash"], "series": [series],
+                                                "inventory": (snapshot["spatial_inventory"] or {}).get("manifest_hash")})
     snapshot["snapshot_id"] = "kendal-status-quo:" + snapshot["manifest_hash"]
     return snapshot
 
