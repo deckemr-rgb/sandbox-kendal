@@ -50,8 +50,9 @@ def test_late_features_and_future_revisions_do_not_change_scores_or_projection()
     for row in history:
         row["features"]["oracle"] = row["target"]
         row["feature_available_years"]["oracle"] = row["year"] + 1
-    revision = dict(history[-2], target=999999, revision_date="2026-01-01")
-    history.extend((revision, deepcopy(history[0])))
+    ton_history = [row for row in history if row["unit"] == "ton"]
+    revision = dict(ton_history[-1], target=999999, revision_date="2026-01-01")
+    history.extend((revision, deepcopy(ton_history[0])))
     original, amended = series(case), series(context(history))
     assert original["annual"] == amended["annual"]
     assert original["model_card"]["scores"] == amended["model_card"]["scores"]

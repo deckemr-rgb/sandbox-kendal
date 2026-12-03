@@ -54,8 +54,8 @@ def test_annual_cargo_balance_and_stable_counterfactual_identity():
         summaries.append({key: sum(Decimal(r["quantity"]) for r in rows)
                           for key, rows in by_slice.items()})
     assert summaries[0] == summaries[1]
-    assert all("phase_id" not in row and row["geography_id"] == "33"
-               for row in baseline["ledger"])
+    assert all("phase_id" not in row for row in baseline["ledger"])
+    assert {row["geography_id"] for row in baseline["ledger"]} == {"33.25", "33.74"}
     assert {r["channel_id"] for r in baseline["ledger"]} == {"alternate_route", "competitor"}
     assert Decimal(point(baseline, "market_demand", 2027)["value"]) > Decimal(
         point(baseline, "market_demand", 2026)["value"])
@@ -83,7 +83,6 @@ def test_ramp_capacity_and_phase_transfer_on_actual_calendar(index, year, phase,
 def test_finance_data_and_regional_consume_actual_allocations_once():
     case = context(6)
     case.inputs["activity"].update(bulk_base=1000, teu_base=2000, competitor_growth=0)
-    case.inputs["regional"]["route_geographies"] = {"33": "33-rest"}
     project, baseline, combined = paired(case)
     result = finance.run(combined)
     assert data.run(combined)["diagnostics"]["status"] == "illustrative"
@@ -163,3 +162,15 @@ def test_operation_year_is_published_for_each_delayed_phase():
     assert {p["phase_id"]: p["value"] for p in result["metrics"]
             if p["metric_id"] == "operation_year" and "phase_id" in p
             } == {"PH1": "2032", "PH2": "2036", "PH3": "2044"}
+
+
+def test_phase_three_utilization_screen_compares_planned_schedule_to_phase_two_capacity():
+    case = context(4)
+    unsatisfied = activity.run(case)["diagnostics"]["ph3_trigger"]
+    assert unsatisfied["status"] == "illustrative"
+    assert unsatisfied["threshold"] == "0.75"
+    assert unsatisfied["gate_met_in_planned_year"] is False
+    case.inputs["activity"]["teu_base"] = 10_000_000
+    satisfied = activity.run(case)["diagnostics"]["ph3_trigger"]
+    assert satisfied["first_year_met"] == 2033
+    assert satisfied["gate_met_in_planned_year"] is True

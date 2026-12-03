@@ -158,6 +158,37 @@ def _allocate(context, year, unit, root, phase, pool, captured, alternate_share,
                           cohort - kendal, ONE - fraction if cohort else ZERO, sources)
 
 
+def _phase_three_gate(params, schedule, annual):
+    if "PH2" not in schedule:
+        return {"status": "not_applicable", "reason_code": "PH2_INACTIVE"}
+    threshold = _bounded(params.get("phase3_utilization_gate", Decimal("0.75"), activity=True),
+                         "INVALID_PH3_UTILIZATION_GATE", upper=ONE, strict=True)
+    if threshold is None:
+        return {"status": "missing_input", "reason_code": "PH3_UTILIZATION_GATE_MISSING"}
+    phase_two_schedule = {"PH2": schedule["PH2"]}
+    utilization = {}
+    for year, entries in annual.items():
+        if int(year) < schedule["PH2"]["operation_year"]:
+            continue
+        pool = number(entries["TEU"]["market_demand"])
+        captured, capacity, _, _ = _activity_quantities(
+            params, phase_two_schedule, "TEU", int(year), pool, "PH2",
+        )
+        utilization[int(year)] = captured / capacity if captured is not None and capacity else None
+    observed = {year: value for year, value in utilization.items() if value is not None}
+    staged = schedule.get("PH3", {}).get("construction_start_year")
+    met_year = next((year for year, value in observed.items() if value >= threshold), None)
+    return {
+        "status": "illustrative" if observed else "missing_input",
+        "threshold": decimal_text(threshold), "first_year_met": met_year,
+        "planned_construction_year": staged,
+        "gate_met_in_planned_year": (observed[staged] >= threshold if staged in observed else None),
+        "peak_held_phase2_utilization": _text(max(observed.values(), default=None)),
+        "scheduled_case_policy": "show_plan_and_utilization_screen",
+        "unobserved_years": [year for year, value in utilization.items() if value is None],
+    }
+
+
 def _run(context):
     config = context.inputs.get("activity", {})
     if not isinstance(config, dict):
@@ -176,7 +207,7 @@ def _run(context):
                       if row["access"] != "restricted" and row["evidence_class"] == "synthetic"})
     inputs_used = {"operation_delay_years", "bulk_base", "teu_base", "competitor_growth",
                    "demand_multiplier", "bulk_capacity", "capture_share", "ramp_years",
-                   "alternate_route_share"}
+                   "alternate_route_share", "phase3_utilization_gate"}
     assumptions = sorted(row["assumption_id"] for row in context.scenario["assumptions"]
                          if row["variable_id"] in inputs_used)
     metrics, ledger, annual, covered = [], [], {}, []
@@ -237,7 +268,7 @@ def _run(context):
         "coverage": {"covered_years": covered, "missing_years": missing},
         "schedule": list(schedule.values()), "annual": annual, "routes": routes,
         "forecast_status": prediction.get("status"), "forecast_reason": prediction.get("reason"),
-        "ph3_trigger": "scheduled_exogenously_utilization_trigger_unmodeled",
+        "ph3_trigger": _phase_three_gate(params, schedule, annual),
     }, validate_ledger(ledger) if not missing else ())
 
 

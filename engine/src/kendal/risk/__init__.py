@@ -138,13 +138,14 @@ def _activity_context(context):
 
 def _regenerate(case):
     """Return new activity for both versions, or an explicit stale-activity failure."""
-    def invoke(scenario):
+    def invoke(scenario, forecast_key):
         isolated = replace(case, scenario=scenario, activity=(), baseline_activity=(), upstream={})
-        prediction = forecast.run(isolated)
+        cached = case.upstream.get(forecast_key, {})
+        prediction = cached if cached.get("diagnostics", {}).get("basis") == forecast.basis(isolated) else forecast.run(isolated)
         return activity.run(replace(isolated, upstream={"forecast": prediction}))
 
-    project = invoke(case.scenario)
-    baseline = invoke(case.baseline)
+    project = invoke(case.scenario, "forecast")
+    baseline = invoke(case.baseline, "baseline_forecast")
     existing = (case.activity, case.baseline_activity)
     upstream = {}
     for key, result, original in zip(("activity", "baseline_activity"), (project, baseline), existing):

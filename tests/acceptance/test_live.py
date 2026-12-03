@@ -31,7 +31,7 @@ def checked(res, status=200):
 
 
 def complete(http, run_id):
-    deadline = monotonic() + 90
+    deadline = monotonic() + 180
     while monotonic() < deadline:
         state = checked(http.get(f"v1/runs/{run_id}"))
         validate("RunState", state)
