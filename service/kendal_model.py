@@ -60,6 +60,7 @@ def port_package():
     )
 
 
+@lru_cache(maxsize=1)
 def program_catalog():
     catalog = json.loads(CATALOG.read_text(encoding="utf-8-sig"))
     cost = project_cost()
@@ -77,6 +78,19 @@ def program_catalog():
                      "source_id": "atlas_technical", "phase_id": "PH1"},
         "institution": {"value": "S-B", "source_id": "fs-f1-model-context"},
     }
+    published = finance.run_project_finance(cost)
+    catalog["assumptions"] = published["assumptions"]
+    bindings = {"exchange_rate": "kurs_jisdor_usd", "tax": "pph_badan_umum",
+                "phase3_trigger": "pemicu_utilisasi_tahap_3", "tariff": "tarif_realisasi_terminal_kendal",
+                "maintenance_dredging_m3": "sedimentasi_kolam_tahunan_indikatif"}
+    assumptions = {row["assumption_id"]: row for row in published["assumptions"]["f1"]}
+    for field, identifier in bindings.items():
+        item = assumptions[identifier]
+        catalog["prefill"][field] = {**item, "source_id": item["evidence"][0]["source_id"]}
+    catalog["prefill"]["capex"] = {**published["metrics"]["capex_nominal"],
+                                    "source_id": "atlas_workbook", "case_id": published["case_id"]}
+    catalog["prefill"]["price_basis"] = {"value": "CAPEX nominal dan riil, FCFF nominal pada WACC nominal",
+                                          "source_id": "atlas_workbook"}
     return catalog
 
 
