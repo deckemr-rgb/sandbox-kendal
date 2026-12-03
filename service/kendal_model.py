@@ -153,13 +153,55 @@ def paired_activity(context):
 
 def finance_for_scope(proposal, selection):
     depth = selection["depth_lws"] or -12
-    case = f"{abs(depth)}-S-B-rencana"
     groups = proposal.get("groups", {})
-    edits = {group: fields for group, fields in groups.items() if fields and group not in ("identity", "evidence")}
-    overrides = {**edits, **proposal.get("shocks", {})}
+    inputs = dict(groups.get("finance", {}))
+    institution = inputs.get("institution", "S-B")
+    if institution in ("S-A", "S-B", "S-C", "S-D", "S-E"):
+        inputs.pop("institution", None)
+    else:
+        institution = "S-B"
+    case = f"{abs(depth)}-{institution}-rencana"
+    rate = inputs.pop("discount_rate", None)
+    schedule = inputs.pop("financing_schedule", None)
+    funding = None
+    if schedule is not None:
+        try:
+            if not isinstance(schedule, dict):
+                raise ValueError
+            funding = {int(y): str(v) for y, v in schedule.items()}
+            if any(not 2026 <= y <= 2061 or not Decimal(v).is_finite() or Decimal(v) < 0 for y, v in funding.items()):
+                raise ValueError
+        except (ArithmeticError, ValueError, TypeError):
+            inputs["financing_schedule"] = schedule
+            funding = None
+    edits = {group: fields for group, fields in groups.items() if fields and group in ("design", "engineering", "market", "environment")}
+    if inputs:
+        edits["finance"] = inputs
+    shocks = proposal.get("shocks", {})
+    overrides = {**edits, **{key: value for key, value in shocks.items() if key not in ("local_content", "coastal_risk_multiplier")}}
     if proposal.get("patches"):
         overrides["geometry_patch"] = True
-    result = finance.run_project_finance(project_cost(), case_id=case, overrides=overrides or None)
+    result = finance.run_project_finance(project_cost(), case_id=case, overrides=overrides or None,
+                                        commitments_by_year=funding)
+    if rate is not None and not overrides:
+        # A discount-rate change preserves annual physical and nominal cashflows.
+        # Published phase contributions depend on the original rate.
+        new_rate = Decimal(str(rate))
+        if not new_rate.is_finite() or not 0 <= new_rate <= 1:
+            raise ValueError("INVALID_PROJECT_DISCOUNT_RATE")
+        original = result["metrics"]["fnpv"]
+        recalculated = finance.value_finance_series(result["annual"], base_year=result["base_year"], wacc=new_rate)
+        result["metrics"]["fnpv"] = {
+            **recalculated["metrics"]["fnpv"], "evidence": original["evidence"],
+            "reason_codes": ["PROPOSAL_DISCOUNT_RATE"], "proposal_ref": proposal["proposal_ref"]}
+        result["discount_rates_percent"]["wacc"] = str(new_rate * 100)
+        for phase in result["phases"]:
+            for name in ("phase_npv", "incremental_npv"):
+                phase["metrics"][name] = {**phase["metrics"][name], "status": "missing_input", "value": None,
+                                          "reason_codes": ["PREFIX_CASHFLOW_SERIES_REQUIRED_AT_NEW_RATE"]}
+        result["reconciliation"] = [row for row in result["reconciliation"] if row.get("check") != "phase_npv_sum"]
+        result["reconciliation"].append({"check": "proposal_discount_rate", "status": "recalculated",
+                                         "proposal_ref": proposal["proposal_ref"], "rate_fraction": str(new_rate)})
     if len(selection["phase_ids"]) == 3:
         return result
     # A phase's capital allocation is known, but its standalone tax, operating and
