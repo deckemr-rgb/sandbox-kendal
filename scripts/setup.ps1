@@ -9,7 +9,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $Root
 try {
     if (-not $Python) { $Python = '3.12' }
-    uv venv --python $Python --no-python-downloads .venv
+    uv venv --python $Python --no-python-downloads --allow-existing .venv
     if ($LASTEXITCODE) { throw 'Pembuatan virtual environment gagal.' }
     uv pip sync --python .venv/Scripts/python.exe --require-hashes requirements.lock.txt
     if ($LASTEXITCODE) { throw 'Instalasi dependensi Python gagal.' }
