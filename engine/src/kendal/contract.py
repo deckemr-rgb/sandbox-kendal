@@ -9,6 +9,7 @@ from pathlib import Path
 import json
 
 from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema_rs import Draft202012Validator as CompiledValidator
 
 ROOT = Path(__file__).resolve().parents[3]
 CONTRACTS = ROOT / "contracts"
@@ -58,7 +59,17 @@ def schema_errors(name, value):
     }
 
 
+@lru_cache
+def _compiled_result_validator(name):
+    schema = read_json(CONTRACTS / "v1.schema.json")
+    return CompiledValidator(dict(schema, **{"$ref": f"#/$defs/{name}"}), validate_formats=True, offline=True)
+
+
 def validate(name, value):
+    # Risk sampling validates many generated ledger rows against the same frozen schema.
+    # Keep the existing path-aware error representation for invalid inputs.
+    if name in ("AllocationLedger", "ComparisonBundle") and _compiled_result_validator(name).is_valid(value):
+        return value
     errors = schema_errors(name, value)
     if errors:
         raise ValueError(errors)
