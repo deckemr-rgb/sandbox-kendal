@@ -8,6 +8,15 @@
       "date": "2026-12-03",
       "license": "CC0-1.0",
       "uri": "fixture:contracts/county/examples.json"
+    },
+    {
+      "source_id": "county-submitted-assumptions-v1",
+      "title": "Asumsi angka yang dimasukkan pengusul",
+      "evidence_class": "simulation_input",
+      "verification_status": "unverified",
+      "date": "2026-12-03",
+      "license": "LicenseRef-LocalSimulation",
+      "uri": "sandbox:county/submitted-assumptions"
     }
   ],
   "scenarios": [

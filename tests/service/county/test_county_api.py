@@ -340,3 +340,19 @@ def test_engine_b_hand_fixture_through_api(tmp_path):
         assert client.get(f"{path}/export/html").status_code == 200
     with TestClient(app_at(tmp_path, geography=None, engine=...)) as client:
         assert client.post(f"{path}/replay").json()["matches"] is True
+
+
+
+def test_user_assumptions_keep_unverified_provenance(tmp_path):
+    examples = read_json(CONTRACTS / "county" / "examples.json")
+    source_id = "county-submitted-assumptions-v1"
+    with TestClient(app_at(tmp_path, examples=examples)) as client:
+        sources = {item["source_id"]: item for item in client.get(f"{API}/metadata").json()["sources"]}
+        assert sources["county-synthetic-v1"]["evidence_class"] == "synthetic"
+        assert sources[source_id]["evidence_class"] == "simulation_input"
+        assert sources[source_id]["verification_status"] == "unverified"
+        base = dict(draft(BASELINE), project_id="usulan-uji", scenario_id="usulan-uji-baseline",
+                    source_ids=[source_id])
+        response = client.post(f"{API}/scenarios", json=base)
+        assert response.status_code == 201, response.text
+        assert response.json()["source_ids"] == [source_id]

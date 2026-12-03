@@ -154,10 +154,9 @@ def basis_errors(baseline, alternative):
 
 
 def exportable_source(source):
-    """Allow only attributed public/synthetic records and safe provenance URIs."""
-    if (source.get("license") not in EXPORT_LICENSES or
-            source.get("access", "public") not in {"public", "synthetic"} or
-            source.get("evidence_class") == "restricted"):
+    """Allow attributed records and the declared input method for local proposals."""
+    access = source.get("access", "public")
+    if access not in {"public", "synthetic"} or source.get("evidence_class") == "restricted":
         return False
     try:
         if not all(isinstance(source.get(key), str) and 0 < len(source[key]) <= 512
@@ -167,6 +166,13 @@ def exportable_source(source):
         if date.fromisoformat(source["date"]).isoformat() != source["date"]:
             return False
         uri = source["uri"]
+        if source["source_id"] == "county-submitted-assumptions-v1":
+            return (uri == "sandbox:county/submitted-assumptions" and
+                    source["license"] == "LicenseRef-LocalSimulation" and
+                    source["evidence_class"] == "simulation_input" and
+                    source["verification_status"] == "unverified")
+        if source["license"] not in EXPORT_LICENSES:
+            return False
         if re.fullmatch(r"fixture:contracts/county/(?:fixtures/)?[a-z0-9_-]+\.json", uri):
             return source["evidence_class"] == source["verification_status"] == "synthetic"
         parsed = urlsplit(uri)
