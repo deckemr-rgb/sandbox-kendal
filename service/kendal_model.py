@@ -87,3 +87,52 @@ def paired_activity(context):
     modeled = activity.run(context)
     baseline = activity.run(replace(context, scenario=context.baseline))
     return modeled, baseline
+
+def finance_for_scope(proposal, selection):
+    depth = selection["depth_lws"] or -12
+    case = f"{abs(depth)}-S-B-rencana"
+    groups = proposal.get("groups", {})
+    edits = {group: fields for group, fields in groups.items() if fields and group not in ("identity", "evidence")}
+    overrides = {**edits, **proposal.get("shocks", {})}
+    if proposal.get("patches"):
+        overrides["geometry_patch"] = True
+    result = finance.run_project_finance(project_cost(), case_id=case, overrides=overrides or None)
+    if len(selection["phase_ids"]) == 3:
+        return result
+    # A phase's capital allocation is known, but its standalone tax, operating and
+    # financing schedules cannot be inferred by truncating program cashflows.
+    phases = [row for row in result.get("phases", []) if row["phase_id"] in selection["phase_ids"]]
+    metrics = {key: {"value": None, "unit": point["unit"], "status": "missing_input",
+                     "reason_codes": ["STANDALONE_PHASE_CASHFLOWS_MISSING"]}
+               for key, point in result["metrics"].items()}
+    return {"case_id": case, "phase_ids": selection["phase_ids"], "package_id": result["package_id"],
+            "status": "partial", "metrics": metrics, "annual": [], "phases": phases,
+            "reconciliation": [{"status": "partial", "reason_code": "STANDALONE_PHASE_CASHFLOWS_MISSING"}]}
+
+
+def _policies(financial, area, ecology):
+    rules = [
+        ("Keuangan", "fnpv", "Pemilik program dan calon pemberi dana", "Sebelum penutupan pembiayaan",
+         "Rekonsiliasi arus proyek, NPV pada diskonto program dan jadwal dana terikat."),
+        ("Ekonomi", "enpv", "Bappeda dan pengguna jasa", "Sebelum keputusan investasi",
+         "Tinjau biaya sumber daya dan manfaat pengguna terhadap rute pembanding."),
+        ("Sosial", "operation_fte", "Disnaker, pemasok, pekerja dan nelayan", "Pada desain dan tiap tahun operasi",
+         "Verifikasi asal pekerja, akses mata pencaharian dan porsi yang belum teralokasi."),
+        ("Lingkungan", "emissions_net", "DLH dan masyarakat pesisir", "Sebelum konstruksi dan saat operasi",
+         "Ukur aktivitas sumber, faktor emisi dan kondisi penerima."),
+        ("Tata ruang dan infrastruktur", "zoning", "Dinas tata ruang dan perhubungan", "Saat penetapan tapak",
+         "Cocokkan poligon dengan RDTR, jaringan akses dan datum survei."),
+        ("Kesiapan bukti", "funding_gap", "Pemilik program", "Sebelum komitmen dana",
+         "Lengkapi bukti komitmen bertanggal, batimetri LWS dan register aset."),
+    ]
+    rows = []
+    for dimension, key, owner, timing, action in rules:
+        point = financial["metrics"].get(key, {})
+        matches = [r for module in (area, ecology) for r in module.get("metrics", [])
+                   if r["metric_id"] == key and r.get("value") is not None]
+        status = point.get("status") or ("partial" if matches else "missing_input")
+        rows.append({"dimension": dimension, "metric_id": key, "status": status, "value": point.get("value"),
+                     "unit": point.get("unit"), "source_ids": [s["source_id"] for s in point.get("evidence", [])
+                                                               if "source_id" in s],
+                     "responsible_party": owner, "timing": timing, "monitoring": action})
+    return rows
