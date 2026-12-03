@@ -23,7 +23,8 @@ async function main() {
       await capture("#bukti", "kebijakan");
       await page.locator("#input details").first().locator("summary").click();
       await capture("#input", "input");
-      await page.locator("#tapak > summary").click();
+      const editor = page.locator("#tapak");
+      if (!await editor.evaluate(node => node.open)) await editor.locator(":scope > summary").click();
       const compare = page.getByRole("button", {name: "Sesudah", exact: true});
       await compare.waitFor();
       const map = page.locator("#tapak [data-map-mode]").first();
