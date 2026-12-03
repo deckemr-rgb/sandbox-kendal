@@ -1,11 +1,16 @@
 param(
     [string]$UiUrl = 'http://127.0.0.1:3040',
     [ValidateRange(1024, 65535)][int]$ReplayPort = 3141,
-    [string]$EvidenceName = ('sb99-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    [switch]$County,
+    [string]$EvidenceName = ''
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 . "$PSScriptRoot/enter-env.ps1" -Root $Root
+if (-not $EvidenceName) {
+    $prefix = if ($County) { 'rev-county' } else { 'sb99' }
+    $EvidenceName = $prefix + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+}
 if ($EvidenceName -notmatch '^[A-Za-z0-9_-]+$' -or $ReplayPort -in @(3020, 3040, 3041)) {
     throw 'Pilih nama bukti sederhana dan port replay terpisah.'
 }
@@ -25,7 +30,8 @@ $database = Join-Path $evidence 'fresh-store'
 New-Item -Path $database -ItemType Directory -Force | Out-Null
 $savedEnvironment = @{}
 foreach ($name in @('SANDBOX_ACCEPTANCE_URL', 'SANDBOX_EMPTY_API_URL', 'SANDBOX_EVIDENCE_DIR',
-                    'SANDBOX_RUNTIME_DIR', 'SANDBOX_CODE_REF')) {
+                    'SANDBOX_RUNTIME_DIR', 'SANDBOX_CODE_REF', 'SANDBOX_COUNTY_URL',
+                    'SANDBOX_COUNTY_EMPTY_URL', 'SANDBOX_COUNTY_EVIDENCE')) {
     $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
 }
 $codeRef = (git -C $Root rev-parse HEAD).Trim()
@@ -37,6 +43,13 @@ $env:SANDBOX_RUNTIME_DIR = $database
 $env:SANDBOX_CODE_REF = $codeRef
 
 $python = Join-Path $Root '.venv/Scripts/python.exe'
+$testPath = 'tests/acceptance'
+if ($County) {
+    $env:SANDBOX_COUNTY_URL = $UiUrl
+    $env:SANDBOX_COUNTY_EMPTY_URL = $env:SANDBOX_EMPTY_API_URL
+    $env:SANDBOX_COUNTY_EVIDENCE = $evidence
+    $testPath = 'tests/acceptance/test_county_live.py'
+}
 $process = $null
 Push-Location -LiteralPath $Root
 try {
@@ -52,7 +65,7 @@ try {
         if ($ready) { break }
     }
     if (-not $ready) { throw 'API replay gagal merespons.' }
-    & $python -m pytest tests/acceptance -q | Tee-Object -FilePath "$evidence/pytest-acceptance.log"
+    & $python -m pytest $testPath -q | Tee-Object -FilePath "$evidence/pytest-acceptance.log"
     if ($LASTEXITCODE) { throw "Acceptance belum lulus. Bukti di $evidence." }
     Write-Output "Bukti acceptance di $evidence"
 } finally {

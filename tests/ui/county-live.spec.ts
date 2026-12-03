@@ -1,0 +1,70 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "../../web/node_modules/@playwright/test";
+
+test("kabupaten memakai run tersimpan untuk peta, ekspor dan replay", async ({ page }, testInfo) => {
+  const jsErrors: string[] = [];
+  page.on("pageerror", (error) => jsErrors.push(error.message));
+  const geoResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/wilayah-data/indeks") && response.ok());
+  await page.goto("/");
+  const { kecamatan, desa } = await (await geoResponse).json();
+  expect(kecamatan).toHaveLength(20);
+  expect(desa).toHaveLength(286);
+  await expect(page.getByRole("heading", { name: "Dampak investasi Kendal" })).toBeVisible();
+  const portLink = page.getByRole("link", { name: /pelabuhan/i }).first();
+  await expect(portLink).toHaveAttribute("href", "/pelabuhan");
+
+  const project = page.getByLabel("Proyek pembanding");
+  const submit = page.getByRole("button", { name: "Jalankan perbandingan" });
+  await project.selectOption("kopi-sukorejo");
+  const runResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v2/county/runs") && response.request().method() === "POST");
+  await submit.click();
+  const response = await runResponse;
+  expect(response.ok()).toBe(true);
+  const run = await response.json();
+  expect(run.baseline_ref).toBe("kopi-sukorejo-baseline@1");
+  expect(run.comparisons.map((entry: { scenario_ref: string }) => entry.scenario_ref).sort()).toEqual([
+    "kopi-sukorejo-plan@1", "kopi-sukorejo-stress@1",
+  ]);
+  await expect(page.getByText(run.run_id, { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Lingkungan", exact: true }).click();
+  const district = page.getByRole("button", { name: "Buka kecamatan Sukorejo", exact: true });
+  await district.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Kecamatan Sukorejo", exact: true })).toBeFocused();
+  const village = page.getByRole("button", { name: "Pilih desa Sukorejo", exact: true });
+  await village.press("Enter");
+  await expect(page.getByRole("heading", { name: "Desa Sukorejo", exact: true })).toBeFocused();
+  await expect(page.getByLabel("Legenda peta")).toContainText("tCO₂e");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth + 1));
+  await page.screenshot({ path: testInfo.outputPath("kabupaten-kopi.png"), animations: "disabled" });
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Unduh JSON" }).click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  expect(JSON.parse(await readFile(path!, "utf8"))).toEqual(run);
+
+  await page.getByRole("button", { name: "Ulangi run tersimpan" }).click();
+  await expect(page.getByText(/Replay cocok/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(run.run_id, { exact: true }).first()).toBeVisible();
+  await project.selectOption("energi-plantaran");
+  const energyResponse = page.waitForResponse((res) =>
+    res.url().endsWith("/api/v2/county/runs") && res.request().method() === "POST");
+  await submit.click();
+  const energy = await (await energyResponse).json();
+  expect(energy.baseline_ref).toBe("energi-plantaran-baseline@1");
+  await expect(page.getByText(energy.run_id, { exact: true }).first()).toBeVisible();
+  await page.getByLabel("Skenario hasil").selectOption("energi-plantaran-stress@1");
+  await expect(page.getByRole("heading", { name: "Energi surya Plantaran · Uji tekanan" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("kabupaten-energi.png"), animations: "disabled" });
+  expect(jsErrors).toEqual([]);
+
+  await portLink.click();
+  await expect(page).toHaveURL(/\/pelabuhan\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
