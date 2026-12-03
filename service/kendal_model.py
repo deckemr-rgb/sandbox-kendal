@@ -104,11 +104,24 @@ def program_catalog():
     catalog["assumptions"] = published["assumptions"]
     bindings = {"exchange_rate": "kurs_jisdor_usd", "tax": "pph_badan_umum",
                 "phase3_trigger": "pemicu_utilisasi_tahap_3", "tariff": "tarif_realisasi_terminal_kendal",
-                "maintenance_dredging_m3": "sedimentasi_kolam_tahunan_indikatif"}
+                }
     assumptions = {row["assumption_id"]: row for row in published["assumptions"]["f1"]}
     for field, identifier in bindings.items():
         item = assumptions[identifier]
-        catalog["prefill"][field] = {**item, "source_id": item["evidence"][0]["source_id"]}
+        field_item = dict(item)
+        if field in ("tax", "phase3_trigger"):
+            if not str(item["unit"]).startswith("persen"):
+                raise ValueError("SOURCE_PERCENTAGE_UNIT_UNEXPECTED")
+            for key in ("lower", "upper", "value"):
+                if item.get(key) is not None:
+                    field_item[key] = str(Decimal(str(item[key])) / 100)
+            field_item["unit"] = "fraksi"
+        catalog["prefill"][field] = {**field_item, "source_id": item["evidence"][0]["source_id"]}
+    sediment = assumptions["sedimentasi_kolam_tahunan_indikatif"]
+    catalog["prefill"]["maintenance_dredging_m3"] = {
+        "value": None, "unit": "m³/tahun", "source_id": sediment["evidence"][0]["source_id"],
+        "reason": "Konversi laju sedimentasi (m/tahun) ke volume memerlukan luas efektif kolam.",
+    }
     catalog["prefill"]["capex"] = {**published["metrics"]["capex_nominal"],
                                     "source_id": "atlas_workbook", "case_id": published["case_id"]}
     catalog["prefill"]["price_basis"] = {"value": "CAPEX nominal dan riil, FCFF nominal pada WACC nominal",
