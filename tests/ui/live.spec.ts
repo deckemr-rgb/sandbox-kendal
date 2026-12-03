@@ -3,7 +3,7 @@ import { test, expect } from "../../web/node_modules/@playwright/test";
 test("uji UI dan API v1 aktual serta rekonsiliasi NPV unduhan", async ({ page, request }, info) => {
   test.setTimeout(150_000);
   expect((await request.get("/api/health")).ok()).toBe(true);
-  await page.goto("/");
+  await page.goto("/pelabuhan");
   await expect(page.getByRole("heading", { name: "Bandingkan skenario" })).toBeVisible();
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
   await expect(page.getByRole("heading", { name: "Lima dimensi keputusan" })).toBeVisible({ timeout: 100_000 });

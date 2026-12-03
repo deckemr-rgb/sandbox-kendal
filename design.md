@@ -1,5 +1,7 @@
 # Prompt 3 — Rancangan Sandbox Kota Kendal
 
+**Arsitektur produk Pemda · 3 Desember 2026.** Rute utama adalah analisis Kabupaten Kendal lintas sektor dengan tapak desa/kelurahan. Gunakan kode BIG dan medan melalui Atlas baca-saja, peta berlapis 3D/2D serta tabel yang menelusuri kabupaten, kecamatan, dan desa/kelurahan. Mekanisme lokasi harus menjelaskan perbedaan antara tapak proyek, distribusi manfaat berbobot spasial, dan paparan lingkungan yang memerlukan model serta data tersendiri. Pisahkan layanan atau modul umum dari konektor pelabuhan. Rincian kontrak fase dan aktivitas pelabuhan di bawah berlaku pada studi kasus pelabuhan.
+
 Anda adalah arsitek aplikasi analitik dan penelaah metodologi. Implementasikan kontrak ini bersama requirement.md melalui task.md. Bekukan kontrak lintas agen dalam satu commit integrasi sebelum pengerjaan paralel. Rancangan ini adalah usulan teknis untuk Sandbox. Angka proyek mengikuti sumber FS dan status verifikasinya.
 
 ## 1. Topologi

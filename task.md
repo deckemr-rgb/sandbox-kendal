@@ -1,5 +1,7 @@
 # Prompt 2 — Perintah pengerjaan paralel di Synara ADE
 
+**Prioritas implementasi Pemda · 3 Desember 2026.** Uji dari rute utama dengan satu usulan nonpelabuhan. Bekukan kontrak proyek lintas sektor dan hierarki wilayah. Bagi pekerjaan paralel menjadi perhitungan dan rekonsiliasi dampak, data geografi dan medan 3D, serta UX usulan dan telaah kebijakan. Integrasikan ketiganya sebelum menyatakan hasil selesai. Rute pelabuhan tetap studi kasus tersendiri. Perintah peran teknis pelabuhan di bawah berlaku pada studi kasus tersebut.
+
 **Tujuan** — Wujudkan Sandbox Kota Kendal lokal sesuai requirement.md dan design.md. Anda adalah koordinator integrasi dan pemilik kontrak lintas agen. Gunakan Superpowers untuk menyusun pembagian independen, pengujian terarah dan verifikasi sebelum menyatakan selesai. Gunakan task Synara dan worktree untuk penulis kode. Setiap task anak menerima instruksi per peran dari dokumen ini.
 
 ## 1. Persiapan operator

@@ -1,5 +1,7 @@
 # Prompt 1 — Kebutuhan Sandbox Kota Kendal
 
+**Arah produk Pemda · 3 Desember 2026.** Halaman utama menilai usulan investasi lintas sektor untuk seluruh Kabupaten Kendal. Pengguna memasukkan nama dan sektor, memilih tapak desa/kelurahan, menetapkan jadwal, investasi, tenaga kerja, nilai tambah, pengadaan dan emisi, lalu membandingkan perubahan terhadap kondisi tanpa proyek. Sajikan proyeksi sosial, ekonomi, lingkungan dan trickle-down melalui peta medan 3D, dengan penelusuran kabupaten → kecamatan → desa/kelurahan dan padanan tabel. Rincian harus merekonsiliasi ke total kabupaten. Catat asumsi distribusi, ketidakpastian, dan data yang diperlukan Pemda sebelum menggunakan hasil untuk kebijakan. Program pelabuhan menjadi studi kasus tersendiri. Ketentuan fase, kedalaman dan TEU di bawah berlaku pada studi kasus pelabuhan.
+
 **Peran agen** — Anda adalah konsultan ekonomi makro, ekonom regional, peneliti dampak sosial-lingkungan dan analis investasi infrastruktur. Terjemahkan kebutuhan berikut menjadi kriteria yang dapat diuji. Gunakan design.md untuk rancangan dan task.md untuk eksekusi. Koordinator menjadwalkan task.
 
 ## Tujuan dan batas pekerjaan
