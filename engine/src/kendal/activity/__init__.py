@@ -1,4 +1,4 @@
-"""Allocate synthetic market demand on the same operating calendar as finance."""
+"""Allocate port activity on the same operating calendar as finance."""
 
 from decimal import Decimal, DecimalException, ROUND_DOWN, localcontext
 
@@ -6,6 +6,10 @@ from kendal import forecast
 from kendal.contract import Context, decimal_text, metric, module_result, validate_ledger
 from kendal.data import require_geography
 from kendal.finance.allocations import FinanceInputError, Parameters, actual_schedule, number
+
+from .port_package import load_port_package, port_schedule
+
+__all__ = ["load_port_package", "port_schedule", "run"]
 
 METHOD = "activity.v1"
 ZERO, ONE = Decimal(0), Decimal(1)
@@ -278,12 +282,17 @@ def _text(value):
 
 def run(context: Context) -> dict:
     """Return one scenario's annual activity, reusing or running its forecast."""
-    if context.snapshot["license_scope"] != "synthetic":
-        return module_result(diagnostics={"status": "missing_input",
-                                          "reason_codes": ["NON_SYNTHETIC_ACTIVITY_UNSUPPORTED"]})
     with localcontext() as precision:
         precision.prec = 42
         try:
+            config = context.inputs.get("activity", {})
+            if isinstance(config, dict) and "port_package" in config:
+                from .port import run_port
+
+                return run_port(context, config)
+            if context.snapshot["license_scope"] != "synthetic":
+                return module_result(diagnostics={"status": "missing_input",
+                                                  "reason_codes": ["PORT_PACKAGE_MISSING"]})
             return _run(context)
         except FinanceInputError as error:
             return module_result(diagnostics={"status": "failed", "reason_codes": [error.reason]})

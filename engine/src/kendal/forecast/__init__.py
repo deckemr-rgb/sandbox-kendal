@@ -7,6 +7,10 @@ import numpy as np
 
 from kendal.contract import Context, canonical_hash, decimal_text, module_result
 
+from .bps_port import TANJUNG_EMAS_CARGO_SCOPE, load_bps_tanjung_emas
+
+__all__ = ["TANJUNG_EMAS_CARGO_SCOPE", "basis", "load_bps_tanjung_emas", "run"]
+
 UNITS = ("ton", "TEU")
 MODELS = ("naive", "trend", "ridge")
 MIN_OBSERVATIONS = 24
@@ -18,6 +22,8 @@ MIN_COVERAGE = 0.65
 RIDGE_ALPHA = 0.1
 RIDGE_FEATURES = ("calendar_year", "target_lag_1", "target_lag_2")
 METHOD = "forecast.synthetic.v1"
+SITE_METHOD = "forecast.port.observed.v1"
+SCOPE_FIELDS = ("geography_id", "facility_id", "measure_id")
 
 
 def basis(context):
@@ -57,27 +63,43 @@ def _available(row):
     return _year_end(coarse)
 
 
-def _history(rows, geography, cutoff):
+def _history(rows, geography, cutoff, scopes=None, withheld=()):
     tables = {unit: {} for unit in UNITS}
     audit = {unit: {"duplicates_collapsed": 0, "post_cutoff_vintages": 0,
-                    "ignored_features": set()} for unit in UNITS}
+                    "ignored_features": set(), "source_ids": set(),
+                    "unknown_availability": 0} for unit in UNITS}
     if not isinstance(rows, (list, tuple)):
         raise ValueError("INVALID_HISTORY")
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("INVALID_HISTORY_ROW")
-        if row.get("geography_id", geography) != geography:
-            continue
-        if row.get("evidence_class") != "synthetic":
-            raise ValueError("NON_SYNTHETIC_HISTORY_UNSUPPORTED")
         unit = row.get("unit", "ton")
+        if scopes is None:
+            if row.get("geography_id", geography) != geography:
+                continue
+            if row.get("evidence_class") != "synthetic":
+                raise ValueError("NON_SYNTHETIC_HISTORY_UNSUPPORTED")
+        else:
+            if unit not in scopes or any(row.get(key) != scopes[unit][key] for key in SCOPE_FIELDS):
+                continue
+            source = row.get("source_id")
+            if (row.get("evidence_class") != "primary" or not isinstance(source, str)
+                    or not source or source in withheld):
+                continue
+            if not row.get("release_date") and "available_year" not in row:
+                audit[unit]["unknown_availability"] += 1
+                continue
         year = row["year"]
         if unit not in UNITS or type(year) is not int or not 1900 <= year <= 2150:
             raise ValueError("INVALID_TARGET_BASIS")
         available = _available(row)
+        if scopes is not None and available < _year_end(year):
+            raise ValueError("PORT_ANNUAL_RELEASE_BEFORE_PERIOD_END")
         if available > cutoff:
             audit[unit]["post_cutoff_vintages"] += 1
             continue
+        if scopes is not None:
+            audit[unit]["source_ids"].add(source)
         for field in ("features", "feature_available_years"):
             if not isinstance(row.get(field, {}), dict):
                 raise ValueError("INVALID_FEATURE_METADATA")
@@ -243,7 +265,7 @@ def _select(training, scores, benchmark_mae, fit, first_prediction):
     return None
 
 
-def _series(table, audit, cutoff, years):
+def _series(table, audit, cutoff, years, scope=None, *, observed=False):
     historical_features = {}
     for year in table:
         features = _features(year, _values(_as_of(table, _year_end(year - 1))))
@@ -289,32 +311,51 @@ def _series(table, audit, cutoff, years):
             "reason_code": (fallback or "FORECAST_UNAVAILABLE") if point is None else None,
         }
     card = {
-        "version": METHOD, "evidence_class": "synthetic", "forecast_origin": cutoff.isoformat(),
+        "version": SITE_METHOD if observed else METHOD,
+        "evidence_class": "primary" if scope is not None else None if observed else "synthetic",
+        "series_scope": scope, "forecast_origin": cutoff.isoformat(),
         "observations": len(training), "training_through_year": max(training, default=None),
         "selected_model": selected, "benchmark": benchmark, "fallback_reason": fallback,
         "feature_names": list(RIDGE_FEATURES), "ridge_alpha": RIDGE_ALPHA, "fit": fit,
         "ridge_candidate_fit": ridge_fit if selected != "ridge" else None,
         "scores": scores, "folds": folds, "skill_benchmark_on_common_folds": paired_benchmark,
         "skill_benchmark_mae": paired_mae, "geographic_holdout": "unavailable",
-        "audit": {**audit, "ignored_features": sorted(audit["ignored_features"])},
+        "drift_monitoring": "not_assessed",
+        "audit": {**audit, "ignored_features": sorted(audit["ignored_features"]),
+                  "source_ids": sorted(audit["source_ids"])},
     }
     return {"model_card": card, "annual": annual}
 
 
+def _scopes(namespace):
+    scopes = namespace.get("series_scope", {})
+    if not isinstance(scopes, dict) or scopes.keys() - set(UNITS):
+        raise ValueError("INVALID_FORECAST_SERIES_SCOPE")
+    for scope in scopes.values():
+        if (not isinstance(scope, dict) or set(scope) != set(SCOPE_FIELDS)
+                or any(not isinstance(value, str) or not value.strip() for value in scope.values())):
+            raise ValueError("INVALID_FORECAST_SERIES_SCOPE")
+    return scopes
+
+
 def run(context: Context) -> dict:
-    """Return demand by unit in diagnostics, without publishing port throughput."""
+    """Return forecasts within one named geographic, facility and measurement basis per unit."""
     result_basis = basis(context)
-    if context.snapshot["license_scope"] != "synthetic":
-        return module_result(diagnostics={"status": "missing_input", "basis": result_basis,
-                                          "reason": "NON_SYNTHETIC_FORECAST_UNSUPPORTED"})
+    synthetic = context.snapshot["license_scope"] == "synthetic"
     try:
+        # publication_cutoff in v1 is a local civil date. Newer inputs may carry a WIB timestamp.
         cutoff = min(_year_end(context.years.start - 1),
-                     date.fromisoformat(context.snapshot["publication_cutoff"]))
+                     date.fromisoformat(context.snapshot["publication_cutoff"].split("T")[0]))
         namespace = context.inputs.get("forecast", {})
         if not isinstance(namespace, dict):
             raise ValueError("INVALID_FORECAST_INPUTS")
-        tables, audit = _history(namespace.get("history", []), context.geography_id, cutoff)
-        series = {unit: _series(tables[unit], audit[unit], cutoff, context.years) for unit in UNITS}
+        scopes = None if synthetic else _scopes(namespace)
+        sources = context.snapshot["source_records"]
+        withheld = {row["source_id"] for row in sources if row["access"] == "restricted"}
+        tables, audit = _history(namespace.get("history", []), context.geography_id,
+                                 cutoff, scopes, withheld)
+        series = {unit: _series(tables[unit], audit[unit], cutoff, context.years,
+                                (scopes or {}).get(unit), observed=not synthetic) for unit in UNITS}
     except (KeyError, TypeError, ValueError, OverflowError, np.linalg.LinAlgError) as error:
         reason = str(error)
         return module_result(diagnostics={
@@ -322,13 +363,16 @@ def run(context: Context) -> dict:
             "reason": reason if reason.isupper() and reason.isidentifier() else "INVALID_FORECAST_HISTORY",
         })
     present = any(point["value"] is not None for item in series.values() for point in item["annual"].values())
+    source_ids = ({row["source_id"] for row in sources
+                   if row["access"] != "restricted" and row["evidence_class"] == "synthetic"} if synthetic
+                  else set().union(*(item["source_ids"] for item in audit.values())))
     return module_result(diagnostics={
         "status": "illustrative" if present else "missing_input", "basis": result_basis,
-        "reason": "SYNTHETIC_INPUT" if present else "FORECAST_HISTORY_MISSING",
+        "reason": ("SYNTHETIC_INPUT" if synthetic else "OBSERVED_SERIES_PROJECTION")
+        if present else "FORECAST_HISTORY_MISSING",
         "series": series,
         "gates": {"min_observations": MIN_OBSERVATIONS, "min_training_periods": MIN_TRAIN,
                   "min_folds": MIN_FOLDS, "min_skill": MIN_SKILL,
                   "target_coverage": TARGET_COVERAGE, "min_coverage": MIN_COVERAGE},
-        "source_ids": sorted({row["source_id"] for row in context.snapshot["source_records"]
-                              if row["access"] != "restricted" and row["evidence_class"] == "synthetic"}),
+        "source_ids": sorted(source_ids),
     })
