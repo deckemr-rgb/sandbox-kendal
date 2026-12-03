@@ -92,6 +92,10 @@ def program_catalog():
     catalog = json.loads(CATALOG.read_text(encoding="utf-8-sig"))
     cost = project_cost()
     package = port_package()
+    catalog["schedules"] = {
+        row["id"]: activity.port_schedule(package, row["depth_lws"] or -12, "base", len(row["phase_ids"]))
+        for row in catalog["scenario_matrix"]
+    }
     catalog["package_id"] = cost.package_id
     catalog["model"] = cost.public_metadata()
     catalog["prefill"] = {
