@@ -14,6 +14,8 @@ _GEOGRAPHIES = (
     ("ID", "Indonesia", "country", None),
     ("33", "Jawa Tengah", "province", "ID"),
     ("33.24", "Kabupaten Kendal", "regency", "33"),
+    ("33.25", "Kabupaten Batang", "regency", "33"),
+    ("33.74", "Kota Semarang", "municipality", "33"),
 )
 _GEOGRAPHY_IDS = frozenset(row[0] for row in _GEOGRAPHIES)
 _EXPORT_LICENSES = frozenset({"CC0-1.0", "CC-BY-4.0"})

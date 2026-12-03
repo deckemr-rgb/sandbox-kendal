@@ -16,3 +16,6 @@ Untuk kasus rencana berbukti, setiap rentang, posisi, sumber dan alasan harus di
 - `E:/fs-pelabuhan-kendal/PLAN.md` serta `laporan-tahap/F1-usulan-keputusan.md`, status F0/F1 dan acuan keputusan.
 - `E:/fs-pelabuhan-kendal/periksa/lingkup.py`, kontrak audit paket CAPEX, kargo, kontribusi tahap dan pembacaan kembali ekspor. Berkas ditelaah secara baca-saja.
 - `E:/atlas-kendal-runtime/src/app/token.css` dan `src/fitur/ikhtisar/ikhtisar.tsx`, pola hierarki tampilan, rujukan angka dan tautan bukti.
+
+
+Kode administratif yang mewakili rute Tanjung Emas dan Batang adalah 33.74 dan 33.25. Keduanya masuk kelompok analitik Jawa Tengah selain Kendal. Verifikasi kode memakai daftar BPS Jawa Tengah untuk 2025. Kode menetapkan identitas wilayah, sementara batas digital, volume, dan perilaku rute tetap diperlakukan sesuai kelas bukti masing-masing. [BPS Jawa Tengah](https://jateng.bps.go.id/en/statistics-table/2/NzQjMg%3D%3D/jumlah-desa-menurut-kabupaten-kota-)

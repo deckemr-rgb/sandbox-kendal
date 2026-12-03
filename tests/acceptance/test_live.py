@@ -175,3 +175,33 @@ def test_replay_on_empty_store(comparison_run):
         state = checked(target.post("v1/runs", json=request), 202)
         assert state["run_id"] == run_id
         assert complete(target, run_id) == expected
+
+
+def test_combined_domains_use_one_calendar_and_distinct_routes(comparison_run):
+    _, result, _ = comparison_run
+    cases = {case["scenario_ref"]: case for case in result["comparisons"]}
+    for ref, expected in [("program-12@1", Decimal(800_000)), ("program-14@1", Decimal(0))]:
+        comparison = cases[ref]
+        series = comparison["series"]
+        keys = [(point["metric_id"], point["geography_id"], point.get("year"), point.get("phase_id"),
+                 point.get("beneficiary_group_id"), point["unit"], point.get("price_basis"))
+                for point in series]
+        assert len(keys) == len(set(keys))
+        dredging = [amount(point) for point in series if point["metric_id"] == "dredging_volume"
+                    and point.get("phase_id") == "PH3" and point["value"] is not None]
+        assert sum(dredging, Decimal(0)) == expected
+        assert [entry["years"] for entry in comparison["reconciliation"]["horizons"]] == [5, 10, 20, 30]
+        operations = [entry["operation_year"] for entry in comparison["reconciliation"]["actual_schedule"]]
+        assert operations and operations[0] == 2029
+        net_output = [point for point in series if point["metric_id"] == "regional_net"
+                      and point["geography_id"] == "33.24" and point["year"] == 2035]
+        assert net_output and net_output[0]["value"] is not None
+        assert any(point["metric_id"] == "regional_displacement" and point["value"] is not None
+                   and amount(point) > 0 for point in series)
+        no_debt = next(point for point in comparison["decision_metrics"] if point["metric_id"] == "dscr")
+        assert no_debt["value"] is None and no_debt["status"] == "not_applicable"
+        model_card = comparison["provenance"]["forecast_model_card"]
+        assert model_card["case"]
+        sampling = comparison["risks"]["monte_carlo"]
+        assert sampling["seed"] == 20261203 and sampling["draws"] == 32
+        assert sampling["outcomes"]["fnpv"]["valid_draws"] == 32
