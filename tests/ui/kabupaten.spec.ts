@@ -208,11 +208,15 @@ test("creates a project, saves versions and clones saved alternatives", async ({
   await next.click();
   await page.getByLabel("Nilai tambah alternatif publik per tahun").fill("75");
   await page.getByRole("checkbox", { name: "Asumsi angka yang dimasukkan pengusul" }).check();
+  await page.getByText("Tautkan bukti ke angka", { exact: true }).click();
+  await page.getByLabel("Sumber · Nilai tambah alternatif publik per tahun", { exact: false })
+    .selectOption("county-submitted-assumptions-v1");
   await page.getByRole("button", { name: "Simpan versi" }).click();
   await expect(page.getByText(/Versi tersimpan/)).toBeVisible();
   const baseline = scenarios.at(-1)!;
   expect(baseline).toMatchObject({ kind: "baseline", baseline_ref: null, operation_year: 2030,
-    inputs: { public_alternative_va_idr: 75, capex_idr: null } });
+    inputs: { public_alternative_va_idr: 75, capex_idr: null },
+    input_evidence: { public_alternative_va_idr: { source_id: "county-submitted-assumptions-v1", value: 75 } } });
 
   await page.getByRole("button", { name: "Klon sebagai kasus rencana" }).click();
   await page.getByLabel("Nama skenario").fill("Tolak");
@@ -228,22 +232,27 @@ test("creates a project, saves versions and clones saved alternatives", async ({
   await page.getByLabel("Nama skenario").fill("Wisata rencana");
   await next.click();
   await next.click();
+  const alternative = page.getByLabel("Nilai tambah alternatif publik per tahun", { exact: false }).first();
+  await expect(alternative).toHaveValue("75");
+  await alternative.fill("40");
   await page.getByRole("button", { name: "Simpan versi" }).click();
   await expect(page.getByText(/Versi tersimpan/)).toBeVisible();
   const plan = scenarios.at(-1)!;
   expect(plan).toMatchObject({ kind: "plan", baseline_ref: baseline.scenario_ref, clone_from: baseline.scenario_ref, inputs: { capex_idr: 900, committed_idr: 600, funding_year: 2065,
-      public_alternative_va_idr: 75, public_alternative_start_year: 2030 } });
+      public_alternative_va_idr: 40, public_alternative_start_year: 2030 } });
+  expect(plan.input_evidence?.public_alternative_va_idr).toBeUndefined();
 
   await page.getByRole("button", { name: "Klon sebagai uji tekanan" }).click();
   await next.click();
   await page.getByLabel("Awal operasi").fill("2031");
   await next.click();
   await page.getByLabel("Pengali permintaan").fill("0.75");
+  await alternative.fill("0");
   await page.getByRole("button", { name: "Simpan versi" }).click();
   await expect(page.getByText(/Versi tersimpan/)).toBeVisible();
   const stress = scenarios.at(-1)!;
   expect(stress).toMatchObject({ kind: "stress", project_id: baseline.project_id, baseline_ref: baseline.scenario_ref,
-    clone_from: plan.scenario_ref, operation_year: 2031, inputs: { demand_multiplier: 0.75 } });
+    clone_from: plan.scenario_ref, operation_year: 2031, inputs: { demand_multiplier: 0.75, public_alternative_va_idr: 0 } });
   await page.getByRole("button", { name: "Edit versi terpilih" }).click();
   await page.getByLabel("Nama skenario").fill("Wisata tekanan versi 2");
   await next.click();
@@ -251,7 +260,7 @@ test("creates a project, saves versions and clones saved alternatives", async ({
   await page.getByRole("button", { name: "Simpan versi" }).click();
   await expect(page.getByText(/Versi tersimpan/)).toBeVisible();
   const stressV2 = scenarios.at(-1)!;
-  expect(stressV2).toMatchObject({ scenario_id: stress.scenario_id, version: 2, inputs: { demand_multiplier: 0.75 } });
+  expect(stressV2).toMatchObject({ scenario_id: stress.scenario_id, version: 2, inputs: { demand_multiplier: 0.75, public_alternative_va_idr: 0 } });
 
   await page.getByRole("button", { name: "Jalankan perbandingan" }).click();
   await expect.poll(() => requests.at(-1)).toEqual({ baseline_ref: baseline.scenario_ref, scenario_refs: [plan.scenario_ref, stressV2.scenario_ref] });

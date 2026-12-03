@@ -3,11 +3,14 @@
 from copy import deepcopy
 import csv
 from decimal import Decimal
+import gzip
+from hashlib import sha256
 import io
 import json
 import os
 from pathlib import Path
 from time import monotonic
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -66,12 +69,14 @@ def test_routes_and_local_index(client):
 
 
 def test_manual_anchors_clones_and_missing_inputs(client):
-    base = save(client, HAND["scenarios"][0])
-    plan = save(client, HAND["scenarios"][1], baseline_ref=base["scenario_ref"])
-    same = save(client, base, scenario_id="jangkar-identik", kind="plan",
+    project = "jangkar-" + uuid4().hex[:12]
+    base = save(client, HAND["scenarios"][0], project_id=project, scenario_id=project + "-baseline")
+    plan = save(client, HAND["scenarios"][1], project_id=project, scenario_id=project + "-plan",
+                baseline_ref=base["scenario_ref"])
+    same = save(client, base, scenario_id=project + "-identik", kind="plan",
                 baseline_ref=base["scenario_ref"], clone_from=base["scenario_ref"])
     changed = dict(plan["inputs"], revenue_idr=75)
-    stress = save(client, plan, scenario_id="jangkar-stress", kind="stress",
+    stress = save(client, plan, scenario_id=project + "-stress", kind="stress",
                   inputs=changed, clone_from=plan["scenario_ref"])
     revised = save(client, plan, inputs=dict(plan["inputs"], revenue_idr=85))
     assert revised["version"] == plan["version"] + 1
@@ -199,10 +204,16 @@ def test_demo_exports_replay_and_spatial_reconciliation(client, slug):
         assert folder.is_relative_to((ROOT / ".evidence").resolve())
         folder.mkdir(parents=True, exist_ok=True)
         for suffix, response in exports.items():
-            (folder / f"{run_id}.{suffix}").write_bytes(response.content)
+            artifact = folder / f"{run_id}.{suffix}"
+            if suffix in {"csv", "json"}:
+                with gzip.open(artifact.with_suffix(artifact.suffix + ".gz"), "wb", compresslevel=3) as compressed:
+                    compressed.write(response.content)
+            else:
+                artifact.write_bytes(response.content)
         (folder / f"{slug}-audit.json").write_text(json.dumps({
             "run_id": run_id, "seconds_submit_and_result": elapsed,
             "export_rows": row_count, "export_bytes": {key: len(res.content) for key, res in exports.items()},
+            "export_sha256": {key: sha256(res.content).hexdigest() for key, res in exports.items()},
             "refs": refs, "status": bundle["status"], "manifest": manifest, "replay": replay,
             "summary": {case["scenario_ref"]: case["summary"] for case in bundle["comparisons"]},
         }, ensure_ascii=False, indent=2), encoding="utf-8")

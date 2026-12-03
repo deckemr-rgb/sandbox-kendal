@@ -55,7 +55,7 @@ export type ScenarioDraft = {
   price_mode: "real";
   inputs: Inputs;
   source_ids: string[];
-  input_evidence?: Partial<Record<keyof Inputs, { source_id: string; date: string }>>;
+  input_evidence?: Partial<Record<keyof Inputs, { source_id: string; date: string; value?: number }>>;
   clone_from?: string;
 };
 export type Scenario = ScenarioDraft & { version: number; scenario_ref: string };

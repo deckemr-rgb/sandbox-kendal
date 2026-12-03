@@ -137,6 +137,8 @@ def validate_scenario(schema, document, *, seed=False):
             fields[f"{path}.source_id"] = "Pilih salah satu sumber skenario yang terdaftar."
         if inputs.get(key) is None:
             fields[path] = "Tautkan sumber pada isian angka yang tersedia."
+        elif "value" in evidence and evidence["value"] != inputs[key]:
+            fields[path] = "Konfirmasi ulang sumber karena angka sudah berubah."
         try:
             date.fromisoformat(evidence["date"])
         except ValueError:
@@ -150,6 +152,10 @@ def validate_scenario(schema, document, *, seed=False):
         for key, value in inputs.items()
     }
     normalized = {key: int(value) if type(value) is float else value for key, value in document.items()}
+    if "input_evidence" in normalized:
+        normalized["input_evidence"] = {
+            key: dict(evidence, value=normalized_inputs[key]) for key, evidence in normalized["input_evidence"].items()
+        }
     return dict(normalized, inputs=normalized_inputs, source_ids=sorted(ids))
 
 

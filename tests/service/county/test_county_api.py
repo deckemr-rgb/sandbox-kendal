@@ -352,7 +352,12 @@ def test_public_alternative_and_input_evidence_persist(tmp_path):
         saved = client.post(f"{API}/scenarios", json=proposal)
         assert saved.status_code == 201, saved.text
         assert saved.json()["inputs"]["public_alternative_va_idr"] == 40
-        assert saved.json()["input_evidence"] == proposal["input_evidence"]
+        bound = saved.json()["input_evidence"]
+        assert bound["capex_idr"] == dict(proposal["input_evidence"]["capex_idr"], value=100)
+        expired = {**proposal, "inputs": dict(proposal["inputs"], capex_idr=200), "input_evidence": bound}
+        response = client.post(f"{API}/scenarios", json=expired)
+        assert response.status_code == 422
+        assert "input_evidence.capex_idr" in response.json()["fields"]
         proposal["input_evidence"]["capex_idr"]["date"] = "2026-02-30"
         response = client.post(f"{API}/scenarios", json=proposal)
         assert response.status_code == 422

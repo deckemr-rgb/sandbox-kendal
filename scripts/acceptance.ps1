@@ -36,6 +36,13 @@ foreach ($name in @('SANDBOX_ACCEPTANCE_URL', 'SANDBOX_EMPTY_API_URL', 'SANDBOX_
 }
 $codeRef = (git -C $Root rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'SHA Sandbox tidak tersedia.' }
+if ($County) {
+    $serving = (Invoke-RestMethod -Uri "$UiUrl/api/health" -TimeoutSec 10).code_ref
+    if ($serving -notmatch '^[0-9a-f]{40}$') { throw 'Preview harus melaporkan commit Sandbox.' }
+    git -C $Root diff --quiet $serving HEAD -- contracts engine service web
+    if ($LASTEXITCODE) { throw 'Kode checkout berbeda dari versi yang sedang dilayani preview.' }
+    $codeRef = $serving
+}
 $env:SANDBOX_ACCEPTANCE_URL = $UiUrl
 $env:SANDBOX_EMPTY_API_URL = "http://127.0.0.1:$ReplayPort"
 $env:SANDBOX_EVIDENCE_DIR = $evidence

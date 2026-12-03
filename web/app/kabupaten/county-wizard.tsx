@@ -86,7 +86,8 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
 
   function setInputEvidence(key: keyof Inputs, sourceId: string, evidenceDate: string) {
     const inputEvidence = { ...draft.input_evidence };
-    if (sourceId) inputEvidence[key] = { source_id: sourceId, date: evidenceDate };
+    const value = draft.inputs[key];
+    if (sourceId && value != null) inputEvidence[key] = { source_id: sourceId, date: evidenceDate, value };
     else delete inputEvidence[key];
     write("input_evidence", inputEvidence);
   }
@@ -182,7 +183,6 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
 
   function numericFields(group: "finance" | "drivers") {
     return <div className="kw-fields">{Object.entries(inputGroups[group])
-      .filter(([name]) => !pinned || name !== "public_alternative_va_idr")
       .map(([name, [label, max, min = 0]]) => {
       const key = name as keyof Inputs;
       const field = "inputs." + key;
@@ -191,7 +191,9 @@ export function CountyWizard({ initial, mode, geo, metadata, baselines, onSave, 
         <input id={fieldId(field)} type="number" min={min} max={max} step={key.endsWith("_year") ? 1 : "any"}
           placeholder="Belum ada" value={value ?? ""} {...inputErrors(field)}
           onChange={e => {
-            write("inputs", { ...draft.inputs, [key]: e.target.value === "" ? null : e.target.valueAsNumber });
+            const next = e.target.value === "" ? null : e.target.valueAsNumber;
+            write("inputs", { ...draft.inputs, [key]: next });
+            if (value !== next && draft.input_evidence?.[key]) setInputEvidence(key, "", "");
             clearError(field);
           }}/>
         {issue(field)}
