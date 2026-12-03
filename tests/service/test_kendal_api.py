@@ -662,6 +662,10 @@ def legacy_run(tmp_path, monkeypatch, model, code_ref=NORMALIZED_FS, *, audit=No
             assert run.status_code == 201, run.text
             value = run.json()
             selected = client.get(PREFIX + "/proposals/" + value["proposal_ref"]).json()
+    # Recreate the v3.1 schema in this test's own temporary database.
+    # The current writer has already created an audit that early releases lacked.
+    with sqlite3.connect(tmp_path / "kendal.sqlite3") as fixture:
+        fixture.execute("DROP TABLE IF EXISTS kendal_audits")
     if audit:
         model_data = model.compare(selected, 9)
         audit(model_data)
