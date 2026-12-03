@@ -72,7 +72,7 @@ export type Result = Status & {
     status?: string; case_id?: string; base_year?: number; price_mode?: string; method_id?: string; package_id?: string;
     metrics?: Record<string, Measure>; annual?: Annual[]; annual_evidence?: Evidence[];
     phases?: (Phase & {metrics?: Record<string, Measure>; evidence?: Evidence[]})[];
-    published_reference?: {case_id: string; metrics: Record<string, Measure>};
+    published_reference?: {case_id?: string; metrics?: Record<string, Measure>};
     reconciliation?: (Status & {check_id?: string; item?: string; check?: string; evidence?: Evidence[]})[];
     sensitivity?: {scope: string; rate_unit_in_curves?: string; matched_schedule?: Record<string, Measure>;
       hold_phase3?: Record<string, Measure>; curves?: Record<string, Record<string, Json>[]>; tornado?: Json; evidence?: Evidence[]};

@@ -18,7 +18,8 @@ const catalog = {...program, package_id: "fixture-ui", prefill: {
 }};
 const point = (value: string | null, unit: string, status: string, reason_codes: string[] = []) => ({value, unit, status, reason_codes});
 const finance = {metrics: {fnpv: point("0", "IDR", "computed"), firr: point(null, "%", "missing_input", ["IRR_NONUNIQUE"]),
-  funding_gap: point("900000000", "IDR", "computed")}, phases: [], annual: [], reconciliation: []};
+  funding_gap: point("900000000", "IDR", "computed")}, phases: [], annual: [], reconciliation: [],
+  published_reference: {case_id: "12-S-B-rencana"}};
 const result = {
   finance, status: "partial", phase_schedule: [{phase_id: "PH1", operation_year: 2028}], end_year: 2061,
   activity: {metrics: [], ledger: [], diagnostics: {}}, regional: {metrics: [], diagnostics: {}},
@@ -126,6 +127,9 @@ test("simpan default, rekam patch dan override, klon lalu buka hasil parsial", a
   await expect(page.getByText("IRR_NONUNIQUE").first()).toBeVisible();
   await expect(page.getByText("Rp0", {exact: true}).first()).toBeVisible();
   await expect(page.getByText("Tim pendanaan")).toBeVisible();
+  await page.getByText("Angka rujukan publikasi FS").click();
+  await expect(page.getByText("Register angka rujukan belum tersedia dalam hasil ini.")).toBeVisible();
+  await page.getByText("Angka rujukan publikasi FS").click();
   await expect(page.getByRole("link", {name: "CSV", exact: true})).toHaveAttribute("href", api + "/runs/kendal-ui-fixture/export/csv");
   await page.getByRole("button", {name: "Verifikasi replay"}).click();
   await expect(page.getByText("Hash hasil cocok.")).toBeVisible();
@@ -158,8 +162,9 @@ test("kegagalan snapshot dan WebGL tetap memiliki pemilih wilayah lewat keyboard
   await page.getByRole("button", {name: "Sukorejo · 33.24.03", exact: true}).press("Enter");
   const villages = page.getByRole("combobox", {name: "Desa atau kelurahan", exact: true});
   await expect(villages).toBeVisible();
-  await villages.selectOption({index: 1});
-  await expect(page.locator("svg [data-region-id]").first()).toHaveAttribute("data-region-id", /^33\.24\.03\./);
+  const [selected] = await villages.selectOption({index: 1});
+  expect(selected).toMatch(/^33\.24\.03\./);
+  await expect(page.locator('svg [data-region-id="' + selected + '"]')).toBeAttached();
   await fit(page);
 });
 

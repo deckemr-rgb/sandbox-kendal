@@ -3,10 +3,25 @@ import { expect, test } from "../../web/node_modules/@playwright/test";
 
 const api = "/api/v3/kendal";
 
+test.beforeEach(async ({page}) => {
+  const localApi = process.env.DEC_UX_API_ORIGIN;
+  if (!localApi) return;
+  const target = new URL(localApi);
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(target.hostname)) {
+    throw new Error("DEC_UX_API_ORIGIN harus menunjuk layanan lokal.");
+  }
+  await page.route("**" + api + "/**", async route => {
+    const path = new URL(route.request().url()).pathname.slice("/api".length);
+    await route.fulfill({response: await route.fetch({url: new URL(path, target).href})});
+  });
+});
+
 test("snapshot lokal menampilkan lima observasi BPS dan peta 3D", async ({page}, info) => {
-  const response = page.waitForResponse(row => row.url().endsWith(api + "/snapshot") && row.ok());
+  const response = page.waitForResponse(row => row.url().endsWith(api + "/snapshot"), {timeout: 35_000});
   await page.goto("/");
-  const snapshot = await (await response).json();
+  const received = await response;
+  expect(received.status()).toBe(200);
+  const snapshot = await received.json();
   const pdrb = snapshot.series.find((row: {metric_id: string}) => row.metric_id === "pdrb_adhk_2010");
   expect(pdrb.publisher).toBe("BPS Kabupaten Kendal");
   expect(pdrb.points.map((row: {year: number}) => row.year)).toEqual([2020, 2021, 2022, 2023, 2024]);
@@ -27,9 +42,11 @@ test("snapshot lokal menampilkan lima observasi BPS dan peta 3D", async ({page},
 });
 
 test("katalog lokal berversi dan menyimpan usulan default melalui API", async ({page}) => {
-  const response = page.waitForResponse(row => row.url().endsWith(api + "/program") && row.ok());
+  const response = page.waitForResponse(row => row.url().endsWith(api + "/program"), {timeout: 35_000});
   await page.goto("/pelabuhan");
-  const program = await (await response).json();
+  const received = await response;
+  expect(received.status()).toBe(200);
+  const program = await received.json();
   expect(program.groups).toHaveLength(8);
   expect(program.scenario_matrix).toHaveLength(6);
   expect(program.examples).toHaveLength(1);

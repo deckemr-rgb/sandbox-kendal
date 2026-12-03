@@ -145,8 +145,10 @@ function FinanceDetails({run}: {run: Run}) {
       </Table>
       {rows.length > 40 && <p>40 baris pertama. Unduh JSON untuk register lengkap.</p>}
     </details>)}
-    {references?.metrics && Object.keys(references.metrics).length > 0 && <details className="kd-details"><summary>Angka rujukan publikasi FS · {references.case_id}</summary>
-      <MeasureRows metrics={references.metrics} />
+    {references && (references.case_id || references.metrics) && <details className="kd-details">
+      <summary>Angka rujukan publikasi FS{references.case_id ? " · " + references.case_id : ""}</summary>
+      {references.metrics && Object.keys(references.metrics).length ? <MeasureRows metrics={references.metrics} /> :
+        <p className="kd-empty">Register angka rujukan belum tersedia dalam hasil ini.</p>}
     </details>}
     {sensitivity && <details className="kd-details"><summary>Sensitivitas dari paket FS</summary>
       <p>{sensitivity.scope}{sensitivity.rate_unit_in_curves ? " · Tingkat pada kurva dalam " + sensitivity.rate_unit_in_curves : ""}</p>
@@ -260,10 +262,10 @@ export function RunResults({run, year, phase}: {run: Run; year: number; phase: n
     <section id="bukti" className="kd-card kd-padded" aria-labelledby="judul-bukti">
       <div className="kd-section-head"><div><h2 id="judul-bukti"><Scale size={20} /> Kebijakan dan bukti</h2>
         <p>Dimensi keputusan, pihak terkait, pemantauan dan asal angka.</p></div></div>
-      {result.policy?.length ? <div className="kd-policy-grid">{result.policy.map(row =>
-        <article key={row.dimension} className="kd-policy">
-          <div><h3>{row.dimension}</h3><small>{statusLabel(row.status)}</small></div>
-          <p>{title(row.metric_id ?? "")} · {formatMeasure(row.value, row.unit)}</p>
+      {result.policy?.length ? <div className="kd-policy-grid">{result.policy.map((row, i) =>
+        <article key={row.dimension ?? i} className="kd-policy">
+          <div><h3>{row.dimension ?? "Dimensi belum tersedia"}</h3><small><PointStatus point={row} /></small></div>
+          {row.metric_id && <p>{title(row.metric_id)} · {formatMeasure(row.value, row.unit)}</p>}
           <dl className="kd-field-facts">
             <div><dt>Pihak terkait</dt><dd>{row.responsible_party ?? "Belum tercatat"}</dd></div>
             {row.beneficiary && <div><dt>Penerima</dt><dd>{row.beneficiary}</dd></div>}
