@@ -144,3 +144,34 @@ def test_clone_versions_and_field_error(http):
     assert res.status_code in (400, 422)
     validate("Error", res.json())
     assert "phase_schedule.1.operation_year" in res.json()["fields"]
+
+
+def test_identical_scenario_delta_and_missing_evidence(http):
+    scenario = fixture("variants")["identical"]
+    saved = checked(http.post("v1/scenarios", json={"scenario": scenario,
+                    "clone_from": "tanpa-proyek@1"}), 201)
+    state = checked(http.post("v1/runs", json={"baseline_ref": "tanpa-proyek@1",
+                    "scenario_version_ids": ["tanpa-proyek@1", saved["scenario_version_id"]]}), 202)
+    bundle = complete(http, state["run_id"])
+    comparison = bundle["comparisons"][0]
+    comparable = {"enpv", "economic_cashflow", "emissions_net",
+                  "regional_direct", "regional_indirect", "regional_net", "regional_ntb"}
+    rows = comparison["decision_metrics"] + comparison["series"]
+    computed = [row for row in rows if row["metric_id"] in comparable and row["value"] is not None]
+    assert {row["metric_id"] for row in computed} >= {"enpv", "economic_cashflow", "emissions_net"}
+    assert all(amount(row) == 0 for row in computed)
+    assert any(row["value"] is None and row["status"] == "missing_input" for row in rows)
+    assert bundle["status"] == "partial"
+
+
+def test_replay_on_empty_store(comparison_run):
+    independent = os.getenv("SANDBOX_EMPTY_API_URL")
+    if not independent:
+        pytest.skip("Set SANDBOX_EMPTY_API_URL to a second API instance with an empty E: data directory")
+    run_id, expected, _ = comparison_run
+    request = {"baseline_ref": expected["baseline_ref"],
+               "scenario_version_ids": [row["scenario_version_id"] for row in expected["scenarios"]]}
+    with httpx.Client(base_url=independent.rstrip("/") + "/", timeout=60) as target:
+        state = checked(target.post("v1/runs", json=request), 202)
+        assert state["run_id"] == run_id
+        assert complete(target, run_id) == expected
