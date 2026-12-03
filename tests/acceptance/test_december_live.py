@@ -1,4 +1,4 @@
-﻿"""Exercise December proposals, both depth paths and replay against the localhost preview."""
+"""Exercise December proposals, both depth paths and replay against the localhost preview."""
 import gzip
 from hashlib import sha256
 import json
@@ -19,14 +19,14 @@ def checked(response):
 
 
 def test_live_port_cases_and_replay():
-    from kendal.contract import canonical_hash, canonical_json
+    from kendal.contract import canonical_hash
     from service import kendal_model
     from service.kendal_exports import allowed_sources, report_result
 
     destination = Path(os.environ["SANDBOX_DEC_EVIDENCE"])
     audit_directory = destination / "audit-local"
     audit_directory.mkdir(parents=True, exist_ok=True)
-    allowed, restricted = allowed_sources(kendal_model.baseline_snapshot(), kendal_model.program_catalog())
+    baseline, program = kendal_model.baseline_snapshot(), kendal_model.program_catalog()
     reports = []
     historical_id = "county-21598049b2b289abbcc780540f993ef94c521647ce1e6292039103fc47a47d87"
     with httpx.Client(base_url=URL, timeout=240) as client:
@@ -74,10 +74,12 @@ def test_live_port_cases_and_replay():
             if case_id.startswith("program") and not shocks:
                 assert model["finance"]["metrics"]["fnpv"]["value"] is not None
             raw = kendal_model.compare(restored, request["seed"])
+            dependencies = run["manifest"]["dependency_hashes"]
+            allowed, restricted = allowed_sources(baseline, program, [key for key, digest in dependencies.items() if digest])
             assert canonical_hash(report_result(raw, allowed, restricted)) == run["manifest"]["result_hash"]
             local_package = {"run_id": run["run_id"], "proposal": restored, "manifest": run["manifest"],
                              "raw_model": raw, "usage": "Audit lokal terbatas, memuat rincian sumber dan ledger."}
-            packed = gzip.compress(canonical_json(local_package).encode("utf-8"), mtime=0)
+            packed = gzip.compress(json.dumps(local_package, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False).encode("utf-8"), mtime=0)
             (audit_directory / (run["run_id"] + ".json.gz")).write_bytes(packed)
             reports.append({"case_id": case_id, "shocks": shocks, "run_id": run["run_id"],
                             "proposal_ref": saved["proposal_ref"], "manifest": run["manifest"],
