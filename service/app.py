@@ -1,4 +1,4 @@
-"""Local HTTP v1 entry point for `uvicorn service.app:app`."""
+"""Local HTTP entry point for `uvicorn service.app:app`."""
 
 from contextlib import asynccontextmanager
 from hashlib import sha256
@@ -14,6 +14,8 @@ from starlette.exceptions import HTTPException
 
 from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json, fixture, read_json, schema_errors
 
+from .county_api import county_router
+from .county_store import CountyStore
 from .exports import csv_export, html_export
 from .store import ApiError, Store
 from .worker import Worker
@@ -50,7 +52,7 @@ def _invalid_constant(_):
     raise ValueError("Non-finite JSON number")
 
 
-async def _submission(request, schema, code, message):
+async def _json_body(request, *, parse_float=_finite_float):
     length = request.headers.get("content-length")
     if length is not None and (not length.isascii() or not length.isdecimal() or len(length) > 12):
         raise ApiError(400, "invalid_content_length", "Panjang permintaan tidak sah.")
@@ -67,11 +69,16 @@ async def _submission(request, schema, code, message):
         payload.extend(chunk)
     try:
         value = json.loads(payload.decode("utf-8"), parse_constant=_invalid_constant,
-                           parse_float=_finite_float, object_pairs_hook=_object)
+                           parse_float=parse_float, object_pairs_hook=_object)
         # Also reject unpaired Unicode surrogates introduced as JSON escapes.
         canonical_json(value).encode("utf-8")
     except (ValueError, RecursionError):
         raise ApiError(400, "invalid_json", "Isi permintaan harus berupa JSON UTF-8 yang sah.") from None
+    return value
+
+
+async def _submission(request, schema, code, message):
+    value = await _json_body(request)
     errors = schema_errors(schema, value)
     if errors:
         fields = {path[:180]: "Isian tidak sesuai kontrak v1."
@@ -86,18 +93,28 @@ def _stored_json(text):
     return Response(content=text, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
-def create_app(*, root=None, source=None, code_ref=None):
+def create_app(*, root=None, source=None, code_ref=None, county_engine=..., county_geography=...,
+               county_examples=None):
     """Inject an isolated storage root and in-memory fixture in service tests."""
     @asynccontextmanager
     async def lifespan(api):
         directory = Path(root or os.environ.get("SANDBOX_RUNTIME_DIR") or ROOT / ".runtime").resolve()
         if os.name == "nt" and directory.drive.upper() != "E:":
             raise ValueError("SANDBOX_RUNTIME_DIR must resolve to drive E:")
-        active_ref = code_ref or os.environ.get("SANDBOX_CODE_REF") or _fallback_code_ref()
+        implementation_ref = _fallback_code_ref()
+        active_ref = code_ref or os.environ.get("SANDBOX_CODE_REF") or implementation_ref
         store = Store(directory, fixture("demo") if source is None else source, active_ref)
         store.initialize()
         api.state.store = store
         api.state.metrics = read_json(CONTRACTS / "metrics.json")
+        try:
+            county = CountyStore(directory, active_ref, implementation_ref, engine=county_engine,
+                                 geography=county_geography, examples=county_examples)
+            county.initialize()
+        except (ApiError, OSError, KeyError, TypeError, ValueError):
+            # County reference data and storage have an independent availability boundary.
+            county = None
+        api.state.county = county
         with Worker(store) as worker:
             api.state.worker = worker
             yield
@@ -193,6 +210,7 @@ def create_app(*, root=None, source=None, code_ref=None):
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'"
         return Response(html_export(bundle), media_type="text/html", headers=headers)
 
+    api.include_router(county_router(_json_body))
     return api
 
 
