@@ -3,6 +3,7 @@ import gzip
 from hashlib import sha256
 import json
 import os
+import sqlite3
 from pathlib import Path
 from uuid import uuid4
 
@@ -21,7 +22,7 @@ def checked(response):
 def test_live_port_cases_and_replay():
     from kendal.contract import canonical_hash
     from service import kendal_model
-    from service.kendal_exports import allowed_sources, report_result
+    from service.kendal_exports import allowed_sources, json_safe, report_result
 
     destination = Path(os.environ["SANDBOX_DEC_EVIDENCE"])
     audit_directory = destination / "audit-local"
@@ -85,9 +86,14 @@ def test_live_port_cases_and_replay():
             dependencies = run["manifest"]["dependency_hashes"]
             allowed, restricted = allowed_sources(baseline, program, [key for key, digest in dependencies.items() if digest])
             assert canonical_hash(report_result(raw, allowed, restricted)) == run["manifest"]["result_hash"]
-            local_package = {"run_id": run["run_id"], "proposal": restored, "manifest": run["manifest"],
-                             "raw_model": raw, "usage": "Audit lokal terbatas, memuat rincian sumber dan ledger."}
-            packed = gzip.compress(json.dumps(local_package, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False).encode("utf-8"), mtime=0)
+            database = Path(os.environ.get("SANDBOX_RUNTIME_DIR", ".runtime")) / "kendal.sqlite3"
+            with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as audit_db:
+                packed, checksum = audit_db.execute("SELECT private_gzip, sha256 FROM kendal_audits WHERE run_id=?",
+                                                   (run["run_id"],)).fetchone()
+            assert sha256(packed).hexdigest() == checksum
+            stored_audit = json.loads(gzip.decompress(packed))
+            assert stored_audit["manifest"] == run["manifest"] and stored_audit["proposal"] == restored
+            assert stored_audit["raw_model"] == json_safe(raw)
             (audit_directory / (run["run_id"] + ".json.gz")).write_bytes(packed)
             reports.append({"case_id": case_id, "shocks": shocks, "run_id": run["run_id"],
                             "proposal_ref": saved["proposal_ref"], "manifest": run["manifest"],
