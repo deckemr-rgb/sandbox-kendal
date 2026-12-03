@@ -103,7 +103,7 @@ def port_context(proposal, seed):
     project = {"project_id": "pelabuhan-kendal", "location_ids": ["33.24"], "asset_ids": list(assets.values()),
                "phase_ids": ["PH1", "PH2", "PH3"], "cargo_slice_ids": ["KDL/CURAH/KENDAL", "KDL/BOX/KENDAL"]}
     snapshot = {"snapshot_id": geography["snapshot_id"], "geography_version": geography["geography_version"],
-                "license_scope": "local_only", "publication_cutoff": "2026-11-30",
+                "manifest_hash": geography["manifest_hash"], "license_scope": "local_only", "publication_cutoff": "2026-11-30",
                 "source_records": [{"source_id": "atlas_technical", "access": "local_only"}]}
     config = {"port_package": port_package(), "market_case": "base", "dredging_asset_ids": assets,
               "comparison_depth_lws_m": depth}
