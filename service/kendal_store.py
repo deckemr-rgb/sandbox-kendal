@@ -236,6 +236,9 @@ class KendalStore:
                     # A null inventory can come from either coordinator schema.
                     accepted.append(canonical_hash(checksum_input | {"site_index": None}))
             accepted.append(canonical_hash(checksum_input))
+            if snapshot.get("manifest_schema") == "kendal.catalog.full.v1":
+                accepted = [canonical_hash({key: value for key, value in snapshot.items()
+                                            if key not in ("snapshot_id", "manifest_hash")})]
             if not identifier(SHA256, source_hash) or snapshot["manifest_hash"] not in accepted:
                 raise ApiError(503, "baseline_snapshot_unavailable", "Checksum snapshot kondisi Kendal tidak cocok.")
         return snapshot
