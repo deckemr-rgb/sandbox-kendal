@@ -1,6 +1,6 @@
 """Run the locally supplied FS activity package through the shared v1 entrypoint."""
 
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, DecimalException, ROUND_DOWN
 
 from kendal.contract import decimal_text, metric, module_result, validate_ledger
 from kendal.data import require_geography
@@ -54,17 +54,75 @@ def _in_service(phase, year, schedule, lives):
     return age >= 0 and (phase not in lives or age < lives[phase])
 
 
-def _capacity(year, delay, schedule, lives, index, t2, t3, bulk):
-    operation = {phase: _in_service(phase, year, schedule, lives) for phase in PHASES}
+def _capacity_overrides(config):
+    overrides = config.get("capacity_overrides", {})
+    if not isinstance(overrides, dict) or overrides.keys() - set(PHASES):
+        raise ValueError("INVALID_PORT_CAPACITY_OVERRIDES")
+    try:
+        return {phase: quantity(value) for phase, value in overrides.items()}
+    except (ValueError, DecimalException) as error:
+        raise ValueError("INVALID_PORT_CAPACITY_OVERRIDES") from error
+
+
+def _ramped_capacity(base, source_nameplate, limit):
+    if limit == ZERO:
+        return ZERO
+    if base is None or source_nameplate in (ZERO, limit):
+        return base
+    return rounded(base * limit / source_nameplate)
+
+
+def _capacity(year, delay, schedule, lives, index, nameplate, overrides):
+    active = {phase for phase in PHASES if _in_service(phase, year, schedule, lives)}
+    bulk, t2, t3 = (nameplate[phase] for phase in PHASES)
+    incremental = t3 - t2
     source = index.get(year - delay)
-    if not source:
-        return tuple(None if operation[phase] else ZERO for phase in PHASES)
-    annual = quantity(source["teu_capacity"])
-    if annual > t3:
-        raise ValueError("PORT_ANNUAL_CAPACITY_EXCEEDS_NAMEPLATE")
-    return (rounded(bulk) if operation["PH1"] else ZERO,
-            rounded(min(annual, t2)) if operation["PH2"] else ZERO,
-            rounded(max(ZERO, annual - t2)) if operation["PH3"] else ZERO)
+    if source is None:
+        base = {phase: None if phase in active else ZERO for phase in PHASES}
+    else:
+        annual = quantity(source["teu_capacity"])
+        if annual > t3:
+            raise ValueError("PORT_ANNUAL_CAPACITY_EXCEEDS_NAMEPLATE")
+        source_cap = dict(zip(PHASES, (bulk, min(annual, t2), max(ZERO, annual - t2))))
+        base = {phase: rounded(source_cap[phase]) if phase in active else ZERO for phase in PHASES}
+
+    applied = sorted(overrides.keys() & active)
+    effective = base
+    reasons = ["FS_MODEL_CAPACITY"]
+    if applied:
+        limits = nameplate | overrides
+        phase2 = limits["PH2"]
+        phase3_increment = incremental
+        if "PH3" in active:
+            phase2 = min(phase2, limits["PH3"])
+            available_increment = limits["PH3"] - phase2
+            # A PH2-only edit keeps the source expansion's installed increment.
+            phase3_increment = (available_increment if "PH3" in overrides else
+                                min(incremental, available_increment))
+        source_plate = (bulk, t2, incremental)
+        plate_limits = (limits["PH1"], phase2, phase3_increment)
+        effective = {
+            phase: _ramped_capacity(base[phase], original, limit)
+            for phase, original, limit in zip(PHASES, source_plate, plate_limits)
+        }
+        reasons = ["CAPACITY_OVERRIDE_APPLIED"]
+        if any(overrides[phase] == ZERO for phase in applied):
+            reasons.append("CAPACITY_OVERRIDE_ZERO")
+        if any(base[phase] is not None and effective[phase] is not None and
+               effective[phase] < base[phase] for phase in PHASES):
+            reasons.append("CAPACITY_OVERRIDE_REDUCED")
+        if any(phase in active and limit > ZERO and (base[phase] is None or original == ZERO)
+               for phase, original, limit in zip(PHASES, source_plate, plate_limits)):
+            reasons.append("CAPACITY_OVERRIDE_RAMP_UNVERIFIED")
+    elif overrides:
+        reasons.append("CAPACITY_OVERRIDE_OUTSIDE_ACTIVE_PHASE")
+    return tuple(effective.values()), {
+        "scope": "override" if applied else "base",
+        "applied_phases": applied,
+        "base_by_phase": {phase: _text(value) for phase, value in base.items()},
+        "effective_by_phase": {phase: _text(value) for phase, value in effective.items()},
+        "reason_codes": reasons,
+    }
 
 
 def _rows(context, year, root, unit, balances, routes, refs):
@@ -352,6 +410,8 @@ def run_port(context, config):
     multiplier = quantity(params.get("demand_multiplier", 1))
     sediment_multiplier = quantity(params.get("sediment_multiplier", 1))
     bulk = quantity(package["timing"]["t1_max_tonnes_year"])
+    nameplate = dict(zip(PHASES, (bulk, t2, t3)))
+    overrides = _capacity_overrides(config)
     lives, roots = _lives(config), _cargo_roots(context, config)
     truck_factors = config.get("truck_factors", {})
     if (not isinstance(truck_factors, dict) or truck_factors.keys() - {"ton", "TEU"}
@@ -368,14 +428,17 @@ def run_port(context, config):
 
     metrics, ledger, annual, missing, activities = [], [], {}, [], []
     for year in context.years:
-        capacities = _capacity(year, delay, schedule, lives, selected, t2, t3, bulk)
+        capacities, capacity_evidence = _capacity(year, delay, schedule, lives, selected, nameplate,
+                                                  overrides)
         entry, rows = _series_row(context, year, selected.get(year), capacities,
                                   (multiplier, roots), refs, routes, other.get(year))
+        entry["capacity_evidence"] = capacity_evidence
         entry["source_scenario_range"] = _source_envelope(bands, year)
         annual[str(year)] = entry
         ledger.extend(rows)
         if any(entry[unit]["physical"] is None for unit in ("ton", "TEU")):
             missing.append(year)
+        applied = set(capacity_evidence["applied_phases"])
         for measure, unit, field in (("market_demand", "TEU", "market_demand"),
                                      ("throughput", "TEU", "physical"),
                                      ("throughput_bulk", "ton", "physical"),
@@ -384,6 +447,9 @@ def run_port(context, config):
             reason = None if value is not None else (
                 next(iter(entry[unit]["reason_codes"]), "OPERATING_CAPACITY_UNAVAILABLE")
             )
+            relevant = {"PH1"} if unit == "ton" else {"PH2", "PH3"}
+            if value is not None and field != "market_demand" and applied & relevant:
+                reason = "CAPACITY_OVERRIDE_APPLIED"
             metrics.append(_point(context, measure, value, unit, refs, year=year, reason=reason))
         for unit in ("ton", "TEU"):
             physical = entry[unit]["physical"]
@@ -418,6 +484,13 @@ def run_port(context, config):
         "activity_rows": activities, "coverage": {"missing_years": missing,
                                                  "covered_years": [y for y in context.years if y not in missing]},
         "source": package["source"], "package_hash": package["package_hash"],
+        "capacity_overrides": {
+            "scope": "override" if overrides else "base",
+            "values": {phase: _text(value) for phase, value in overrides.items()},
+            "base_nameplate": {phase: _text(value) for phase, value in nameplate.items()},
+            "units": {"PH1": "ton/year", "PH2": "TEU/year", "PH3": "TEU/year"},
+            "ph3_basis": "total_post_phase3",
+        },
         "market_case": market, "comparison_depth_lws_m": depth,
         "program_horizon": {"source_start_year": min(selected), "source_end_year": max(selected),
                             "scenario_start_year": context.years.start,

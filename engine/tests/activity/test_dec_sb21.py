@@ -336,3 +336,91 @@ def test_case_envelope_remains_separate_from_quantiles_and_shocks(tmp_path):
     envelope = result["diagnostics"]["annual"]["2035"]["source_scenario_range"]
     assert envelope["kind"] == "fs_market_cases"
     assert envelope["throughput_teu"] == {"low": "50", "base": "100", "high": "120"}
+
+
+def test_capacity_override_respects_delay_ramp_and_zero_bulk(tmp_path):
+    payload = document()
+    for rows in payload["annual"].values():
+        for row in rows:
+            if row["year"] >= 2029:
+                row.update(activation_tonnes=8, activation_cargo=[{"cargo_id": "test/bulk", "tonnes": 8}])
+            if row["year"] == 2032:
+                row.update(teu_capacity=40, teu_t2=35, teu_total=35, teu_pools=[cargo(captured=35)])
+    context = case(write_package(tmp_path, payload), shocks={"operation_delay_years": 1},
+                   config={"capacity_overrides": {"PH1": 0, "PH2": "40"}})
+    result = activity.run(context)
+    assert values(result, "throughput_bulk", 2030) == "0"
+    assert values(result, "throughput", 2032) == "0"
+    assert values(result, "capacity", 2033) == "20"
+    assert values(result, "throughput", 2033) == "20"
+    assert values(result, "market_demand", 2033) == "200"
+    assert not any(row["channel_id"] == "physical" and row["unit"] == "ton" for row in result["ledger"])
+    annual = result["diagnostics"]["annual"]
+    assert annual["2033"]["capacity_evidence"]["base_by_phase"] == {"PH1": "10", "PH2": "40", "PH3": "0"}
+    assert annual["2033"]["capacity_evidence"]["effective_by_phase"] == {"PH1": "0", "PH2": "20", "PH3": "0"}
+    assert annual["2028"]["capacity_evidence"]["scope"] == "base"
+    assert annual["2033"]["capacity_evidence"]["scope"] == "override"
+    assert "CAPACITY_OVERRIDE_ZERO" in annual["2033"]["capacity_evidence"]["reason_codes"]
+    assert "CAPACITY_OVERRIDE_REDUCED" in annual["2033"]["capacity_evidence"]["reason_codes"]
+
+
+@pytest.mark.parametrize("limit, expected", [(0, "0"), (50, "50")])
+def test_phase3_override_limits_the_whole_terminal_and_conserves_cargo(tmp_path, limit, expected):
+    payload = document()
+    for rows in payload["annual"].values():
+        for row in rows:
+            if row["year"] >= 2035:
+                row["teu_pools"] = [cargo(captured=75), cargo(pool=160, captured=25) | {
+                    "cargo_id": "test/other-catchment",
+                }]
+    context = case(write_package(tmp_path, payload), config={"capacity_overrides": {"PH3": limit}})
+    result = activity.run(context)
+    baseline = activity.run(replace(context, scenario=context.baseline))
+    year = 2035
+    assert values(result, "capacity", 2034) == "80"
+    assert values(result, "capacity", year) == expected
+    assert values(result, "throughput", year) == expected
+    assert values(result, "market_demand", year) == "360"
+    assert result["diagnostics"]["annual"][str(year)]["TEU"]["handled_by_phase"]["PH3"] == "0"
+    assert data_by_slice(result["ledger"]) == data_by_slice(baseline["ledger"])
+    physical = [row for row in result["ledger"] if row["year"] == year and row["channel_id"] == "physical"]
+    assert sorted(Decimal(row["quantity"]) for row in physical) == (
+        [Decimal("12.5"), Decimal("37.5")] if limit else []
+    )
+    validate_ledger(result["ledger"])
+
+
+def test_higher_nameplate_does_not_create_terminal_demand(tmp_path):
+    context = case(write_package(tmp_path), config={"capacity_overrides": {"PH2": 100, "PH3": 180}})
+    result = activity.run(context)
+    assert values(result, "capacity", 2035) == "180"
+    assert values(result, "throughput", 2035) == "100"
+    assert result["diagnostics"]["annual"]["2035"]["TEU"]["handled_by_phase"] == {"PH2": "60", "PH3": "40"}
+    assert result["diagnostics"]["capacity_overrides"]["scope"] == "override"
+    assert result["diagnostics"]["capacity_overrides"]["base_nameplate"]["PH3"] == "120"
+
+
+def test_phase2_only_override_does_not_increase_phase3_ramp_capacity(tmp_path):
+    context = case(write_package(tmp_path), config={"capacity_overrides": {"PH2": 40}})
+    result = activity.run(context)
+    assert values(result, "capacity", 2035) == "80"
+    assert result["diagnostics"]["annual"]["2035"]["TEU"]["capacity_by_phase"] == {"PH2": "40", "PH3": "40"}
+
+
+def test_phase3_override_preserves_unfinished_ramp(tmp_path):
+    payload = document()
+    for rows in payload["annual"].values():
+        row = next(row for row in rows if row["year"] == 2035)
+        row.update(teu_capacity=100, teu_total=80, teu_t3=20, teu_pools=[cargo(captured=80)])
+    context = case(write_package(tmp_path, payload), config={"capacity_overrides": {"PH3": 100}})
+    result = activity.run(context)
+    assert values(result, "capacity", 2035) == "90"
+    assert values(result, "throughput", 2035) == "80"
+    assert result["diagnostics"]["annual"]["2035"]["TEU"]["capacity_by_phase"] == {"PH2": "80", "PH3": "10"}
+
+
+@pytest.mark.parametrize("overrides", [{"PH2": -1}, {"PH3": True}, {"PH4": 20}, {"PH1": None},
+                                       {"PH2": "NaN"}, {"PH1": "bad"}, []])
+def test_invalid_capacity_override_is_rejected(tmp_path, overrides):
+    context = case(write_package(tmp_path), config={"capacity_overrides": overrides})
+    assert activity.run(context)["diagnostics"]["reason_codes"] == ["INVALID_PORT_CAPACITY_OVERRIDES"]

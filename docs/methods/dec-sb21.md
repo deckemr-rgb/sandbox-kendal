@@ -65,6 +65,7 @@ sama bila perbandingan mengisolasi pengaruh proyek. Pakai versi skenario yang be
 | --- | --- |
 | `cargo_root_ids` | `{"ton": "<root>", "TEU": "<root>"}` dengan dua root unik dari `ProjectSpec.cargo_slice_ids`. Fallback kompatibilitas memakai tag `/CURAH/` dan `/BOX/`. |
 | `route_geography_ids` | Kunci `competitor` dan `alternate_route` untuk geografi terdaftar. Default mengacu pada Tanjung Emas `33.74` dan Batang `33.25`. Kedua kode harus berbeda satu sama lain dan dari tapak. |
+| `capacity_overrides` | Objek opsional `{PH1?: ton/tahun, PH2?: TEU/tahun, PH3?: TEU/tahun}`. `PH3` adalah kapasitas total terminal selama PH3 beroperasi. Nilai boleh nol. Koordinator layanan memetakan `groups.engineering.capacity` ke field ini. |
 | `asset_life_years` | Jumlah tahun operasi positif per `PH1`, `PH2`, atau `PH3`. Kapasitas fase berakhir saat batas tercapai. Umur aset tanpa input ditandai belum terverifikasi. |
 | `dredging_asset_ids` | Pemetaan fase ke ID unik dalam `ProjectSpec.asset_ids`. Fallback menghasilkan ID aktivitas `port-dredge/<fase>` yang belum dipadankan ke register kapital. |
 | `sediment_case` | `none`, `breakwater`, atau `combined`. Pilihan berlaku pada satu fase tertinggi yang aktif. Tidak ada kasus sedimen default. |
@@ -78,6 +79,27 @@ ramp-up. Pasar tetap mengikuti tahun kalender kasus. Kalender sebelum delay dipa
 `port_schedule`. Kalender berbeda memerlukan paket lain atau rekalkulasi. Diagnostik trigger PH3
 memuat tahun trigger sumber, jadwal operasi, serta tahun pertama ketika ambang tambahan tercapai
 jika disediakan. Skrining tekanan memakai jadwal investasi yang tetap.
+
+Batas kapasitas mengganti nameplate pada fase yang aktif dan memakai fraksi ramp-up dari
+seri FS yang telah digeser sesuai kalender kasus. PH1 memakai kapasitas tahunan sumber
+selama aktif. Ketika total PH3 lebih rendah dari nameplate PH2, batas total berlaku juga
+untuk PH2 pada periode PH3 aktif. Jika PH3 diisi, kapasitas tambahan PH3 adalah sisa setelah
+nameplate PH2 dibatasi total tersebut. Jika hanya PH2 yang diisi, PH3 mempertahankan
+tambahan kapasitas sumber sejauh muat di bawah batas total sumber. Kenaikan nameplate
+hanya mengubah plafon fisik. Pool permintaan dan bobot cohort tetap memakai proyeksi
+kargo sumber dan pengali yang sudah ada.
+
+`diagnostics.capacity_overrides` memuat `scope`, angka `values` yang diminta,
+`base_nameplate`, `units` dan `ph3_basis`. Pada tiap tahun,
+`diagnostics.annual["YYYY"].capacity_evidence` memuat `scope`, `applied_phases`,
+`base_by_phase`, `effective_by_phase` dan `reason_codes`. Pada tabel tahunan, nilai PH3
+adalah tambahan, sehingga penjumlahannya dengan PH2 menghasilkan total terminal.
+`CAPACITY_OVERRIDE_APPLIED` menandai fase aktif, `CAPACITY_OVERRIDE_ZERO` menandai batas
+eksplisit nol, dan `CAPACITY_OVERRIDE_REDUCED` menandai penurunan dari kapasitas sumber.
+`CAPACITY_OVERRIDE_OUTSIDE_ACTIVE_PHASE` menandai tahun tanpa fase override yang aktif.
+`CAPACITY_OVERRIDE_RAMP_UNVERIFIED` menandai batas positif yang tidak dapat membuktikan
+fraksi ramp dari sumber. Kunci fase yang tidak dipakai dapat dihilangkan. Kunci
+tak dikenal, nilai negatif, null, boolean, dan angka tak hingga ditolak.
 
 ## Keluaran aktivitas dan cakupan
 
