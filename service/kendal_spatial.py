@@ -1,4 +1,6 @@
 """Join proposed footprints to the locally indexed WorldCover screening grid."""
+from functools import lru_cache
+from hashlib import file_digest
 import json
 from pathlib import Path
 import sqlite3
@@ -11,6 +13,20 @@ from shapely.ops import transform
 PROJECT = Transformer.from_crs("EPSG:4326", "EPSG:32749", always_xy=True).transform
 
 
+@lru_cache(maxsize=4)
+def _site_digest(path, size, modified_ns):
+    with path.open("rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def site_digest(path):
+    try:
+        meta = path.stat()
+        return _site_digest(path, meta.st_size, meta.st_mtime_ns)
+    except FileNotFoundError:
+        return None
+
+
 def site_inputs(directory: Path, inventory, patches):
     if not inventory:
         return {}, []
@@ -19,7 +35,11 @@ def site_inputs(directory: Path, inventory, patches):
     spatial = {"snapshot": {"id": snapshot_id, "manifestSha256": inventory["manifest_hash"],
                             "geographyVersion": inventory["geography_version"]}}
     database = directory / (digest + "-site-v2.sqlite3")
-    if not patches or not database.is_file():
+    if not patches or not inventory.get("site_index_hash"):
+        return spatial, []
+    if site_digest(database) != inventory["site_index_hash"]:
+        raise ValueError("SITE_INDEX_PIN_MISMATCH")
+    if not database.is_file():
         return spatial, []
     db = sqlite3.connect(database.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
     try:

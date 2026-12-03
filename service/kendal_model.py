@@ -30,7 +30,9 @@ def spatial_inventory():
         with (root / (digest + ".json")).open("rb") as stream:
             if file_digest(stream, "sha256").hexdigest() != digest:
                 return None
+        from .kendal_spatial import site_digest
         return {"manifest_hash": sha256(raw).hexdigest(), "payload_hash": digest,
+                "site_index_hash": site_digest(root / (digest + "-site-v2.sqlite3")),
                 "geography_version": manifest["geographyVersion"], "layers": manifest["layers"],
                 "audit": manifest["audit"], "sources": manifest["sources"], "admin": manifest["admin"]}
     except (OSError, ValueError, KeyError, TypeError):
@@ -64,7 +66,8 @@ def baseline_snapshot():
     snapshot["spatial_inventory"] = spatial_inventory()
     snapshot["source_manifest_hash"] = snapshot["manifest_hash"]
     snapshot["manifest_hash"] = canonical_hash({"sources": snapshot["source_manifest_hash"], "series": [series],
-                                                "inventory": (snapshot["spatial_inventory"] or {}).get("manifest_hash")})
+                                                "inventory": (snapshot["spatial_inventory"] or {}).get("manifest_hash"),
+                                                "site_index": (snapshot["spatial_inventory"] or {}).get("site_index_hash")})
     snapshot["snapshot_id"] = "kendal-status-quo:" + snapshot["manifest_hash"]
     return snapshot
 
