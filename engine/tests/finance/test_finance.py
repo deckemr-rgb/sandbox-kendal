@@ -235,7 +235,7 @@ def test_lifecycle_working_capital_tax_and_resource_costs_by_hand():
     c = hand_context()
     c.scenario["end_year"] = c.baseline["end_year"] = 2029
     c.inputs["finance"].update(
-        opex_share=".1", working_capital_share=".1", income_tax_rate=".25",
+        opex_share=".1", opex_reference_teu_idr=1, working_capital_share=".1", income_tax_rate=".25",
         maintenance_capex_share=".05", external_cost_idr_by_year={2027: 3},
     )
     c.inputs["finance"]["assets"][0]["dredge_m3"] = 1
@@ -287,11 +287,11 @@ def test_baseline_physical_benefits_reduce_incremental_economics():
 def test_shared_empty_and_missing_tariff_have_different_outcomes():
     c = hand_context()
     assumptions(c.scenario, tariff_teu_idr=None)
-    c.inputs["finance"]["opex_share"] = ".1"
+    c.inputs["finance"].update(opex_share=".1", opex_reference_teu_idr=1)
     result = run(c)
     assert point(result, "revenue", year=2027)["status"] == "missing_input"
     assert value(result, "capex", year=2026) == 100
-    assert value(result, "economic_cashflow", year=2027) is None
+    assert value(result, "economic_cashflow", year=2027) == 54
     assert value(result, "break_even_tariff") == pytest.approx(D(121) / 126 / D(".9"), abs=D("1e-9"))
     empty = run(replace(c, activity=(), upstream={"activity": {"ledger": []}}))
     assert value(empty, "revenue", year=2027) == 0
@@ -400,3 +400,14 @@ def test_incremental_uses_independently_modeled_predecessor_traffic():
     independent_delta = value(cases[0], "fnpv") - value(cases[1], "fnpv")
     assert abs(value(cases[0], "incremental_npv", phase_id="PH3") - independent_delta) < D("1e-9")
     assert cases[0]["diagnostics"]["incremental"]["PH3"]["activity_source"] == "independent_predecessor"
+
+
+def test_tariff_only_changes_finance_not_economic_resource_flows():
+    case = hand_context()
+    case.inputs["finance"].update(opex_share=".38", opex_reference_teu_idr=100)
+    assumptions(case.scenario, tariff_teu_idr=100)
+    first = run(case)
+    assumptions(case.scenario, tariff_teu_idr=200)
+    second = run(case)
+    assert value(first, "fnpv") != value(second, "fnpv")
+    assert value(first, "enpv") == value(second, "enpv")

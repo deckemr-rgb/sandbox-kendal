@@ -231,7 +231,8 @@ def _run(context):
         driver = Drivers(context, config, evidence)
         io, model_issue = _model(config)
         model_trace = evidence.datum(ZERO)
-        distribution = Distribution(config, evidence, context.years, geographies)
+        distribution = Distribution(config, evidence, context.years, geographies,
+                                    context.scenario["scenario_version_id"], context.baseline["scenario_version_id"])
 
     metrics, reconciliation = [], {}
     for year in context.years:

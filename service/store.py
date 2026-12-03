@@ -112,6 +112,8 @@ class Store:
         if "forecast_history" in self.source:
             self.inputs.setdefault("forecast", {})["history"] = self.source["forecast_history"]
         self.inputs_hash = canonical_hash(self.inputs)
+        self.real_base_year = self.inputs.get("finance", {}).get(
+            "price_base_year", self.source["scenarios"][0]["real_base_year"])
 
     @contextmanager
     def connect(self, *, write=False):
@@ -135,7 +137,7 @@ class Store:
         validate_snapshot(snapshot)
         validate("ProjectSpec", self.source["project"])
         for scenario in self.source["scenarios"]:
-            if scenario_errors(scenario):
+            if scenario_errors(scenario) or scenario["real_base_year"] != self.real_base_year:
                 raise ValueError("Fixture ScenarioSpec is invalid")
         self.root.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
@@ -200,6 +202,8 @@ class Store:
             if clone_from:
                 draft["cloned_from"] = clone_from
             fields = scenario_errors(draft)
+            if draft["real_base_year"] != self.real_base_year:
+                fields["real_base_year"] = f"Snapshot memakai IDR riil {self.real_base_year}. Konversi harga belum tersedia."
             if VERSION_SUFFIX.search(scenario_id):
                 fields["scenario_id"] = "Akhiran ini dicadangkan untuk rute versi."
             if draft["snapshot_id"] != self.snapshot_id:
@@ -256,6 +260,11 @@ class Store:
             if (baseline["snapshot_id"] != self.snapshot_id
                     or baseline["project_version"] != self.source["project"]["project_version"]):
                 fields["baseline_ref"] = "Masukan untuk proyek dan snapshot baseline tidak tersedia."
+            for item in scenarios:
+                if item["real_base_year"] != self.real_base_year:
+                    idx = scenario_ids.index(item["scenario_version_id"])
+                    fields[f"scenario_version_ids.{idx}.real_base_year"] = (
+                        f"Snapshot memakai IDR riil {self.real_base_year}.")
             for case in cases:
                 idx = scenario_ids.index(case["scenario_version_id"])
                 if case["baseline_ref"] != baseline_ref:

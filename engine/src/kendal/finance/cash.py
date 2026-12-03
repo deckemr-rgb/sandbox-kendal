@@ -73,7 +73,8 @@ def cashflows(alloc, tariff=None):
             if phase is None and year == first_construction:
                 external = total((external, public_mitigation))
             economic_benefits = total((benefits, volumes.residual_idr, additional))
-            economic_costs = total((capex, opex, external))
+            resource_operations = operations if legacy else _resource_operations(params, volumes)
+            economic_costs = total((capex, resource_operations, volumes.maintenance_idr, external))
             lines[phase] = dict(asdict(volumes), revenue_idr=revenue, capex_idr=capex, opex_idr=opex,
                                 operating_opex_idr=operations, working_capital_idr=wc,
                                 working_capital_change_idr=wc_change,
@@ -97,6 +98,18 @@ def cashflows(alloc, tariff=None):
 
 def _negative(value):
     return None if value is None else -value
+
+
+def _resource_operations(params, volumes):
+    share = _share(params, "opex_share")
+    if share == ZERO:
+        return ZERO
+    reference = total(product(quantity, params.get(rate)) if quantity != 0 else ZERO
+                      for quantity, rate in (
+                          (volumes.throughput_teu, "opex_reference_teu_idr"),
+                          (volumes.throughput_ton, "opex_reference_bulk_idr"),
+                      ))
+    return product(reference, share) if reference != ZERO else ZERO
 
 
 def _cargo_benefit(params, volumes):

@@ -111,6 +111,7 @@ export const statuses: Record<string, string> = {
 export const statusLabel = (status: string) => statuses[status] ?? status.replaceAll("_", " ");
 export const reasons: Record<string, string> = {
   SYNTHETIC_INPUT: "Input sintetis", INPUT_MISSING: "Input belum tersedia", LAYER_UNAVAILABLE: "Layer spasial belum tersedia",
+  PARTIAL_INVENTORY_SCOPE: "Cakupan emisi parsial",
   HORIZON_TRUNCATED: "Horizon terpotong", ANNUAL_COVERAGE_MISSING: "Seri tahunan belum lengkap",
   NO_DEBT_SERVICE: "Skenario tanpa layanan utang", NO_EQUITY_CASHFLOW: "Arus kas ekuitas belum tersedia",
   IRR_NON_UNIQUE: "Ada beberapa akar IRR", IRR_NO_ROOT: "IRR tidak terdefinisi",
@@ -121,13 +122,14 @@ export const reasons: Record<string, string> = {
 export const reasonLabel = (reason: string) => reasons[reason] ?? reason;
 export const priceLabel = (basis?: string | null) => basis ? basis.replace("IDR real ", "IDR riil ") : "—";
 export const errorText = (error: unknown) => error instanceof ApiError ? error.message : "Sambungan layanan terputus. Coba lagi.";
-const formatters = new Map<number, Intl.NumberFormat>();
-export function amount(value: string | number | null | undefined, decimals = 0) {
+const formatters = new Map<string, Intl.NumberFormat>();
+export function amount(value: string | number | null | undefined, decimals = 0, useGrouping = true) {
   if (value == null || value === "" || !Number.isFinite(Number(value))) return "—";
-  let formatter = formatters.get(decimals);
+  const key = String(decimals) + (useGrouping ? ':grouped' : ':plain');
+  let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat("id-ID", { minimumFractionDigits: decimals, maximumFractionDigits: decimals, roundingMode: "halfExpand" });
-    formatters.set(decimals, formatter);
+    formatter = new Intl.NumberFormat("id-ID", { minimumFractionDigits: decimals, maximumFractionDigits: decimals, roundingMode: "halfExpand", useGrouping });
+    formatters.set(key, formatter);
   }
   // Intl accepts decimal strings without a lossy conversion to IEEE-754.
   return (formatter.format as (input: string | number) => string)(value);

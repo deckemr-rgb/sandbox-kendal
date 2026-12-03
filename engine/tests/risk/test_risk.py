@@ -239,3 +239,19 @@ def test_sampled_delay_is_discrete_and_obeys_its_parameter_support():
     assert sampling["status"] == "illustrative"
     assert Decimal(sampling["outcomes"]["fnpv"]["interval"]["q10"]) >= 2
     assert Decimal(sampling["outcomes"]["fnpv"]["interval"]["q90"]) <= 4
+
+
+def test_default_finance_marks_unmodeled_domain_paths_and_disallows_sampling_them(monkeypatch):
+    ctx = context()
+    ctx.inputs["risk"] = dict(distributions(), draws=2, correlation_order=["local_content"],
+                              correlation=[[1]], distributions={
+                                  "local_content": {"kind": "uniform", "lower": 0.2, "upper": 0.8},
+                              })
+    from kendal.risk import _Evaluation
+    monkeypatch.setattr(_Evaluation, "_evaluate", lambda self, changed: (
+        {metric_id: Decimal(0) for metric_id in ("fnpv", "enpv", "funding_gap")}, {}
+    ))
+    report = run(ctx)["diagnostics"]
+    assert report["sensitivities"]["capex_multiplier"]["coverage"]["fnpv"] == "no_response_observed"
+    assert report["sensitivities"]["local_content"]["status"] == "not_modeled"
+    assert report["monte_carlo"]["reason_codes"] == ["DOMAIN_PATH_NOT_MODELED"]

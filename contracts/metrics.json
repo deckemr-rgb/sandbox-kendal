@@ -117,7 +117,7 @@
     "method_id": "finance.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2,
+    "display_decimals": 0,
     "formula": "Tahun pertama ketika kesenjangan residual mencapai puncak."
   },
   {
@@ -228,7 +228,7 @@
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
     "display_decimals": 0,
-    "formula": "Pendapatan operasi minimum ditambah penerimaan dari tarif ? volume yang ditangani."
+    "formula": "Pendapatan operasi minimum ditambah penerimaan dari tarif × volume yang ditangani."
   },
   {
     "metric_id": "regional_direct",
@@ -371,7 +371,7 @@
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
     "display_decimals": 2,
-    "formula": "Perubahan belanja konstruksi ? koefisien FTE-tahun per satuan belanja."
+    "formula": "Perubahan belanja konstruksi × koefisien FTE-tahun per satuan belanja."
   },
   {
     "metric_id": "operation_fte",
@@ -382,7 +382,7 @@
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
     "display_decimals": 2,
-    "formula": "Perubahan penjualan operasi ? koefisien FTE tahunan."
+    "formula": "Perubahan penjualan operasi × koefisien FTE tahunan."
   },
   {
     "metric_id": "local_hires",
@@ -437,7 +437,7 @@
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
     "display_decimals": 2,
-    "formula": "Jumlah volume aktivitas proyek ? intensitas emisi pada batas inventaris."
+    "formula": "Jumlah volume aktivitas proyek × intensitas emisi pada batas inventaris."
   },
   {
     "metric_id": "emissions_baseline",
@@ -448,7 +448,7 @@
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
     "display_decimals": 2,
-    "formula": "Jumlah volume aktivitas pembanding ? intensitas emisi pada batas inventaris yang sama."
+    "formula": "Jumlah volume aktivitas pembanding × intensitas emisi pada batas inventaris yang sama."
   },
   {
     "metric_id": "emissions_net",
@@ -579,7 +579,7 @@
     "method_id": "activity.v1",
     "comparison_basis": "Wilayah, fase, kelompok, periode, unit, dan basis harga yang sama",
     "aggregation": "Ikuti definisi metode untuk periode atau geografi",
-    "display_decimals": 2,
+    "display_decimals": 0,
     "formula": "Tahun mulai operasi kasus sesudah pergeseran jadwal dan aturan tahap yang berlaku."
   }
 ]

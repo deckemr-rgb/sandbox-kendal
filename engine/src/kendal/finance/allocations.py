@@ -56,6 +56,19 @@ class Parameters:
         return value
 
 
+def effective_asset_register(project, finance_inputs):
+    definitions = project.get("annual_cashflow_inputs", {}).get("assets")
+    overrides = finance_inputs.get("assets")
+    registry = {}
+    for records in (definitions, overrides):
+        if records is None:
+            continue
+        if len({asset["asset_id"] for asset in records}) != len(records):
+            raise FinanceInputError("DUPLICATE_ASSET_ID", "Asset appears twice in a cost table")
+        registry.update((asset["asset_id"], asset) for asset in records)
+    return registry
+
+
 def actual_schedule(params):
     delay = params.get("operation_delay_years", 0)
     if delay is None or delay < 0 or delay != delay.to_integral_value():
@@ -226,15 +239,7 @@ class Allocation:
         if not self.schedule:
             return
         # The finance table overrides the matching ProjectSpec asset, once per ID.
-        definitions = self.project.get("annual_cashflow_inputs", {}).get("assets")
-        overrides = self.params.finance.get("assets")
-        registry = {}
-        for records in (definitions, overrides):
-            if records is None:
-                continue
-            if len({asset["asset_id"] for asset in records}) != len(records):
-                raise FinanceInputError("DUPLICATE_ASSET_ID", "Asset appears twice in a cost table")
-            registry.update((asset["asset_id"], asset) for asset in records)
+        registry = effective_asset_register(self.project, self.params.finance)
         if not registry:
             self.params.missing.add("assets")
             for phase, schedule in self.schedule.items():

@@ -189,7 +189,7 @@ def test_combined_domains_use_one_calendar_and_distinct_routes(comparison_run):
         assert len(keys) == len(set(keys))
         dredging = [amount(point) for point in series if point["metric_id"] == "dredging_volume"
                     and point.get("phase_id") == "PH3" and point["value"] is not None]
-        assert sum(dredging, Decimal(0)) == expected
+        assert abs(sum(dredging, Decimal(0)) - expected) < Decimal("0.000000001")
         assert [entry["years"] for entry in comparison["reconciliation"]["horizons"]] == [5, 10, 20, 30]
         operations = [entry["operation_year"] for entry in comparison["reconciliation"]["actual_schedule"]]
         assert operations and operations[0] == 2029

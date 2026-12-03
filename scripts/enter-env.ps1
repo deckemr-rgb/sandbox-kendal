@@ -20,3 +20,15 @@ $env:PYTHONPYCACHEPREFIX = Join-Path $ResolvedRoot '.cache/py'
 $env:PYTHONPATH = Join-Path $ResolvedRoot 'engine/src'
 $env:NEXT_TELEMETRY_DISABLED = '1'
 if (-not $env:SANDBOX_RUNTIME_DIR) { $env:SANDBOX_RUNTIME_DIR = Join-Path $ResolvedRoot '.runtime' }
+
+function Stop-SandboxListener([Diagnostics.Process]$Launcher, [int]$Port) {
+    if ($null -eq $Launcher) { return }
+    $bound = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
+    foreach ($connection in $bound) {
+        $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($connection.OwningProcess)"
+        if ($owner -and ($owner.ProcessId -eq $Launcher.Id -or $owner.ParentProcessId -eq $Launcher.Id)) {
+            Stop-Process -Id $owner.ProcessId -ErrorAction SilentlyContinue
+        }
+    }
+    if (-not $Launcher.HasExited) { Stop-Process -InputObject $Launcher -ErrorAction SilentlyContinue }
+}

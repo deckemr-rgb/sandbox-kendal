@@ -16,7 +16,7 @@ INDICATORS = {
 
 
 class Distribution:
-    def __init__(self, config, evidence, years, geographies):
+    def __init__(self, config, evidence, years, geographies, scenario_ref, baseline_ref):
         self.evidence = evidence
         self.geographies = geographies
         self.cells = defaultdict(list)
@@ -28,7 +28,8 @@ class Distribution:
                     or cell.get("year") not in years):
                 self.invalid = True
                 break
-            self.cells[cell["year"], cell["metric_id"]].append(cell)
+            if (cell.get("scenario_version_id"), cell.get("baseline_version_id")) == (scenario_ref, baseline_ref):
+                self.cells[cell["year"], cell["metric_id"]].append(cell)
 
     def at(self, year, emit):
         for indicator, (unit, gap) in INDICATORS.items():

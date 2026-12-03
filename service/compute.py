@@ -110,7 +110,7 @@ def _allocation_ledger(*results):
     return validate_ledger(list(rows.values()))
 
 
-def _decision_rows(context, decisions, annual, delivery_gate):
+def _decision_rows(context, decisions, annual, delivery_gate, mitigation):
     index = {row["metric_id"]: row["value"] for row in decisions}
     fnpv, gap, enpv = (None if index.get(key) is None else Decimal(index[key])
                        for key in ("fnpv", "funding_gap", "enpv"))
@@ -147,6 +147,18 @@ def _decision_rows(context, decisions, annual, delivery_gate):
     if delivery_gate.get("gate_met_in_planned_year") is False:
         finance_conditions.append("Tinjau ulang jadwal Tahap 3 karena ambang utilisasi Tahap 2 belum tercapai.")
         finance_status = "constrained"
+    permits = context.project.get("permit_constraints", ())
+    environmental_conditions = ["Verifikasi batimetri, habitat, izin, dan ambang dampak."]
+    environmental_conditions.extend(f"Kendala terbuka: {constraint}." for constraint in permits)
+    amount = mitigation.get("amount_idr")
+    if amount is None:
+        environmental_conditions.append("Anggaran mitigasi belum tersedia.")
+    elif Decimal(amount) > 0:
+        environmental_conditions.append(f"Alokasi mitigasi dalam model: {amount} IDR riil. Verifikasi komitmen pendanaan.")
+    else:
+        environmental_conditions.append("Model belum mengalokasikan biaya mitigasi.")
+    if mitigation.get("description"):
+        environmental_conditions.append(mitigation["description"])
     rows = (
         ("finance", finance_status, finance_reason, finance_conditions,
          "Pengelola proyek dan penyandang dana", ["Saldo kas, gap pendanaan dan DSCR jika ada utang"]),
@@ -158,9 +170,8 @@ def _decision_rows(context, decisions, annual, delivery_gate):
          ["Verifikasi distribusi manfaat dan beban.", "Anggarkan mitigasi akses mata pencaharian."],
          "Pemkab dan pengelola proyek", ["FTE lokal, akses nelayan, beban lalu lintas"]),
         ("environment", "missing_input", environmental_reason,
-         ["Verifikasi batimetri, habitat, izin, dan ambang dampak.",
-          "Tetapkan biaya dan sumber dana mitigasi sebelum pelaksanaan."],
-         "Pengelola proyek dan instansi lingkungan", ["Emisi, kekeruhan, sedimen dan risiko rob"]),
+         environmental_conditions, mitigation.get("responsible_party") or "Pengelola proyek dan instansi lingkungan",
+         ["Emisi, kekeruhan, sedimen dan risiko rob"]),
         ("evidence", "missing_input", evidence_reason,
          ["Verifikasi data primer, lisensi, metode dan persetujuan yang berlaku."],
          "Pemilik data dan penelaah", ["Versi dan tanggal sumber, kelengkapan izin, status verifikasi"]),
@@ -209,6 +220,26 @@ def _comparison(payload, case, provenance):
         if intake["diagnostics"].get("status") in PARTIAL_STATUSES:
             # A rejected ledger cannot become the basis of fallback calculations.
             gaps.add("LEDGER_OR_EVIDENCE_NOT_VALIDATED")
+        elif any(item["diagnostics"].get("status") not in {"illustrative", "computed"}
+                 for item in (case_activity, base_activity)):
+            gap = "SHARED_ACTIVITY_UNAVAILABLE"
+            gaps.add(gap)
+            # Asset volumes and missing layer indicators survive the activity failure.
+            independent = _call(environment, context)
+            series = [point for point in independent["metrics"]
+                      if not point["metric_id"].startswith("emissions_")]
+            series.extend(
+                metric(context, name, None, unit, method, reason_codes=[gap])
+                for name, unit, method in (("fnpv", "IDR", "finance.v1"), ("enpv", "IDR", "finance.v1"),
+                                           ("funding_gap", "IDR", "finance.v1"))
+            )
+            series.extend(
+                metric(context, name, None, "tCO₂e", "environment.v1", year=year, reason_codes=[gap])
+                for name in ("emissions_project", "emissions_baseline", "emissions_net")
+                for year in context.years
+            )
+            results = [module_result(series)]
+            reconciliation["activity_status"] = "missing_input"
         else:
             base_upstream = dict(upstream, forecast=base_forecast, activity=base_activity, data=intake)
             base_context = replace(baseline_context, activity=base_ledger, baseline_activity=base_ledger,
@@ -233,7 +264,7 @@ def _comparison(payload, case, provenance):
             if mitigation:
                 financing["mitigation"] = {key: mitigation[key] for key in (
                     "booking_owner", "booking_key", "amount_idr", "assumption_ids", "price_basis",
-                    "residual_risk", "residual_reason_codes",
+                    "description", "responsible_party", "residual_risk", "residual_reason_codes",
                 ) if key in mitigation}
             distribution = _diagnostics(regional_result, "status", "geography_membership", "missing_evidence")
             risks = risk_result["diagnostics"]
@@ -281,7 +312,8 @@ def _comparison(payload, case, provenance):
         "scenario_ref": case["scenario_version_id"], "series": series, "decision_metrics": decisions,
         "financing": financing, "distribution": distribution, "risks": risks,
         "reconciliation": reconciliation, "missing_evidence": sorted(gaps), "provenance": prov,
-        "decisions": _decision_rows(context, decisions, series, reconciliation.get("phase_three_gate", {})),
+        "decisions": _decision_rows(context, decisions, series, reconciliation.get("phase_three_gate", {}),
+                                    financing.get("mitigation", {})),
     }, any(row["status"] in {"missing_input", "failed"} for row in points) or any(
         row.get("status") in PARTIAL_STATUSES for row in diagnostic_modules.values()) or not results
 

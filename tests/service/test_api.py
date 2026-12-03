@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from decimal import Decimal
 import csv
+import re
 from io import StringIO
 import sqlite3
 from time import monotonic, sleep
@@ -110,7 +111,8 @@ def test_partial_bundle_and_three_persisted_exports(tmp_path):
     label = '<script>alert("uji")</script>'
     demo["inputs"]["regional"]["distribution"] = [{
         "metric_id": "fishers_access", "year": 2026, "geography_id": "33.24",
-        "beneficiary_group_id": "group-private-test", "project_value": "999997", "baseline_value": "999991",
+        "beneficiary_group_id": "group-private-test", "project_value": "999999997", "baseline_value": "999999991",
+        "scenario_version_id": "baseline-identik@1", "baseline_version_id": "tanpa-proyek@1",
         "project_count": 1, "baseline_count": 2, "min_sample": 10, "release_allowed": True,
         "source_ids": ["SYN-KENDAL-V1"],
     }]
@@ -168,7 +170,7 @@ def test_partial_bundle_and_three_persisted_exports(tmp_path):
         assert "@media print" in html_response.text
         for export in (json_response, csv_response, html_response):
             assert "group-private-test" not in export.text
-            assert "999997" not in export.text
+            assert re.search(r"(?<![\d.])99999999[17](?![\d.])", export.text) is None
 
 
 def test_restart_fences_interrupted_attempt_and_retry_remains_pinned(tmp_path):
@@ -405,3 +407,53 @@ def test_integral_json_numbers_are_saved_as_engine_integers(tmp_path):
         for phase in saved["phase_schedule"]:
             assert type(phase["construction_start_year"]) is int
             assert type(phase["operation_year"]) is int
+
+
+def test_rejects_relabeling_snapshot_price_year(tmp_path):
+    variant = deepcopy(fixture("demo")["scenarios"][0])
+    variant.update(scenario_id="basis-salah", scenario_version_id="basis-salah@1", real_base_year=2025)
+    for row in variant["assumptions"]:
+        if row.get("price_basis"):
+            row["price_basis"] = "IDR real 2025"
+    with TestClient(app_at(tmp_path)) as client:
+        response = client.post("/v1/scenarios", json={"scenario": variant})
+        assert response.status_code == 422
+        assert "real_base_year" in response.json()["fields"]
+
+
+def test_missing_activity_blocks_dependent_amounts_but_valid_empty_ledger_does_not(tmp_path, monkeypatch):
+    source = small_demo()
+    del source["inputs"]["activity"]["alternate_route_share"]
+    request = {"baseline_ref": "tanpa-proyek@1", "scenario_version_ids": ["tanpa-proyek@1", "aktivasi@1"]}
+    with TestClient(app_at(tmp_path / "missing", source)) as client:
+        run = submit(client, request)
+        assert wait_for_run(client, run["run_id"])["status"] == "partial"
+        case = client.get(f"/v1/runs/{run['run_id']}/comparison").json()["comparisons"][0]
+        rows = case["decision_metrics"] + case["series"]
+        blocked = [row for row in rows if row["metric_id"] in ("fnpv", "enpv", "funding_gap", "emissions_net")]
+        assert blocked and all(row["value"] is None and "SHARED_ACTIVITY_UNAVAILABLE" in row["reason_codes"] for row in blocked)
+        assert any(row["metric_id"] == "dredging_volume" and row["value"] not in (None, "0") for row in rows)
+    monkeypatch.setattr(activity, "run", lambda context: module_result(diagnostics={"status": "illustrative"}))
+    with TestClient(app_at(tmp_path / "valid")) as client:
+        run = submit(client, request)
+        assert wait_for_run(client, run["run_id"])["status"] == "partial"
+        case = client.get(f"/v1/runs/{run['run_id']}/comparison").json()["comparisons"][0]
+        assert next(row["value"] for row in case["decision_metrics"] if row["metric_id"] == "fnpv") is not None
+
+
+def test_positive_finance_keeps_permit_and_mitigation_constraints():
+    from kendal.contract import Context, metric
+    from service.compute import _decision_rows
+
+    demo = fixture("demo")
+    context = Context(demo["project"], demo["scenarios"][1], demo["scenarios"][0],
+                      demo["snapshot"], demo["inputs"])
+    numbers = [metric(context, name, value, "IDR", "finance.v1")
+               for name, value in (("fnpv", 10), ("funding_gap", 0), ("enpv", 10))]
+    result = _decision_rows(context, numbers, [], {}, {"amount_idr": "100",
+                            "responsible_party": "Operator", "description": "Pemantauan kekeruhan"})
+    environment = next(row for row in result if row["dimension"] == "environment")
+    assert environment["status"] == "missing_input"
+    assert environment["responsible_party"] == "Operator"
+    assert any("Batimetri datum LWS" in row for row in environment["conditions"])
+    assert any("100 IDR" in row for row in environment["conditions"])

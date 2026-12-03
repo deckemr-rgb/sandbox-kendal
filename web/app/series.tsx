@@ -9,7 +9,7 @@ export const palette = ["#2454d3", "#a14b16", "#087768", "#7b4695", "#a22352", "
 const intervalLabels: Record<string, string> = { scenario: "Rentang skenario", projection: "Interval proyeksi", parameter: "Interval parameter" };
 
 export function metricValue(point: Point, catalog: Catalog) {
-  return amount(point.value, catalog[point.metric_id]?.display_decimals ?? 0);
+  return amount(point.value, catalog[point.metric_id]?.display_decimals ?? 0, point.unit !== "tahun");
 }
 
 export function pointStatus(point: Point) {

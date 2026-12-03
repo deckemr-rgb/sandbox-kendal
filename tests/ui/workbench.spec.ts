@@ -150,3 +150,12 @@ test("paket beku lama tetap terbaca setelah koneksi status pulih", async ({ page
   await page.reload();
   await expect(page.getByRole("heading", { name: "Lima dimensi keputusan" })).toBeVisible();
 });
+
+test("mendukung satu opsi terhadap versi pembanding", async ({ page }) => {
+  await page.goto("/");
+  const selected = page.locator('input[type="checkbox"]:checked');
+  await expect(selected).toHaveCount(2);
+  await selected.last().uncheck();
+  await expect(selected).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Jalankan perbandingan" })).toBeEnabled();
+});

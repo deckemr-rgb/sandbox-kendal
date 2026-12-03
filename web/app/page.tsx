@@ -188,7 +188,7 @@ export default function Page() {
           <section className="panel compare-setup" aria-labelledby="setup-title">
             <div className="section-pad section-heading">
               <div><p className="eyebrow"><GitCompareArrows size={15}/> SET PERBANDINGAN</p><h2 id="setup-title">Opsi investasi</h2></div>
-              <button className="btn primary" disabled={active.length < 2 || busy} onClick={() => baseline && void submit({
+              <button className="btn primary" disabled={active.length === 0 || busy} onClick={() => baseline && void submit({
                 baseline_ref: baseline.scenario_version_id, scenario_version_ids: [baseline.scenario_version_id, ...active.map(row => row.scenario_version_id)],
               })}>{busy ? <LoaderCircle size={17} className="spin"/> : <Play size={17}/>} Jalankan perbandingan</button>
             </div>
@@ -204,7 +204,7 @@ export default function Page() {
                 <p className="muted">{baseline ? `Snapshot ${baseline.snapshot_id} · Seed ${baseline.seed}` : "Versi tanpa proyek belum tersedia."}</p>
               </div>
               <fieldset className="bare option-block" disabled={busy}>
-                <legend>Pilih minimal dua opsi yang sepadan</legend>
+                <legend>Pilih satu atau lebih opsi yang sepadan</legend>
                 <div className="option-grid">{options.map(row => {
                   const checked = chosen.includes(row.scenario_version_id);
                   return <label className={"option" + (checked ? " selected" : "")} key={row.scenario_version_id}>

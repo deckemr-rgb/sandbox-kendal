@@ -200,6 +200,8 @@ def test_fiscal_recipient_and_social_privacy(case):
         "year": YEAR, "geography_id": "33.24", "project_value": "123456.789",
         "baseline_value": "1", "source_ids": [SOURCE],
     }
+    base.update(scenario_version_id=case.scenario["scenario_version_id"],
+                baseline_version_id=case.baseline["scenario_version_id"])
     case.inputs["regional"]["distribution"] = [
         dict(base, metric_id="fiscal_revenue", beneficiary_group_id="pemkab",
              project_value="12", baseline_value="10"),
@@ -334,3 +336,17 @@ def test_displaced_routes_are_capped_at_matched_physical_growth(case):
     assert result["diagnostics"]["reconciliation"][str(YEAR)]["displaced_first_round_idr"] == "10"
     assert point(result, "regional_displacement", "33-rest")["value"] == "8.75"
     assert point(result, "regional_displacement", "outside-33")["value"] == "6.5"
+
+
+def test_fiscal_distribution_is_specific_to_exact_scenario_pair(case):
+    case.inputs["regional"]["distribution"] = [{
+        "metric_id": "fiscal_revenue", "year": 2035, "geography_id": "33.24",
+        "scenario_version_id": case.scenario["scenario_version_id"],
+        "baseline_version_id": case.baseline["scenario_version_id"],
+        "beneficiary_group_id": "pemkab", "project_value": 12, "baseline_value": 10,
+        "source_ids": ["SYN-KENDAL-V1"],
+    }]
+    linked = run(case)
+    assert any(row["metric_id"] == "fiscal_revenue" and row["value"] == "2" for row in linked["metrics"])
+    other = replace(case, scenario=case.scenario | {"scenario_version_id": "other@1", "scenario_id": "other"})
+    assert all(row["value"] is None for row in run(other)["metrics"] if row["metric_id"] == "fiscal_revenue")

@@ -12,6 +12,7 @@ if ($EvidenceName -notmatch '^[A-Za-z0-9_-]+$' -or $ReplayPort -in @(3020, 3040,
 if (Get-NetTCPConnection -State Listen -LocalPort $ReplayPort -ErrorAction SilentlyContinue) {
     throw "Port replay $ReplayPort sudah digunakan."
 }
+if (git -C $Root status --porcelain) { throw 'Gunakan checkout bersih untuk replay SHA yang sama.' }
 
 $uiUri = [Uri]$UiUrl
 if ($uiUri.Scheme -ne 'http' -or $uiUri.Host -ne '127.0.0.1' -or $uiUri.Port -in @(3020, $ReplayPort)) {
@@ -56,7 +57,7 @@ try {
     Write-Output "Bukti acceptance di $evidence"
 } finally {
     Pop-Location
-    if ($null -ne $process -and -not $process.HasExited) { Stop-Process -InputObject $process }
+    Stop-SandboxListener $process $ReplayPort
     foreach ($name in $savedEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name], 'Process')
     }

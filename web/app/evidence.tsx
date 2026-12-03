@@ -170,15 +170,15 @@ export function Evidence({ bundle, catalog, scenarios, inspect }: {
           {cards.map(({ side, unit, card }) => {
             const selected = typeof card.selected_model === "string" ? card.selected_model : "";
             const score = object(object(card.scores)[selected]);
-            const percent = typeof score.coverage === "number" ? amount(score.coverage * 100, 1) + "%" : "?";
+            const percent = typeof score.coverage === "number" ? amount(score.coverage * 100, 1) + "%" : "—";
             return <article className="mini-panel" key={side + unit}>
-              <h3>{side === "case" ? "Kasus proyek" : "Pembanding"} ? {unit}</h3>
+              <h3>{side === "case" ? "Kasus proyek" : "Pembanding"} · {unit}</h3>
               <dl className="metadata compact">
                 <div><dt>Model terpilih</dt><dd>{display(card.selected_model)}</dd></div>
                 <div><dt>Pembanding backtest</dt><dd>{display(card.benchmark)}</dd></div>
                 <div><dt>Origin prakiraan</dt><dd>{display(card.forecast_origin)}</dd></div>
-                <div><dt>Observasi dan lipatan</dt><dd>{display(card.observations)} observasi ? {display(score.folds)} lipatan</dd></div>
-                <div><dt>MAE dan bias</dt><dd>{amount(typeof score.mae === "number" ? score.mae : null, 2)} ? {amount(typeof score.bias === "number" ? score.bias : null, 2)} {unit}</dd></div>
+                <div><dt>Observasi dan lipatan</dt><dd>{display(card.observations)} observasi · {display(score.folds)} lipatan</dd></div>
+                <div><dt>MAE dan bias</dt><dd>{amount(typeof score.mae === "number" ? score.mae : null, 2)} · {amount(typeof score.bias === "number" ? score.bias : null, 2)} {unit}</dd></div>
                 <div><dt>Cakupan interval</dt><dd>{percent}</dd></div>
                 <div><dt>Validasi antarwilayah</dt><dd>{card.geographic_holdout === "unavailable" ? "Belum tersedia" : display(card.geographic_holdout)}</dd></div>
                 {card.fallback_reason != null && <div><dt>Alasan fallback</dt><dd>{display(card.fallback_reason)}</dd></div>}

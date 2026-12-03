@@ -337,11 +337,15 @@ def run(context: Context, *, evaluator=None, evaluator_proxies=None) -> dict:
     bounds, missing = _bounds(context.scenario, sources)
     evaluate = _Evaluation(context, bounds, evaluator)
     reference = _case("reference", {}, evaluate)
-    sensitivities = {
-        name: (_sensitivity(name, bounds[name], reference, evaluate) if name in bounds
-               else {"status": "missing_input", "reason_codes": [missing[name]]})
-        for name in FACTORS
-    }
+    unmodeled = {"local_content", "coastal_risk_multiplier"} if evaluator is None else set()
+    sensitivities = {}
+    for name in FACTORS:
+        if name in unmodeled:
+            sensitivities[name] = {"status": "not_modeled", "reason_codes": ["DOMAIN_PATH_NOT_MODELED"]}
+        elif name in bounds:
+            sensitivities[name] = _sensitivity(name, bounds[name], reference, evaluate)
+        else:
+            sensitivities[name] = {"status": "missing_input", "reason_codes": [missing[name]]}
     named_cases = {
         case_id: _case(case_id, {name: getattr(bounds[name], FACTORS[name]) for name in names
                                  if name in bounds}, evaluate,
@@ -351,10 +355,16 @@ def run(context: Context, *, evaluator=None, evaluator_proxies=None) -> dict:
     tested = [*named_cases.values(), reference]
     tested.extend(result[side] for result in sensitivities.values() if "low" in result
                   for side in ("low", "high"))
-    sampling = simulate(context.inputs.get("risk", {}), bounds, context.scenario["seed"],
-                        lambda values: evaluate(values)[0], EVENTS)
+    sampling_config = context.inputs.get("risk", {})
+    distributions = sampling_config.get("distributions")
+    if isinstance(distributions, dict) and distributions.keys() & unmodeled:
+        sampling = {"status": "missing_input", "seed": context.scenario["seed"],
+                    "reason_codes": ["DOMAIN_PATH_NOT_MODELED"]}
+    else:
+        sampling = simulate(sampling_config, bounds, context.scenario["seed"],
+                            lambda values: evaluate(values)[0], EVENTS)
     funding_basis = f'IDR real {context.scenario["real_base_year"]}'
-    full = (not missing and sampling["status"] == "illustrative"
+    full = (not missing and not unmodeled and sampling["status"] == "illustrative"
             and all(value is not None for case in tested for value in case["outcomes"].values()))
     result = {
         "status": "illustrative" if full else "partial",
@@ -362,6 +372,7 @@ def run(context: Context, *, evaluator=None, evaluator_proxies=None) -> dict:
         "horizon": [context.scenario["start_year"], context.scenario["end_year"]],
         "unit": "IDR", "price_basis": funding_basis, "reference": reference,
         "sensitivities": sensitivities, "ranking": _ranking(sensitivities),
+        "unmodeled_factors": sorted(unmodeled),
         "stress_tests": named_cases, "worst_tested": _worst(tested), "monte_carlo": sampling,
         "worst_tested_scope": "reference_and_deterministic_endpoints",
         "shared_shock_rule": "same relative change; same additive change when project reference is zero",

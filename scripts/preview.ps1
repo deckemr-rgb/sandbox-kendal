@@ -33,6 +33,7 @@ try {
             throw "Port $Port sudah digunakan."
         }
     }
+    if (git status --porcelain) { throw 'Commit perubahan Sandbox sebelum preview yang mematok SHA.' }
     $env:SANDBOX_CODE_REF = (git rev-parse HEAD).Trim()
     if ($LASTEXITCODE) { throw 'SHA Sandbox tidak tersedia.' }
     $Python = Join-Path $Root '.venv/Scripts/python.exe'
@@ -41,15 +42,14 @@ try {
     Wait-Http "$Api/health" $ApiProcess
     $UiProcess = Start-Process -FilePath $Node -ArgumentList @('web/node_modules/next/dist/bin/next','start','web','-H','127.0.0.1','-p',"$UiPort") -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$Root/.runtime/ui-$UiPort.stdout.log" -RedirectStandardError "$Root/.runtime/ui-$UiPort.stderr.log"
     Wait-Http "$Ui/api/health" $UiProcess
-    $Record = [ordered]@{ ui = $Ui; api = $Api; ui_pid = $UiProcess.Id; api_pid = $ApiProcess.Id; code_ref = $env:SANDBOX_CODE_REF }
+    $BoundApi = (Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort $ApiPort).OwningProcess
+    $Record = [ordered]@{ ui = $Ui; api = $Api; ui_pid = $UiProcess.Id; api_pid = $BoundApi;
+                          api_launcher_pid = $ApiProcess.Id; code_ref = $env:SANDBOX_CODE_REF }
     $Record | ConvertTo-Json | Set-Content -LiteralPath $PreviewRecord -Encoding UTF8
     $Record | ConvertTo-Json
 } catch {
-    foreach ($Process in @($UiProcess, $ApiProcess)) {
-        if ($null -ne $Process -and -not $Process.HasExited) {
-            Stop-Process -InputObject $Process -ErrorAction SilentlyContinue
-        }
-    }
+    Stop-SandboxListener $UiProcess $UiPort
+    Stop-SandboxListener $ApiProcess $ApiPort
     throw
 } finally {
     Pop-Location

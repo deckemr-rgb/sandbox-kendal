@@ -179,6 +179,7 @@ function RiskPanel({ bundle, catalog }: { bundle: Bundle; catalog: Catalog }) {
       const sampling = object(risk.monte_carlo);
       const outcomes = Object.entries(object(sampling.outcomes));
       const sensitivities = object(risk.sensitivities);
+      const unmodeled = Array.isArray(risk.unmodeled_factors) ? risk.unmodeled_factors : [];
       const ranking = Object.entries(object(risk.ranking)).flatMap(([metric, rows]) => Array.isArray(rows) ? rows.map((item, i) => ({ metric, rank: i + 1, ...object(item) })) : []) as
         { metric: string; rank: number; factor?: string; span?: string }[];
       const unit = typeof risk.unit === "string" ? risk.unit : "";
@@ -187,6 +188,7 @@ function RiskPanel({ bundle, catalog }: { bundle: Bundle; catalog: Catalog }) {
         <summary>{scenarioLabel(bundle.scenarios, c.scenario_ref)}</summary><div className="detail-body stack-sm">
           {!Object.keys(risk).length ? <p>Diagnostik risiko belum tersedia.</p> : <>
             <p className="muted">Seed {display(risk.seed)} · Basis {basis || "belum tersedia"} · {typeof risk.status === "string" ? statusLabel(risk.status) : "Cakupan sesuai paket hasil"}</p>
+            {unmodeled.length > 0 && <p className="muted">Jalur dampak yang masih memerlukan model tersendiri: {unmodeled.map(key => assumptionNames[key] ?? key).join(", ")}.</p>}
             {stress.length > 0 && <div className="scroll-table"><table aria-label="Skenario stres"><thead><tr><th>Skenario stres</th>{["fnpv", "enpv", "funding_gap"].map(key => <th key={key}>{catalog[key]?.label ?? key}</th>)}<th>Status</th></tr></thead>
               <tbody>{stress.map(([key, value]) => {
                 const item = object(value);

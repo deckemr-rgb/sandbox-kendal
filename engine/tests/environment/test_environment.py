@@ -175,9 +175,9 @@ def test_identical_clone_reuses_available_shared_rows_on_both_sides():
 
 def test_missing_residual_package_keeps_short_path_partial():
     ctx = context()
-    assets = ctx.project["annual_cashflow_inputs"]["assets"]
-    assets[:] = [asset for asset in assets
-                 if not (asset["phase_id"] == "PH3" and asset["depth_path"] == -12)]
+    for register in (ctx.project["annual_cashflow_inputs"], ctx.inputs["finance"]):
+        register["assets"] = [asset for asset in register["assets"]
+                              if not (asset["phase_id"] == "PH3" and asset["depth_path"] == -12)]
     result = run(ctx)
     point_row = point(result, "dredging_volume", 2038, "PH3")
     assert point_row["value"] is None
@@ -194,3 +194,14 @@ def test_shared_operation_year_is_used_without_counting_delay_twice():
     assert point(result, "dredging_volume", 2030)["value"] == "0"
     assert point(result, "sedimentation", 2033)["value"] == "70000"
     assert result["diagnostics"]["project_operation_years"]["PH2"] == 2037
+
+
+def test_effective_asset_override_updates_volume_and_partial_emissions_labels():
+    ctx = context()
+    asset = next(a for a in ctx.inputs["finance"]["assets"] if a["asset_id"] == "KDL-ALUR-01/T1/-7")
+    asset["dredge_m3"] = 800_000
+    result = run(ctx)
+    assert point(result, "dredging_volume", 2027, "PH1")["value"] == "400000"
+    emissions = point(result, "emissions_project", 2027, "PH1")
+    assert emissions["value"] == "168"
+    assert "PARTIAL_INVENTORY_SCOPE" in emissions["reason_codes"]

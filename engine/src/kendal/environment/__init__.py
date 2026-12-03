@@ -4,6 +4,7 @@ from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 
+from kendal.finance.allocations import effective_asset_register
 from kendal.contract import Context, assumption, decimal_text, metric, module_result, validate_ledger
 
 METHOD = "environment.v1"
@@ -152,8 +153,8 @@ class _Inventory:
 
 
 def _capital_dredging(inventory, schedule):
-    source = inventory.context.project.get("annual_cashflow_inputs", {})
-    assets = source.get("assets")
+    assets = effective_asset_register(
+        inventory.context.project, inventory.context.inputs.get("finance", {})).values()
     scenario = inventory.scenario
     depth = scenario["option_depth_lws_m"]
     seen = set()
@@ -183,14 +184,19 @@ def _capital_dredging(inventory, schedule):
         for year in inventory.context.years:
             if not start <= year < operation:
                 continue
-            quantity = None if volume is None else volume / duration
+            installment = None if volume is None else volume / duration
+            last = year == operation - 1
+            quantity = (None if installment is None else volume - installment * (duration - 1)
+                        if last else installment)
+            share = ONE / duration
+            fraction = ONE - share * (duration - 1) if last else share
             allocation = {
                 "allocation_id": f"env/dredge/{year}/{sha256(asset_id.encode()).hexdigest()}",
                 "scenario_version_id": scenario["scenario_version_id"], "asset_id": asset_id,
                 "geography_id": inventory.context.geography_id, "phase_id": phase,
                 "year": year, "channel_id": "environment.capital_dredging",
                 "quantity": _text(quantity), "unit": "m³",
-                "fraction": decimal_text(ONE / duration), "linked_source_ids": [],
+                "fraction": decimal_text(fraction), "linked_source_ids": [],
             }
             inventory.add(year, "capital_dredging", quantity, "m³", phase=phase,
                           activity_id=asset_id, allocation=allocation, reason="DREDGE_VOLUME_MISSING")
@@ -340,6 +346,8 @@ def _append_totals(context, metrics, project, baseline, year, phase=None):
         ("emissions_net", net, sorted(set(reasons_project + reasons_baseline)),
          sorted(set(assumptions_project + assumptions_baseline))),
     ):
+        if value is not None:
+            reasons = sorted(set(reasons) | {"PARTIAL_INVENTORY_SCOPE"})
         metrics.append(metric(context, key, value, "tCO₂e", METHOD, year=year, phase_id=phase,
                               reason_codes=reasons, assumption_ids=assumptions))
     for key, component in (("dredging_volume", "capital_dredging"),
