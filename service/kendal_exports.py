@@ -244,6 +244,7 @@ def allowed_sources(snapshot, catalog, extra=()):
         blocked.update(children)
     approved = {name for name, row in records.items() if row.get("rights") in AUTHORIZED}
     approved.update(catalog.get("model", {}).get("file_hashes", {}))
+    approved.add("proposal_mitigation")
     approved.update(extra)
     return approved - blocked, blocked
 

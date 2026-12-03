@@ -39,10 +39,14 @@ def test_live_port_cases_and_replay():
         assert len(catalog["examples"]) == 1 and len(catalog["groups"]) == 8
         cases = [(row["id"], {}) for row in catalog["scenario_matrix"]]
         cases += [("program-12", {"demand_multiplier": 0.8}), ("program-14", {"operation_delay_years": 1})]
+        cases += [("program-14", {"capex_multiplier": 1.2, "fx_multiplier": 1.1}),
+                  ("program-12", {"local_content": 0.4})]
         cases.append(("program-12", {"coastal_risk_multiplier": 1.25, "sedimentation_multiplier": 1.25}))
         for case_id, shocks in cases:
             draft = {"proposal_id": "accept-" + uuid4().hex[:10], "case_id": case_id,
                      "parent_version": None, "groups": {}, "patches": [], "shocks": shocks}
+            if "local_content" in shocks:
+                draft["groups"] = {"engineering": {"capacity": {"PH2": "60000"}}}
             if "coastal_risk_multiplier" in shocks:
                 draft["groups"] = {"environment": {"mitigation_cost": "1000000000", "mitigation_year": 2029},
                                    "engineering": {"sediment_case": "combined"}}
@@ -75,6 +79,9 @@ def test_live_port_cases_and_replay():
             if case_id.startswith("program") and not shocks:
                 assert model["finance"]["metrics"]["fnpv"]["value"] is not None
             raw = kendal_model.compare(restored, request["seed"])
+            if "coastal_risk_multiplier" in shocks:
+                assert len(raw["finance"]["mitigation_transactions"]) == 1
+                assert raw["finance"]["metrics"]["mitigation_cost_idr"]["value"] == "1000000000"
             dependencies = run["manifest"]["dependency_hashes"]
             allowed, restricted = allowed_sources(baseline, program, [key for key, digest in dependencies.items() if digest])
             assert canonical_hash(report_result(raw, allowed, restricted)) == run["manifest"]["result_hash"]

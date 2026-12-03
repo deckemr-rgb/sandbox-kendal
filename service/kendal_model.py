@@ -371,6 +371,25 @@ def compare(proposal, seed):
     context, selection = port_context(proposal, seed)
     modeled, baseline = paired_activity(context)
     financial = finance_for_scope(proposal, selection)
+    environment_edits = proposal.get("groups", {}).get("environment", {})
+    amount = environment_edits.get("mitigation_cost")
+    year = environment_edits.get("mitigation_year")
+    if amount is not None:
+        valid_year = year is not None and context.scenario["start_year"] <= int(year) <= context.scenario["end_year"]
+        evidence = [{"source_id": "proposal_mitigation", "sha256": canonical_hash(environment_edits)}]
+        details = {"status": "illustrative" if valid_year else "missing_input",
+                   "reason_codes": ["PROPOSAL_COST_PAYER_UNALLOCATED"] if valid_year else ["MITIGATION_YEAR_REQUIRED"],
+                   "evidence": evidence, "proposal_ref": proposal["proposal_ref"]}
+        financial["metrics"]["mitigation_cost_idr"] = {
+            **details, "unit": "IDR", "basis": "nominal", "value": str(amount) if valid_year else None}
+        financial["metrics"]["mitigation_cost_year"] = {
+            **details, "unit": "tahun", "basis": "calendar", "value": str(year) if valid_year else None}
+        if valid_year:
+            financial["mitigation_transactions"] = [{
+                "allocation_id": "mitigation/" + proposal["proposal_ref"], "year": int(year), "unit": "IDR",
+                "value": str(amount), "payer": "unallocated", "evidence": evidence,
+                "status": "illustrative", "in_source_cashflows": False,
+            }]
     regional = assess_regional(context, modeled, baseline, financial, proposal)
     environment = assess_environment(context, modeled, baseline, financial, proposal)
     environment["diagnostics"]["land_cover_by_patch"] = context.inputs["worldcover_intersections"]
