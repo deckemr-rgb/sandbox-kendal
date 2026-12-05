@@ -1,0 +1,336 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Activity, ArrowDownToLine, BarChart3, Database, Plus, RotateCw, Trash2 } from "lucide-react";
+import "./macro-panel.css";
+
+const endpoint = "/api/v3/kendal/macro";
+const formatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
+type Numeric = number | string | null;
+type Source = { id: string; title: string; publisher: string; url?: string; status?: string;
+  observation_period?: string; released_at?: string; revision_at?: string; geography?: string };
+type Snapshot = { snapshot_id: string; cutoff: string; price_base_year: number; sources: Source[];
+  baseline: { latest_year: number; growth_rate_pct: Partial<Record<Growth, Numeric>>; method?: string };
+  employment?: { year: number; period: string; employed: Numeric; unemployed: Numeric };
+  example?: { id: string; project_type?: string; name: string } };
+type Growth = "low" | "base" | "high";
+type YearResult = {
+  year: number; pdrb_without_real_idr_billion: Numeric; pdrb_with_real_idr_billion: Numeric;
+  pdrb_delta_real_idr_billion: Numeric; growth_without_pct: Numeric; growth_with_pct: Numeric;
+  growth_delta_pp: Numeric; construction_direct_fte_years: Numeric; construction_net_fte_years: Numeric;
+  operation_direct_fte: Numeric; operation_net_fte: Numeric; supplier_fte: Numeric; local_hires: Numeric;
+  leakage_real_idr_billion: Numeric; construction_workers_benchmark?: Numeric; operation_workers_benchmark?: Numeric;
+};
+type Simulation = { run_id: string; snapshot_id: string; status: string; model_version: string;
+  scenario_origin: string; years: YearResult[]; limitations: string[]; sources: Source[];
+  employment_benchmark?: { method?: string } };
+type Placement = { latitude: number; longitude: number; areaM2?: number; villageName?: string;
+  templateId: string; templateVersion?: string | number; templateHash?: string; assetHash?: string;
+  placementId?: string; proposalRef?: string; phase?: string | number; lengthM?: number; widthM?: number;
+  heightM?: number; rotationDeg?: number; geographyVersion?: string; villageId?: string; startYear?: number };
+type DraftRow = { id: number; year: string; spend: string; local: string; va: string; labor: string };
+type CounterRow = { id: number; year: string; displaced: string; alternative: string; jobs: string;
+  alternativeOperation: string; alternativeConstruction: string };
+
+const format = (value: Numeric | undefined) => value === null || value === undefined || value === "" || !Number.isFinite(Number(value))
+  ? "—" : formatter.format(Number(value));
+const optional = (value: string) => value === "" ? undefined : Number(value);
+const fraction = (value: string) => value === "" ? undefined : Number(value) / 100;
+const initialRow = { id: 0, year: "", spend: "", local: "", va: "", labor: "" };
+const emptyCounter = { id: 0, year: "", displaced: "", alternative: "", jobs: "", alternativeOperation: "", alternativeConstruction: "" };
+const labels: Record<Growth, string> = { low: "Rendah", base: "Dasar", high: "Tinggi" };
+const portTypes = new Set(["pelabuhan", "pelabuhan-kendal", "port"]);
+const sourceStatus: Record<string, string> = { available: "Dipakai pada snapshot", after_cutoff: "Rilis setelah cutoff",
+  context: "Konteks", metadata_only: "Metadata", unavailable: "Belum tersedia" };
+
+function safeLink(url: string | undefined) {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" ? parsed.href : undefined;
+  } catch { return undefined; }
+}
+
+async function json<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(url, { cache: "no-store", ...options });
+  const body = await response.json().catch(() => null);
+  if (!response.ok || body === null) {
+    const message = body?.message || body?.detail?.message || (typeof body?.detail === "string" ? body.detail : "");
+    throw new Error(message || (response.status >= 500 ? "Layanan simulasi belum merespons." : "Periksa kembali input simulasi."));
+  }
+  return body as T;
+}
+
+function InputNumber({ label, value, onChange, min = 0, max, step = "any", required }: {
+  label: string; value: string; onChange: (value: string) => void; min?: number; max?: number;
+  step?: string | number; required?: boolean;
+}) {
+  return <label>{label}<input type="number" value={value} onChange={event => onChange(event.target.value)}
+    min={min} max={max} step={step} required={required} inputMode={step === 1 ? "numeric" : "decimal"}/></label>;
+}
+
+function PhaseRows({ title, rows, onChange, onAdd, employment }: {
+  title: string; rows: DraftRow[]; onChange: (rows: DraftRow[]) => void; onAdd: () => void; employment: string;
+}) {
+  return <fieldset className="km-fieldset">
+    <legend>{title}</legend>
+    {rows.map((row, index) => {
+      const set = (key: keyof Omit<DraftRow, "id">, value: string) => onChange(rows.map(item =>
+        item.id === row.id ? { ...item, [key]: value } : item));
+      return <div className="km-row" key={row.id}>
+        <span className="km-row-label">{title} {index + 1}</span>
+        <InputNumber label={"Tahun " + title.toLowerCase() + " " + (index + 1)} value={row.year}
+          onChange={value => set("year", value)} min={2026} max={2070} step={1} required/>
+        <InputNumber label={"Belanja riil " + title.toLowerCase() + " " + (index + 1) + " (Rp miliar)"} value={row.spend}
+          onChange={value => set("spend", value)} required/>
+        <InputNumber label="Porsi belanja Kendal (%)" value={row.local} onChange={value => set("local", value)} max={100}/>
+        <InputNumber label="Porsi nilai tambah (%)" value={row.va} onChange={value => set("va", value)} max={100}/>
+        <InputNumber label={employment} value={row.labor} onChange={value => set("labor", value)}/>
+        <button className="kd-button km-icon-button" type="button" aria-label={"Hapus " + title.toLowerCase() + " " + (index + 1)}
+          onClick={() => onChange(rows.filter(item => item.id !== row.id))}><Trash2 size={16}/></button>
+      </div>;
+    })}
+    <button className="kd-button" type="button" onClick={onAdd} disabled={rows.length >= 40}>
+      <Plus size={16}/> Tambah tahun {title.toLowerCase()}
+    </button>
+  </fieldset>;
+}
+
+function SeriesChart({ rows }: { rows: YearResult[] }) {
+  const series = rows.filter(row => row.pdrb_without_real_idr_billion != null || row.pdrb_with_real_idr_billion != null);
+  if (series.length < 2) return null;
+  const numbers = series.flatMap(row => [row.pdrb_without_real_idr_billion, row.pdrb_with_real_idr_billion])
+    .filter((n): n is string | number => n !== null && Number.isFinite(Number(n))).map(Number);
+  if (!numbers.length) return null;
+  const low = Math.min(...numbers), span = Math.max(...numbers) - low || 1;
+  const path = (key: "pdrb_without_real_idr_billion" | "pdrb_with_real_idr_billion") => {
+    let previous = false;
+    return series.map((row, index) => {
+      if (row[key] == null) { previous = false; return ""; }
+      const x = 15 + 570 * index / (series.length - 1);
+      const y = 132 - 103 * (Number(row[key]) - low) / span;
+      const point = (previous ? "L" : "M") + x.toFixed(2) + "," + y.toFixed(2);
+      previous = true;
+      return point;
+    }).join(" ");
+  };
+  return <div className="km-chart">
+    <div className="km-chart-legend"><span className="km-base">Tanpa proyek</span><span className="km-project">Dengan proyek</span></div>
+    <svg role="img" aria-label="Grafik proyeksi PDRB riil tahunan. Angka lengkap tersedia pada tabel." viewBox="0 0 600 153">
+      <path d="M15 132H585 M15 81H585 M15 29H585" stroke="#dbe7e3" fill="none"/>
+      <path d={path("pdrb_without_real_idr_billion")} stroke="#4d6a83" strokeWidth="2.5" strokeDasharray="6 4" fill="none"/>
+      <path d={path("pdrb_with_real_idr_billion")} stroke="#13745e" strokeWidth="3" fill="none"/>
+    </svg>
+    <div className="km-years"><span>{series[0].year}</span><span>{series.at(-1)?.year}</span></div>
+  </div>;
+}
+
+const pdrbColumns: readonly [keyof YearResult, string][] = [
+  ["pdrb_without_real_idr_billion", "PDRB tanpa proyek"], ["pdrb_with_real_idr_billion", "PDRB dengan proyek"],
+  ["pdrb_delta_real_idr_billion", "Selisih PDRB"], ["growth_without_pct", "Tumbuh tanpa (%)"],
+  ["growth_with_pct", "Tumbuh dengan (%)"], ["growth_delta_pp", "Selisih laju (p.p.)"],
+];
+const employmentColumns: readonly [keyof YearResult, string][] = [
+  ["construction_direct_fte_years", "Konstruksi langsung (FTE-tahun)"], ["construction_net_fte_years", "Konstruksi bersih (FTE-tahun)"],
+  ["operation_direct_fte", "Operasi langsung (FTE)"], ["operation_net_fte", "Operasi bersih (FTE)"],
+  ["construction_workers_benchmark", "Acuan pekerja konstruksi (orang ekuivalen)"],
+  ["operation_workers_benchmark", "Acuan pekerja operasi (orang ekuivalen)"],
+  ["supplier_fte", "Pemasok (FTE)"], ["local_hires", "Rekrutmen warga Kendal (orang)"],
+  ["leakage_real_idr_billion", "Belanja luar Kendal (Rp miliar)"],
+];
+
+function YearTable({ rows, columns, label, caption }: {
+  rows: YearResult[]; columns: readonly [keyof YearResult, string][]; label: string; caption: string;
+}) {
+  return <div className="km-scroll" tabIndex={0} role="region" aria-label={label}>
+    <table><caption>{caption}</caption><thead><tr>
+      <th scope="col">Tahun</th>{columns.map(([key, title]) => <th key={key} scope="col">{title}</th>)}
+    </tr></thead><tbody>
+      {rows.map(row => <tr key={row.year}><th scope="row">{row.year}</th>
+        {columns.map(([key]) => <td key={key}>{format(row[key])}</td>)}
+      </tr>)}
+    </tbody></table>
+  </div>;
+}
+function Sources({ rows }: { rows: Source[] }) {
+  if (!rows.length) return null;
+  return <details className="km-sources"><summary>Sumber data dan periode</summary>
+    <ul>{rows.map(source => <li key={source.id}>
+      {safeLink(source.url) ? <a href={safeLink(source.url)} target="_blank" rel="noreferrer">{source.title}</a> : <strong>{source.title}</strong>}
+      <small>{[source.publisher, source.observation_period, source.geography,
+        source.released_at && "Rilis " + source.released_at, source.revision_at && "Revisi " + source.revision_at,
+        source.status && (sourceStatus[source.status] ?? source.status)].filter(Boolean).join(" · ")}</small>
+    </li>)}</ul></details>;
+}
+
+export function MacroPanel({ projectType, projectName, placement, placementRequired = false }: {
+  projectType: string; projectName?: string; placement?: Placement; placementRequired?: boolean;
+}) {
+  const uid = useId();
+  const nextId = useRef(1);
+  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [snapshotError, setSnapshotError] = useState("");
+  const [snapshotAttempt, setSnapshotAttempt] = useState(0);
+  const [growth, setGrowth] = useState<Growth>("base");
+  const [horizon, setHorizon] = useState("");
+  const [construction, setConstruction] = useState<DraftRow[]>([{ ...initialRow }]);
+  const [operation, setOperation] = useState<DraftRow[]>([]);
+  const [counterfactual, setCounterfactual] = useState<CounterRow[]>([]);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<Simulation>();
+  const placementKey = JSON.stringify({ projectType, projectName, placement });
+  const signature = JSON.stringify({ placementKey, growth, horizon, construction, operation, counterfactual });
+  const [resultSignature, setResultSignature] = useState("");
+  const [replayMessage, setReplayMessage] = useState("");
+  const port = portTypes.has(projectType.toLowerCase());
+  const resultIsStale = result && signature !== resultSignature;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setSnapshotError("");
+    json<Snapshot>(endpoint + "/snapshot", { signal: controller.signal }).then(setSnapshot).catch(error => {
+      if (!controller.signal.aborted) setSnapshotError(error.message);
+    });
+    return () => controller.abort();
+  }, [snapshotAttempt]);
+
+  async function run(event: FormEvent<HTMLFormElement> | null) {
+    event?.preventDefault();
+    if (running || !snapshot || (placementRequired && !placement && event !== null)) return;
+    setError("");
+    const example = event === null;
+    if (!example && !construction.length && !operation.length) {
+      setError("Tambahkan setidaknya satu tahun konstruksi atau operasi.");
+      return;
+    }
+    const phase = (rows: DraftRow[], labor: string) => rows.map(row => ({
+      year: Number(row.year), spend_real_idr_billion: Number(row.spend), local_share: fraction(row.local),
+      value_added_share: fraction(row.va), [labor]: optional(row.labor),
+    }));
+    const base = { growth_scenario: growth };
+    const body = example ? { ...base, example_id: snapshot.example?.id ?? "pelabuhan-kendal" } : {
+      ...base, project_type: projectType, end_year: optional(horizon),
+      construction: phase(construction, "direct_fte_years"), operation: phase(operation, "direct_fte"),
+      counterfactual: counterfactual.map(row => ({
+        year: Number(row.year), displaced_pdrb_real_idr_billion: optional(row.displaced),
+        alternative_pdrb_real_idr_billion: optional(row.alternative), displaced_operation_fte: optional(row.jobs),
+        alternative_operation_fte: optional(row.alternativeOperation), alternative_construction_fte_years: optional(row.alternativeConstruction),
+      })),
+      context: placement ? { template_id: placement.templateId, template_version: placement.templateVersion === undefined ? undefined : String(placement.templateVersion),
+        latitude: placement.latitude, longitude: placement.longitude, area_m2: placement.areaM2,
+        village_name: placement.villageName, placement_id: placement.placementId, proposal_ref: placement.proposalRef,
+        template_hash: placement.templateHash, asset_hash: placement.assetHash, phase: placement.phase === undefined ? undefined : String(placement.phase),
+        length_m: placement.lengthM, width_m: placement.widthM, height_m: placement.heightM, rotation_deg: placement.rotationDeg,
+        geography_version: placement.geographyVersion, village_id: placement.villageId, start_year: placement.startYear } : undefined,
+    };
+    setRunning(true);
+    try {
+      const calculated = await json<Simulation>(endpoint + "/simulate", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      setResult(calculated);
+      setResultSignature(signature);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Simulasi tidak dapat dijalankan.");
+    } finally { setRunning(false); }
+  }
+
+  async function replay() {
+    if (!result) return;
+    setReplayMessage("Memeriksa run tersimpan…");
+    try {
+      const replayed = await json<Simulation>(endpoint + "/runs/" + encodeURIComponent(result.run_id) + "/replay", { method: "POST" });
+      const matches = replayed.run_id === result.run_id && replayed.snapshot_id === result.snapshot_id;
+      setReplayMessage(matches ? "Replay cocok dengan hasil tersimpan." : "Replay berbeda dari hasil tersimpan.");
+    } catch (error) {
+      setReplayMessage(error instanceof Error ? error.message : "Replay gagal.");
+    }
+  }
+
+  const featured = result?.years.find(row => Number(row.pdrb_delta_real_idr_billion) !== 0 && row.pdrb_delta_real_idr_billion != null);
+  return <section className="kd-card kd-padded kd-macro" id="simulasi-makro" aria-labelledby={uid}>
+    <div className="kd-section-head">
+      <div><h2 id={uid}><BarChart3 size={22}/> Simulasi PDRB dan tenaga kerja</h2>
+        <p>{projectName || "Usulan investasi"}{placement?.villageName ? " · " + placement.villageName : ""}</p></div>
+      {snapshot && <span className="km-badge"><Database size={14}/> Data resmi · ADHK {snapshot.price_base_year}</span>}
+    </div>
+    {snapshotError ? <p className="km-message" role="alert">{snapshotError} <button className="kd-button" type="button"
+      onClick={() => setSnapshotAttempt(value => value + 1)}>Muat ulang data resmi</button></p> :
+      !snapshot && <p className="km-message" role="status">Memuat data ekonomi Kendal…</p>}
+    {snapshot && <>
+      <div className="km-context">
+        <p>Isi belanja proyek dalam Rp miliar pada harga konstan {snapshot.price_base_year}. Persentase mengikuti input proyek yang dapat dibuktikan.</p>
+        {snapshot.employment && <p>Baseline tenaga kerja BPS {snapshot.employment.year} · {format(snapshot.employment.employed)} orang bekerja.</p>}
+      </div>
+      {placementRequired && !placement && <p className="km-message" role="status">Tempatkan bangunan pada lokasi yang valid sebelum menjalankan simulasi usulan.</p>}
+      <form onSubmit={run} className="km-form">
+        <fieldset className="km-controls km-fieldset" disabled={running}>
+          <legend>Skenario pembanding</legend>
+          <label>Pertumbuhan tanpa proyek<select value={growth} onChange={event => setGrowth(event.target.value as Growth)}>
+            {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>
+              {label} · {format(snapshot.baseline.growth_rate_pct?.[key as Growth])}%
+            </option>)}
+          </select></label>
+          <InputNumber label="Tahun akhir proyeksi (opsional)" value={horizon} onChange={setHorizon} min={2026} max={2070} step={1}/>
+          {port && snapshot.example && <button className="kd-button" type="button" onClick={() => void run(null)}><Activity size={16}/> Pakai contoh Pelabuhan Kendal</button>}
+        </fieldset>
+        <PhaseRows title="Konstruksi" rows={construction} onChange={setConstruction} employment="Pekerjaan langsung (FTE-tahun)"
+          onAdd={() => { const newRow = { ...initialRow, id: nextId.current++ }; setConstruction(rows => [...rows, newRow]); }}/>
+        <PhaseRows title="Operasi" rows={operation} onChange={setOperation} employment="Pekerjaan langsung (FTE)"
+          onAdd={() => { const newRow = { ...initialRow, id: nextId.current++ }; setOperation(rows => [...rows, newRow]); }}/>
+        <details className="km-sources">
+          <summary>Pengalihan kegiatan dan alternatif dana publik</summary>
+          <p className="km-explain">Masukkan kegiatan ekonomi yang berpindah atau pekerjaan dari penggunaan dana alternatif bila ada bukti.</p>
+          {counterfactual.map((row, index) => {
+            const set = (key: keyof Omit<CounterRow, "id">, value: string) => setCounterfactual(rows =>
+              rows.map(item => item.id === row.id ? { ...item, [key]: value } : item));
+            return <div className="km-row" key={row.id}>
+              <span className="km-row-label">Alternatif {index + 1}</span>
+              <InputNumber label="Tahun pembanding" value={row.year} onChange={value => set("year", value)} min={2026} max={2070} step={1} required/>
+              <InputNumber label="PDRB yang berpindah (Rp miliar)" value={row.displaced} onChange={value => set("displaced", value)}/>
+              <InputNumber label="PDRB dari alternatif dana (Rp miliar)" value={row.alternative} onChange={value => set("alternative", value)}/>
+              <InputNumber label="Pekerjaan operasi yang berpindah (FTE)" value={row.jobs} onChange={value => set("jobs", value)}/>
+              <InputNumber label="Pekerjaan operasi dari alternatif (FTE)" value={row.alternativeOperation} onChange={value => set("alternativeOperation", value)}/>
+              <InputNumber label="Konstruksi dari alternatif (FTE-tahun)" value={row.alternativeConstruction} onChange={value => set("alternativeConstruction", value)}/>
+              <button className="kd-button km-icon-button" type="button" aria-label={"Hapus pembanding " + (index + 1)}
+                onClick={() => setCounterfactual(rows => rows.filter(item => item.id !== row.id))}><Trash2 size={16}/></button>
+            </div>;
+          })}
+          <button className="kd-button" type="button" disabled={counterfactual.length >= 40}
+            onClick={() => { const newRow = { ...emptyCounter, id: nextId.current++ }; setCounterfactual(rows => [...rows, newRow]); }}><Plus size={16}/> Tambah tahun pembanding</button>
+        </details>
+        {error && <p className="km-message" role="alert">{error}</p>}
+        <button className="kd-button kd-primary km-submit" disabled={running || (placementRequired && !placement)}><Activity size={17}/>
+          {running ? "Menghitung…" : "Jalankan simulasi makro"}</button>
+      </form>
+      <Sources rows={snapshot.sources}/>
+    </>}
+    {result && <div className="km-result" aria-live="polite">
+      <div className="kd-section-head">
+        <div><h3>Hasil proyeksi tahunan</h3><p>{result.status === "partial" ? "Hasil parsial" : "Hasil terhitung"}
+          {result.scenario_origin === "built_in_example" ? " · Pelabuhan Kendal" : " · Asumsi usulan"}
+          {featured ? " · Selisih pertama " + format(featured.pdrb_delta_real_idr_billion) + " Rp miliar pada " + featured.year : ""}</p></div>
+        <div className="km-result-actions">
+          <button className="kd-button" type="button" onClick={() => void replay()}><RotateCw size={16}/> Verifikasi replay</button>
+          <a className="kd-button" href={endpoint + "/runs/" + encodeURIComponent(result.run_id) + "/export/json"} download>
+            <ArrowDownToLine size={16}/> Unduh hasil JSON
+          </a>
+        </div>
+      </div>
+      {replayMessage && <p className="km-explain" role="status">{replayMessage}</p>}
+      {resultIsStale && <p className="km-message" role="status">Input atau lokasi berubah. Jalankan kembali untuk hasil terbaru.</p>}
+      <SeriesChart rows={result.years}/>
+      <h4>PDRB dan pertumbuhan</h4>
+      <YearTable rows={result.years} columns={pdrbColumns} label="Tabel PDRB tahunan"
+        caption={"PDRB dalam Rp miliar ADHK " + (snapshot?.price_base_year ?? 2010) + "."}/>
+      <h4>Tenaga kerja dan pengadaan</h4>
+      <YearTable rows={result.years} columns={employmentColumns} label="Tabel tenaga kerja tahunan"
+        caption="Pekerjaan konstruksi, operasi, dan pemasok dengan satuan masing-masing."/>
+      <p className="km-explain">Tanda — menunjukkan hasil belum tersedia. FTE-tahun konstruksi mengukur beban kerja dalam satu tahun; FTE operasi mengukur posisi kerja ekuivalen penuh. Acuan pekerja dari Sakernas dan PDRB sektoral adalah proksi skala kegiatan. Acuan ini tidak dijumlahkan dengan FTE langsung.</p>
+      {!!result.limitations?.length && <details className="km-sources" open><summary>Batas dan asumsi hasil</summary>
+        <ul>{result.limitations.map((limit, index) => <li key={index}>{limit}</li>)}</ul></details>}
+      <p className="km-run">Run <code>{result.run_id}</code> · Model {result.model_version}</p>
+    </div>}
+  </section>;
+}

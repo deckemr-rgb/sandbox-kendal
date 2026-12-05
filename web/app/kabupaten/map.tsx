@@ -34,11 +34,13 @@ type MapExtensions = {
   overlay?: FeatureCollection;
   onObjectSelect?: (id: string) => void;
   onPoint?: (point: LonLat) => void;
+  onSiteDrag?: (point: LonLat) => void;
   onViewport?: (viewport: MapViewport) => void;
   focus?: MapFocus;
   atlasBuildings?: boolean;
   imagery?: boolean;
   condition?: boolean;
+  maxZoom?: number;
 };
 const zeroColor = "#557483", missingColor = "#263a49", negativeColor = "#ef9d91";
 const formatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
@@ -80,17 +82,18 @@ function fallbackShape(geometry: Geometry) {
 }
 
 export function WilayahMap({level, rows, dimension, chosen, site, onSelect, presentation, overlay = emptyOverlay,
-  onObjectSelect, onPoint, onViewport, focus, atlasBuildings = false, imagery = false, condition = false}: {
+  onObjectSelect, onPoint, onSiteDrag, onViewport, focus, atlasBuildings = false, imagery = false, condition = false, maxZoom = 17}: {
   level: Level; rows: MapRow[]; dimension: Dimension; chosen: string;
   site?: [number, number]; onSelect: (id: string) => void; presentation?: Presentation;
 } & MapExtensions) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const marker = useRef<maplibregl.Marker | null>(null);
-  const handlers = useRef({onSelect, onObjectSelect, onPoint, onViewport});
+  const markerDragging = useRef(false);
+  const handlers = useRef({onSelect, onObjectSelect, onPoint, onSiteDrag, onViewport});
   const lastFocus = useRef<string | number | undefined>(undefined);
-  useEffect(() => { handlers.current = {onSelect, onObjectSelect, onPoint, onViewport}; },
-    [onSelect, onObjectSelect, onPoint, onViewport]);
+  useEffect(() => { handlers.current = {onSelect, onObjectSelect, onPoint, onSiteDrag, onViewport}; },
+    [onSelect, onObjectSelect, onPoint, onSiteDrag, onViewport]);
   const [ready, setReady] = useState(false);
   const [terrainReady, setTerrainReady] = useState(false);
   const [mode, setMode] = useState<"3d" | "2d">("3d");
@@ -172,7 +175,7 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
           encoding: "terrarium" as const, tileSize, minzoom: 8, maxzoom: 14,
         };
         map = new maplibregl.Map({
-          container: element, center: [110.143, -7.01], zoom: 9.3, pitch: 44, bearing: -10, maxZoom: 17,
+          container: element, center: [110.143, -7.01], zoom: 9.3, pitch: 44, bearing: -10, maxZoom,
           canvasContextAttributes: { antialias: true },
           attributionControl: false,
           style: {
@@ -265,7 +268,7 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       mapRef.current = null;
       if (terrainListeners.delete(onTile) && !terrainListeners.size) maplibregl.removeProtocol(terrainProtocol);
     };
-  }, [failure, condition]);
+  }, [failure, condition, maxZoom]);
 
   const offline = Boolean(failure);
   useEffect(() => {
@@ -347,16 +350,42 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
     };
   }, [condition, ready, offline, rows, level, chosen]);
 
+  const draggableSite = Boolean(onSiteDrag);
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !site || offline) {
       marker.current?.remove();
       marker.current = null;
+      markerDragging.current = false;
       return;
     }
-    marker.current ??= new maplibregl.Marker({ color: "#fad276", scale: .8 });
-    marker.current.setLngLat(site).addTo(map);
-  }, [ready, site, offline]);
+    if (marker.current && marker.current.isDraggable() !== draggableSite) {
+      marker.current.remove();
+      marker.current = null;
+      markerDragging.current = false;
+    }
+    if (!marker.current) {
+      let element: HTMLElement | undefined;
+      if (draggableSite) {
+        element = document.createElement("div");
+        element.className = "kc-site-drag";
+        element.setAttribute("aria-label", "Geser titik tapak");
+        element.title = "Geser titik tapak";
+        element.addEventListener("click", event => event.stopPropagation());
+      }
+      const point = new maplibregl.Marker({color: "#fad276", scale: .8, element, draggable: draggableSite});
+      function move(dragging: boolean) {
+        markerDragging.current = dragging;
+        const {lng, lat} = point.getLngLat();
+        handlers.current.onSiteDrag?.([lng, lat]);
+      }
+      if (draggableSite) {
+        point.on("drag", () => move(true));
+        point.on("dragend", () => move(false));
+      }
+      marker.current = point.setLngLat(site).addTo(map);
+    } else if (!markerDragging.current) marker.current.setLngLat(site);
+  }, [ready, site, offline, draggableSite]);
 
   useEffect(() => {
     if (!ready || offline) return;
@@ -432,13 +461,23 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
     <div className="kw-map" role="region" aria-label={condition ? "Peta kondisi Kabupaten Kendal" : "Peta dampak Kabupaten Kendal"} ref={container} hidden={offline}
       data-map-mode={activeMode} data-atlas-landmarks={draw?.landmarks.length ? draw.landmarks.join(",") : undefined}
       data-atlas-building-lods={draw?.buildingLods.length ? draw.buildingLods.join(",") : undefined} data-atlas-vegetation={draw?.trees || undefined} data-atlas-canopy-tiles={draw?.canopyTiles.length ? draw.canopyTiles.join(",") : undefined}/>
-    {offline && <svg viewBox="0 0 377 407" role="img" aria-label="Batas wilayah Kendal dua dimensi">
+    {offline && <svg viewBox="0 0 377 407" role="img" aria-label="Batas wilayah Kendal dua dimensi"
+      onClick={onPoint ? event => {
+        const svg = event.currentTarget;
+        const matrix = svg.getScreenCTM();
+        if (!matrix) return;
+        const point = svg.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        const {x, y} = point.matrixTransform(matrix.inverse());
+        if (x >= 0 && x <= 377 && y >= 0 && y <= 407) handlers.current.onPoint?.([bounds[0][0] + x / 810, bounds[1][1] - y / 818]);
+      } : undefined}>
       {marked.features.map(feature => {
         const id = String(feature.id);
         const color = (feature.properties as { color?: string })?.color;
         return <path key={id} data-region-id={id} d={flatPath(feature.geometry)} fillRule="evenodd" fill={color}
           stroke={id === chosen ? "#fff" : "#91a9b2"} strokeWidth={id === chosen ? 1.55 : .6}
-          onClick={() => handlers.current.onSelect(id)}><title>{feature.properties.nama}</title></path>;
+          onClick={onPoint ? undefined : () => handlers.current.onSelect(id)}><title>{feature.properties.nama}</title></path>;
       })}
       {overlay.features.map((feature, index) => {
         if (!feature.geometry) return null;
@@ -493,6 +532,7 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
         {catalog && <p>Bangunan landmark dan model pohon · Atlas Kendal. Vegetasi merupakan taksiran tutupan kanopi.</p>}
       </details>
     </div>
-    <span className="kc-map-sr" id={help}>Gunakan tabel wilayah untuk memilih wilayah dengan keyboard.</span>
+    <span className="kc-map-sr" id={help}>{onPoint ? "Gunakan kolom koordinat untuk menentukan tapak dengan keyboard." :
+      "Gunakan tabel wilayah untuk memilih wilayah dengan keyboard."}</span>
   </div>;
 }

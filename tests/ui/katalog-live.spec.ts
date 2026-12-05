@@ -1,0 +1,88 @@
+import { expect, test } from "../../web/node_modules/@playwright/test";
+
+test("katalog bisa dibuka dari kondisi Kendal tanpa menambah contoh bawaan", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Kondisi Kendal" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pelabuhan Kendal", exact: true })).toHaveCount(1);
+  await page.getByRole("link", { name: "Katalog bangunan" }).click();
+  await expect(page).toHaveURL(/\/katalog$/);
+  await expect(page.getByRole("heading", { name: /Katalog bangunan/i, level: 1 })).toBeVisible();
+});
+
+test("stok sekolah dari input admin tersambung ke proyeksi resmi dan ekspor", async ({ page, request }) => {
+  const snapshot = await request.get("/api/v3/kendal/macro/snapshot");
+  expect(snapshot.ok()).toBe(true);
+  const evidence = await snapshot.json();
+  expect(evidence.price_base_year).toBe(2010);
+  expect(evidence.baseline.latest_year).toBeGreaterThanOrEqual(2025);
+  expect(evidence.employment.employed).toBeTruthy();
+  expect(evidence.example.id).toBe("pelabuhan-kendal");
+  await page.goto("/katalog");
+
+  await page.getByLabel("Jenis proyek").selectOption("sekolah");
+  await page.getByLabel("Nama usulan").fill("Sekolah uji Kendal");
+  await page.getByLabel("Bujur (longitude)").fill("110.061");
+  await page.getByLabel("Lintang (latitude)").fill("-7.0683");
+  await page.getByLabel("Panjang (m)").fill("30");
+  await page.getByLabel("Lebar (m)").fill("12");
+  await page.getByLabel("Rotasi (°)").fill("45");
+  await expect(page.getByRole("list", { name: "Irisan desa" }).getByText("Sukomangli")).toBeVisible({ timeout: 20000 });
+  await page.getByRole("button", { name: "Simpan versi", exact: true }).click();
+  const panel = page.locator("#simulasi-makro");
+  await expect(panel.getByText(/Data resmi · ADHK 2010/)).toBeVisible();
+  await panel.getByLabel("Tahun konstruksi 1", { exact: true }).fill("2027");
+  await panel.getByLabel("Belanja riil konstruksi 1 (Rp miliar)").fill("20");
+  await panel.getByLabel("Porsi belanja Kendal (%)").fill("50");
+  await panel.getByLabel("Porsi nilai tambah (%)").fill("40");
+  await panel.getByLabel("Pekerjaan langsung (FTE-tahun)").fill("6");
+  const simulation = page.waitForResponse(response => response.url().endsWith("/macro/simulate") && response.request().method() === "POST");
+  await panel.getByRole("button", { name: "Jalankan simulasi makro" }).click();
+  const response = await simulation;
+  const result = await response.json();
+  expect(response.ok(), JSON.stringify(result)).toBe(true);
+  expect(result.scenario_origin).toBe("user_input");
+  expect(result.input.context).toMatchObject({ template_id: "sekolah-satu-lantai", village_id: "33.24.04.2009", area_m2: 360, start_year: 2027, rotation_deg: 45 });
+  const year = result.years.find((item: { year: number }) => item.year === 2027);
+  expect(Number(year.construction_direct_fte_years)).toBe(6);
+  expect(Number(year.pdrb_delta_real_idr_billion)).toBe(4);
+  expect(Number(year.construction_workers_benchmark)).toBeCloseTo(4 * 37807 / 3058.89, 4);
+  await expect(panel.getByRole("region", { name: "Tabel PDRB tahunan" })).toBeVisible();
+  await expect(panel.getByRole("region", { name: "Tabel tenaga kerja tahunan" })).toBeVisible();
+  const exported = await request.get(await panel.getByRole("link", { name: "Unduh hasil JSON" }).getAttribute("href") ?? "");
+  expect(exported.ok()).toBe(true);
+  expect((await exported.json()).run_id).toBe(result.run_id);
+  await panel.getByRole("button", { name: "Verifikasi replay" }).click();
+  await expect(panel.getByText("Replay cocok dengan hasil tersimpan.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("penanda tapak 3D bisa diseret dan posisi tersimpan dapat dibuka ulang", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desktop", "Geser tapak diuji dengan mouse desktop.");
+  await page.goto("/katalog");
+  await page.getByLabel("Jenis proyek").selectOption("sekolah");
+  await page.getByLabel("Nama usulan").fill("Uji geser Kendal");
+  await page.getByLabel("Bujur (longitude)").fill("110.061");
+  await page.getByLabel("Lintang (latitude)").fill("-7.0683");
+  const marker = page.getByLabel("Geser titik tapak", { exact: true });
+  await page.getByRole("button", { name: "Lihat tapak" }).click();
+  await expect(marker).toBeVisible({ timeout: 45000 });
+  await marker.scrollIntoViewIfNeeded();
+  const longitude = page.getByLabel("Bujur (longitude)");
+  const latitude = page.getByLabel("Lintang (latitude)");
+  const before = [(await longitude.inputValue()), (await latitude.inputValue())].join(",");
+  const box = await marker.boundingBox();
+  expect(box).toBeTruthy();
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 26, y + 24, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => [(await longitude.inputValue()), (await latitude.inputValue())].join(",")).not.toBe(before);
+  const moved = [(await longitude.inputValue()), (await latitude.inputValue())].join(",");
+  await page.getByRole("button", { name: "Simpan versi", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Buka versi tersimpan", exact: true })).toBeEnabled();
+  await page.reload();
+  await page.getByRole("button", { name: "Buka versi tersimpan", exact: true }).click();
+  await expect.poll(async () => [(await longitude.inputValue()), (await latitude.inputValue())].join(",")).toBe(moved);
+});

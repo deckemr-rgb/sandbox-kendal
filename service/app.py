@@ -17,6 +17,7 @@ from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json, fix
 
 from .county_api import county_router
 from .kendal_api import kendal_router
+from .kendal_macro_api import kendal_macro_router
 from .county_store import CountyStore
 from .exports import csv_export, html_export
 from .store import ApiError, Store
@@ -215,6 +216,9 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
 
     api.include_router(county_router(_json_body))
     api.include_router(kendal_router(_json_body))
+    macro_router = kendal_macro_router(_json_body)
+    api.include_router(macro_router, prefix="/v3/kendal/macro")
+    api.include_router(macro_router, prefix="/api/v3/kendal/macro")
     return api
 
 

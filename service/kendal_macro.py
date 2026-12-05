@@ -1,0 +1,378 @@
+"""PDRB Kabupaten Kendal and direct project employment scenarios with pinned evidence."""
+
+from functools import lru_cache
+from math import fsum
+from statistics import median
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from kendal.activity import port_schedule
+from kendal.contract import CONTRACTS, canonical_hash, read_json
+
+from .kendal_model import port_package, project_cost
+from .store import ApiError
+
+MODEL_VERSION = "kendal.macro.direct.v1"
+EXAMPLE_ID = "pelabuhan-kendal"
+FIRST_YEAR = 2026
+LAST_YEAR = 2070
+GROWTH_METHOD = (
+    "Pertahankan komposisi 17 lapangan usaha ADHK 2010 Kendal pada 2025. "
+    "Majemukkan laju tahunan rendah, dasar, atau tinggi dari nilai minimum, median, "
+    "atau maksimum laju historis Kendal 2022–2025. Rentang ini merupakan skenario simulasi."
+)
+OPERATION_SECTOR = {"pelabuhan": "H", "sekolah": "P", "puskesmas": "Q", "pasar": "G",
+                    "kantor-publik": "O"}
+BASE_CAPABILITIES = {
+    "supplier": {"status": "unavailable", "reason": "Regionalisasi IRIO 2016 dan FTE pemasok Kendal belum terverifikasi."},
+    "induced": {"status": "unavailable", "reason": "Data pengeluaran rumah tangga dan model induced belum teruji."},
+    "local_hires": {"status": "unavailable", "reason": "Kediaman dan rekrutmen pekerja membutuhkan data proyek."},
+    "village_allocation": {"status": "unallocated", "reason": "Koordinat tapak tidak mengalokasikan manfaat ekonomi ke desa."},
+    "price_conversion": {"status": "input_required", "reason": "Masukkan nilai dalam rupiah ADHK 2010; tidak ada konversi dari IHK."},
+}
+BASE_LIMITATIONS = [
+    "Proyeksi baseline adalah skenario dari riwayat BPS. Angka 2025 berstatus sangat sementara.",
+    "Dampak yang terhitung mencakup perubahan nilai tambah langsung dan pengurangan sesuai asumsi yang diisi.",
+    "Jalur tanpa proyek diasumsikan sudah mencakup kegiatan eksisting dan alternatif anggaran yang diisi pengusul.",
+    "Efek pemasok, induced, jumlah pekerja unik, rekrutmen penduduk lokal, dan alokasi per desa belum dapat diestimasi.",
+]
+
+Year = Annotated[int, Field(ge=FIRST_YEAR, le=LAST_YEAR)]
+Money = Annotated[float, Field(ge=0, le=1_000_000, allow_inf_nan=False)]
+Work = Annotated[float, Field(ge=0, le=1_000_000, allow_inf_nan=False)]
+Fraction = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+Identifier = Annotated[str, Field(min_length=1, max_length=96, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")]
+ProposalRef = Annotated[str, Field(max_length=107, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}(?:@[1-9][0-9]{0,9})?$")]
+ProjectType = Annotated[str, Field(min_length=1, max_length=48, pattern=r"^[a-z][a-z0-9-]*$")]
+Version = Annotated[int, Field(ge=1, le=2**31 - 1)] | Identifier
+Digest = Annotated[str, Field(pattern=r"^(?:sha256:)?[0-9a-fA-F]{64}$")]
+Text = Annotated[str, Field(min_length=1, max_length=120, pattern=r"^[^\x00-\x1f\x7f]+$")]
+
+
+class StrictInput(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+
+class Placement(StrictInput):
+    template_id: Identifier | None = None
+    template_version: Version | None = None
+    template_hash: Digest | None = None
+    asset_hash: Digest | None = None
+    latitude: Annotated[float, Field(ge=-90, le=90)] | None = None
+    longitude: Annotated[float, Field(ge=-180, le=180)] | None = None
+    area_m2: Annotated[float, Field(gt=0, le=100_000_000)] | None = None
+    village_name: Text | None = None
+    village_id: Identifier | None = None
+    geography_version: Identifier | None = None
+    placement_id: Identifier | None = None
+    proposal_ref: ProposalRef | None = None
+    phase: Identifier | Literal[1, 2, 3] | None = None
+    start_year: Annotated[int, Field(ge=2026, le=2100)] | None = None
+    length_m: Annotated[float, Field(gt=0, le=10_000)] | None = None
+    width_m: Annotated[float, Field(gt=0, le=10_000)] | None = None
+    height_m: Annotated[float, Field(gt=0, le=10_000)] | None = None
+    rotation_deg: Annotated[float, Field(ge=0, lt=360)] | None = None
+
+
+class Activity(StrictInput):
+    year: Year
+    spend_real_idr_billion: Money
+    local_share: Fraction | None = None
+    value_added_share: Fraction | None = None
+    evidence_note: Text | None = None
+
+
+class Construction(Activity):
+    direct_fte_years: Work | None = None
+
+
+class Operation(Activity):
+    direct_fte: Work | None = None
+
+
+class Counterfactual(StrictInput):
+    year: Year
+    displaced_pdrb_real_idr_billion: Money = 0
+    alternative_pdrb_real_idr_billion: Money = 0
+    displaced_operation_fte: Work = 0
+    alternative_operation_fte: Work = 0
+    alternative_construction_fte_years: Work = 0
+
+
+class MacroInput(StrictInput):
+    example_id: Literal["pelabuhan-kendal"] | None = None
+    project_type: ProjectType | None = None
+    growth_scenario: Literal["low", "base", "high"] = "base"
+    price_base_year: Literal[2010] = 2010
+    end_year: Year | None = None
+    construction: Annotated[list[Construction], Field(max_length=45)] = Field(default_factory=list)
+    operation: Annotated[list[Operation], Field(max_length=45)] = Field(default_factory=list)
+    counterfactual: Annotated[list[Counterfactual], Field(max_length=45)] = Field(default_factory=list)
+    context: Placement | None = None
+
+
+def parse_input(value):
+    try:
+        request = MacroInput.model_validate(value)
+    except ValidationError as error:
+        fields = {".".join(map(str, item["loc"])) or "$": "Isian tidak sesuai kontrak simulasi."
+                  for item in error.errors(include_input=False, include_context=False, include_url=False)[:40]}
+        raise ApiError(422, "invalid_macro_input", "Periksa isian simulasi ekonomi.", fields) from None
+    if request.example_id and (request.project_type or request.construction or request.operation or request.counterfactual):
+        raise ApiError(422, "example_input_conflict", "Pilih contoh aktif atau isi asumsi proyek sendiri.")
+    if not request.example_id and request.project_type is None:
+        raise ApiError(422, "missing_macro_project_type", "Isi jenis proyek untuk simulasi usulan.")
+    for field in ("construction", "operation", "counterfactual"):
+        years = [row.year for row in getattr(request, field)]
+        if len(set(years)) != len(years) or any(request.end_year is not None and yr > request.end_year for yr in years):
+            raise ApiError(422, "invalid_macro_calendar", "Gunakan satu baris per tahun untuk setiap kegiatan.",
+                           {field: "Tahun ganda atau di luar horizon simulasi."})
+    if request.context and ((request.context.latitude is None) != (request.context.longitude is None)):
+        raise ApiError(422, "invalid_macro_context", "Isi lintang dan bujur secara berpasangan.")
+    result = request.model_dump(exclude_none=True)
+    for key in ("construction", "operation", "counterfactual"):
+        result[key].sort(key=lambda row: row["year"])
+    return result
+
+
+def _growth(level, previous):
+    return None if previous is None or previous <= 0 or level is None else 100 * (level / previous - 1)
+
+
+@lru_cache(maxsize=1)
+def official_snapshot():
+    dataset = read_json(CONTRACTS / "kendal" / "macro-2026-11-30.json")
+    cutoff = dataset["cutoff"][:10]
+    for source in dataset["sources"]:
+        dates = [source[key] for key in ("released_at", "revision_at") if source[key]]
+        if dates and max(dates) > cutoff:
+            source["status"] = "after_cutoff"
+        elif not dates:
+            source["status"] = "unavailable"
+    eligible = {s["id"] for s in dataset["sources"] if s["status"] in {"available", "context"}}
+    if any(dataset[key]["source_id"] not in eligible for key in ("baseline", "employment")):
+        raise ApiError(503, "macro_snapshot_unavailable", "Sumber baseline resmi belum tersedia pada cutoff.")
+    dataset["indicators"] = [row for row in dataset["indicators"] if row["source_id"] in eligible]
+    baseline = dataset["baseline"]
+    levels = [row["pdrb_real_idr_billion"] for row in baseline["history"]]
+    rates = [_growth(current, previous) for previous, current in zip(levels[:-1], levels[1:], strict=True)]
+    baseline["growth_rate_pct"] = {key: round(value, 6)
+                                   for key, value in zip(("low", "base", "high"), (min(rates), median(rates), max(rates)))}
+    baseline["method"] = GROWTH_METHOD
+    dataset["employment_benchmark"] = _employment_benchmark(dataset["employment"], baseline)
+    dataset["capabilities"] = BASE_CAPABILITIES
+    digest = canonical_hash(dataset)
+    return dataset | {"snapshot_id": "kendal-macro-" + digest, "manifest_hash": digest}
+
+
+@lru_cache(maxsize=1)
+def port_example():
+    # This snapshot of the verified public calendar also works without a local FS mount.
+    schedule = {"phase_id": "PH1", "construction_start_year": 2027, "operation_year": 2029}
+    capacity = 750_000
+    digest = "fea4009d021c98b08bfb987b51c065b089a7a008a04d83bf97d4892168b964f6"
+    package_id = "kendal-fs-17f3ed577b60857368be3ff03bff51698962c51e8178360ee9c024ff0e057249"
+    model_as_of = "2026-12-01"
+    approved_at = "2026-12-03"
+    try:
+        costs = project_cost()
+        package = port_package()
+    except (OSError, ValueError, KeyError):
+        pass
+    else:
+        schedule = port_schedule(package, -12, "base", 1)[0]
+        capacity = package["timing"]["t1_max_tonnes_year"]
+        digest = costs.file_hashes["atlas_technical"]
+        package_id = costs.package_id
+        metadata = costs.public_metadata()
+        model_as_of = metadata["as_of_model"]
+        approved_at = metadata["effective_at"]
+    return {
+        "id": EXAMPLE_ID, "name": "Pelabuhan Kendal", "project_type": "pelabuhan", "project_case": "aktivasi",
+        "request": {"example_id": EXAMPLE_ID, "growth_scenario": "base"},
+        "schedule": schedule, "capacity_tonnes_per_year": capacity, "package_id": package_id,
+        "source": {
+            "id": "fs-port-technical", "title": "Kalender aktivasi Pelabuhan Kendal (PH1)",
+            "publisher": "Kajian FS Pelabuhan Kendal", "url": None, "released_at": approved_at,
+            "observation_period": model_as_of, "revision_at": None, "geography": "Pelabuhan Kendal",
+            "status": "project_scenario", "sha256": digest,
+            "coverage": "Kalender dan kapasitas rencana. Lingkup kajian tahap F1.",
+            "licence": "Metadata lokal. Izin penerbitan materi sumber belum tersedia.",
+        },
+    }
+
+
+def snapshot_response():
+    return official_snapshot() | {"example": port_example()}
+
+
+def _schedule(request, example):
+    if example is None:
+        field_names = ("construction", "operation", "counterfactual")
+        horizon = max((row["year"] for key in field_names for row in request[key]), default=FIRST_YEAR)
+        return {key: request[key] for key in field_names} | {"end_year": request.get("end_year", horizon)}
+    dates = example["schedule"]
+    operation_year = dates["operation_year"]
+    end = request.get("end_year", operation_year + 5)
+    return {
+        "construction": [{"year": year, "spend_real_idr_billion": None, "local_share": None}
+                         for year in range(dates["construction_start_year"], min(operation_year, end + 1))],
+        "operation": [{"year": year, "spend_real_idr_billion": None, "local_share": None}
+                      for year in range(operation_year, end + 1)],
+        "counterfactual": [],
+        "end_year": end,
+    }
+
+
+def _activity(row, fte_key):
+    if row is None:
+        return 0.0, 0.0, 0.0
+    spend, local = row["spend_real_idr_billion"], row.get("local_share")
+    if spend == 0:
+        return 0.0, row.get(fte_key), 0.0
+    if spend is None or local is None:
+        return None, row.get(fte_key), None
+    locally_purchased = spend * local
+    share = row.get("value_added_share")
+    value_added = 0.0 if not locally_purchased else None if share is None else locally_purchased * share
+    return value_added, row.get(fte_key), spend - locally_purchased
+
+
+def _combined(left, right):
+    return None if left is None or right is None else left + right
+
+
+def _minus(value, subtract):
+    return None if value is None else value - subtract
+
+
+def _rounded(value):
+    return None if value is None else round(value, 6)
+
+
+def _employment_benchmark(employment, baseline):
+    value_added = {row["id"]: row["history"][-1]["pdrb_real_idr_billion"] for row in baseline["sectors"]}
+    return {
+        "unit": "ekuivalen orang menurut intensitas historis",
+        "source_ids": [employment["source_id"], baseline["source_id"]],
+        "numerator": "Penduduk Kendal usia 15+ yang bekerja menurut lapangan pekerjaan utama, Sakernas Agustus 2025.",
+        "denominator": "NTB tahunan di wilayah Kabupaten Kendal menurut sektor (miliar rupiah ADHK 2010), 2025.",
+        "method": "NTB langsung bruto fase dikali rasio penduduk bekerja terhadap NTB sektor pada 2025.",
+        "limits": (
+            "Sakernas berbasis domisili dan minggu referensi survei Agustus. NTB berbasis lokasi produksi "
+            "dan satu tahun kalender. Kelompok 35+ jam merupakan rentang terbuka. Indikator ini berdiri "
+            "sendiri. FTE, rekrutmen, orang unik, efek pemasok, dan pekerjaan akibat proyek memerlukan "
+            "pengukuran tersendiri."
+        ),
+        "non_additive": True,
+        "rates": {row["sector_id"]: row["employed"] / value_added[row["sector_id"]]
+                  for row in employment["by_sector"] if value_added.get(row["sector_id"], 0) > 0},
+    }
+
+
+def _workers_benchmark(value_added, rate):
+    if value_added == 0:
+        return 0.0
+    return None if value_added is None or rate is None else _rounded(value_added * rate)
+
+
+def _sector_projection(baseline, scale, sector, construction_va, operation_va, deductions):
+    changes = {"F": construction_va}
+    changes[sector] = _combined(changes.get(sector, 0.0), operation_va)
+    rows = []
+    for item in baseline["sectors"]:
+        previous = item["history"][-1]["pdrb_real_idr_billion"]
+        level = previous * scale
+        delta = changes.get(item["id"], 0.0)
+        rows.append({"sector_id": item["id"], "without_real_idr_billion": _rounded(level),
+                     "with_real_idr_billion": _rounded(_combined(level, delta))})
+    # Keep published county totals despite rounding in source detail and group unallocated effects explicitly.
+    last = baseline["history"][-1]["pdrb_real_idr_billion"]
+    residual = last * scale - fsum(row["without_real_idr_billion"] for row in rows)
+    other = _minus(_combined(residual, changes.get("unallocated", 0.0)), deductions)
+    return rows + [{"sector_id": "unallocated", "without_real_idr_billion": _rounded(residual),
+                    "with_real_idr_billion": _rounded(other)}]
+
+
+def compare_macro(request, snapshot, example=None):
+    scenario = request["growth_scenario"]
+    schedule = _schedule(request, example)
+    construction, operation, reference = (
+        {row["year"]: row for row in schedule[key]} for key in ("construction", "operation", "counterfactual")
+    )
+    baseline = snapshot["baseline"]
+    anchor = baseline["history"][-1]
+    start = anchor["year"]
+    anchor_level = previous_with = previous_without = anchor["pdrb_real_idr_billion"]
+    project_type = example["project_type"] if example else request["project_type"]
+    operation_sector = OPERATION_SECTOR.get(project_type, "unallocated")
+    benchmark = snapshot["employment_benchmark"]
+    growth = 1 + baseline["growth_rate_pct"][scenario] / 100
+    status = "computed"
+    limitations = BASE_LIMITATIONS.copy()
+    if example:
+        limitations.append("Kajian PH1 memakai tahun harga 2026. Nilai tambah ADHK 2010 dan FTE proyek belum terverifikasi.")
+    elif set(construction).union(operation) - reference.keys():
+        limitations.append("Pengalihan kegiatan dan alternatif anggaran diasumsikan nol pada tahun tanpa isian pembanding.")
+    years = []
+    for year in range(start + 1, schedule["end_year"] + 1):
+        alternative = reference.get(year, {})
+        deductions = alternative.get("displaced_pdrb_real_idr_billion", 0) + alternative.get("alternative_pdrb_real_idr_billion", 0)
+        c_va, c_fte, c_leakage = _activity(construction.get(year), "direct_fte_years")
+        o_va, o_fte, o_leakage = _activity(operation.get(year), "direct_fte")
+        delta = _minus(_combined(c_va, o_va), deductions)
+        scale = growth ** (year - start)
+        without_project = anchor_level * scale
+        with_project = _combined(without_project, delta)
+        growth_without = _growth(without_project, previous_without)
+        growth_with = _growth(with_project, previous_with)
+        reasons = []
+        if with_project is None:
+            reasons.append("missing_real_value_added")
+        if with_project is not None and with_project <= 0:
+            reasons.append("nonpositive_pdrb_from_assumptions")
+            with_project = None
+            growth_with = None
+        if c_fte is None or o_fte is None:
+            reasons.append("missing_direct_fte")
+        if reasons:
+            status = "partial"
+        years.append({
+            "year": year,
+            "pdrb_without_real_idr_billion": _rounded(without_project),
+            "pdrb_with_real_idr_billion": _rounded(with_project),
+            "pdrb_delta_real_idr_billion": _rounded(delta) if with_project is not None else None,
+            "growth_without_pct": _rounded(growth_without),
+            "growth_with_pct": _rounded(growth_with),
+            "growth_delta_pp": _rounded(_minus(growth_with, growth_without)),
+            "construction_direct_fte_years": c_fte,
+            "construction_net_fte_years": _minus(c_fte, alternative.get("alternative_construction_fte_years", 0)),
+            "operation_direct_fte": o_fte,
+            "operation_net_fte": _minus(o_fte, alternative.get("displaced_operation_fte", 0) + alternative.get("alternative_operation_fte", 0)),
+            "construction_workers_benchmark": _workers_benchmark(c_va, benchmark["rates"].get("F")),
+            "operation_workers_benchmark": _workers_benchmark(o_va, benchmark["rates"].get(operation_sector)),
+            "supplier_fte": None, "supplier_value_added_real_idr_billion": None, "induced_fte": None, "local_hires": None,
+            "leakage_real_idr_billion": _rounded(_combined(c_leakage, o_leakage)),
+            "channels": {"construction_direct_value_added_real_idr_billion": _rounded(c_va),
+                         "operation_direct_value_added_real_idr_billion": _rounded(o_va),
+                         "displaced_value_added_real_idr_billion": alternative.get("displaced_pdrb_real_idr_billion", 0),
+                         "alternative_value_added_real_idr_billion": alternative.get("alternative_pdrb_real_idr_billion", 0)},
+            "sectors": _sector_projection(baseline, scale, operation_sector, c_va, o_va, deductions),
+            "reason_codes": reasons,
+        })
+        previous_without, previous_with = without_project, with_project
+    sources = snapshot["sources"] + ([example["source"]] if example else [])
+    if status == "partial":
+        limitations.append("Sel kosong menunjukkan input belum cukup atau hasil di luar batas model.")
+    return {
+        "run_id": "macro-" + canonical_hash({"snapshot_id": snapshot["snapshot_id"], "model_version": MODEL_VERSION,
+                                             "input": request, "example": example}),
+        "snapshot_id": snapshot["snapshot_id"], "cutoff": snapshot["cutoff"], "model_version": MODEL_VERSION,
+        "price_base_year": snapshot["price_base_year"], "currency": snapshot["currency"],
+        "status": status, "scenario_origin": "built_in_example" if example else "user_input",
+        "effect_scope": "direct_net", "project_type": project_type, "growth_scenario": scenario,
+        "input": request, "assumptions": schedule, "sources": sources, "limitations": limitations,
+        "capabilities": snapshot["capabilities"], "years": years, "observed_baseline": anchor,
+        "employment_benchmark": benchmark,
+    }

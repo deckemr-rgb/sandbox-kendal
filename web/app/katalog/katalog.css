@@ -1,0 +1,90 @@
+.katalog-editor { display: grid; gap: 14px; min-width: 0; }
+.katalog-hero {
+  padding: clamp(20px, 3vw, 42px); color: #f9faf3; background: #16473f;
+  background-image: radial-gradient(ellipse at 93% 20%, #386459 0, #16473f 62%);
+  border: 1px solid #285b4c; border-radius: 15px; display: flex; gap: 16px;
+  justify-content: space-between; align-items: center;
+}
+.katalog-hero h1 { font-size: clamp(1.85rem, 4vw, 3.4rem); line-height: 1.04; letter-spacing: -.055em; }
+.katalog-hero p { margin-top: .55rem; max-width: 60ch; color: #ecf3e7; }
+.katalog-editor button { cursor: pointer; }
+.katalog-editor button:disabled { cursor: default; opacity: .55; }
+.katalog-example {
+  display: flex; align-items: center; text-align: left; gap: 10px; color: #fff9e0; background: #315e51;
+  border: 1px solid #799888; border-radius: 11px; padding: 10px 13px; min-height: 52px;
+}
+.katalog-example small, .katalog-example strong { display: block; white-space: nowrap; }
+.katalog-example small { color: #ecf3e7; font-size: .76rem; }
+.katalog-example:hover { background: #557b6b; }
+.katalog-grid { display: grid; grid-template-columns: minmax(235px, 295px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.katalog-grid > section { padding: 14px; display: grid; min-width: 0; gap: 13px; }
+.katalog-section-head { display: flex; align-items: center; gap: 8px; }
+.katalog-section-head > svg { color: #3e796a; flex: none; }
+.katalog-section-head h2 { margin: 0; }
+.katalog-editor :is(.katalog-grid) label { display: grid; gap: 5px; min-width: 0; font-size: .83rem; font-weight: 680; color: #274441; }
+.katalog-editor :is(.katalog-grid) :is(select, input:not([type=checkbox])) {
+  width: 100%; min-width: 0; min-height: 41px; padding: 7px 9px; border-radius: 8px;
+  border: 1px solid #b9cbc3; background: #fff; color: #173e38; font-size: .9rem;
+}
+.katalog-editor :is(.katalog-grid) label small { font-weight: 500; color: #4b625d; font-size: .74rem; }
+.katalog-preview { min-width: 0; background: #f0f4e8; border: 1px solid #dde7d8; border-radius: 10px; padding: 5px 11px 10px; }
+.katalog-preview canvas { display: block; width: 100%; height: auto; }
+.katalog-preview strong { color: #253d37; font-size: .94rem; }
+.katalog-preview p { margin: 3px 0 6px; color: #36534a; font-size: .78rem; }
+.katalog-preview span { color: #37554b; font-size: .76rem; font-weight: 700; }
+.katalog-editor fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.katalog-editor legend { color: #25433d; font-size: .94rem; font-weight: 750; margin: 0 0 7px; }
+.katalog-fields { display: grid; gap: 8px; align-items: end; }
+.katalog-dimensions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.katalog-stock details, .katalog-site details { padding: 8px 0 0; border-top: 1px solid #e1eae4; font-size: .81rem; }
+.katalog-stock details summary, .katalog-site details summary { cursor: pointer; color: #305b50; font-weight: 700; }
+.katalog-stock details p, .katalog-site details p { margin: 7px 0 0; overflow-wrap: anywhere; }
+.katalog-map-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 10px; }
+.katalog-map-head p { margin-top: 3px; color: #506961; font-size: .83rem; }
+.katalog-map .kc-map-frame { height: clamp(390px, 55vh, 575px); }
+.katalog-map .kc-site-drag {
+  width: 20px; height: 20px; border: 3px solid #fff4cb; background: #c58a21; box-shadow: 0 0 0 2px #624d29, 0 3px 9px #243b3199;
+  border-radius: 50%; cursor: grab !important; z-index: 5;
+}
+.katalog-map .kc-site-drag:active { cursor: grabbing !important; }
+.katalog-map-actions, .katalog-draft-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 7px; }
+.katalog-map-actions button, .katalog-draft-actions button, .katalog-coordinates button {
+  display: inline-flex; gap: 6px; justify-content: center; align-items: center; min-height: 40px;
+  padding: 7px 10px; border: 1px solid #b9cbc3; color: #254b42; border-radius: 8px; background: #fff;
+  font-weight: 700; font-size: .81rem;
+}
+.katalog-map-actions button[aria-pressed=true] { background: #e2f0e9; border-color: #8bb0a2; color: #164c40; }
+.katalog-map-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; color: #49665d; font-size: .76rem; }
+.katalog-editor .katalog-map-footer label { display: inline-flex; align-items: center; gap: 5px; }
+.katalog-map-footer input { accent-color: #205e50; }
+.katalog-coordinates { grid-template-columns: repeat(2, minmax(105px, 1fr)) minmax(75px, .65fr) auto; }
+.katalog-lower { grid-template-columns: minmax(235px, 1fr) minmax(0, 1.5fr); }
+.katalog-area { display: grid; padding: 10px; background: #eef5ee; border-radius: 8px; font-size: .83rem; color: #3f5f53; }
+.katalog-area strong { color: #1d5446; font-size: 1.4rem; line-height: 1.1; }
+.katalog-allocation { display: grid; margin: 0; padding: 0; list-style: none; font-size: .81rem; }
+.katalog-allocation li, .katalog-checks > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 7px; padding: 5px 0; border-bottom: 1px solid #e3ebe5; }
+.katalog-allocation small { color: #526b65; }
+.katalog-checks { margin: 0; color: #37534d; font-size: .81rem; }
+.katalog-checks dd { margin: 0; color: #315d51; font-weight: 650; }
+.katalog-draft-fields { grid-template-columns: minmax(125px, 2fr) minmax(70px, 1fr) minmax(80px, 1fr); }
+.katalog-draft-actions .katalog-primary { background: #175c4d; color: #fff; border-color: #175c4d; }
+.katalog-history label { flex: 1 1 180px; }
+.katalog-muted, .katalog-draft-status, .katalog-error { font-size: .82rem; line-height: 1.35; }
+.katalog-muted { color: #49665d; }
+.katalog-draft-status { color: #225b4f; font-weight: 750; }
+.katalog-error { color: #912c23; }
+@media (max-width: 1020px) {
+  .katalog-coordinates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .katalog-coordinates button { align-self: end; }
+}
+@media (max-width: 800px) {
+  .katalog-grid { grid-template-columns: 1fr; }
+  .katalog-preview canvas { max-height: 160px; object-fit: contain; }
+}
+@media (max-width: 480px) {
+  .katalog-hero { align-items: flex-start; flex-direction: column; }
+  .katalog-coordinates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .katalog-map .kc-map-frame { height: 375px; }
+  .katalog-draft-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .katalog-draft-fields label:first-child { grid-column: span 2; }
+}

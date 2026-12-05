@@ -1,0 +1,490 @@
+{
+  "vintage": "kendal-macro-2026-11-30.v1",
+  "cutoff": "2026-11-30T23:59:59+07:00",
+  "price_base_year": 2010,
+  "currency": "IDR",
+  "scale": "billion",
+  "geography": "Kabupaten Kendal",
+  "geography_id": "33.24",
+  "sources": [
+    {
+      "id": "bps-kda-pdrb",
+      "title": "Kabupaten Kendal Dalam Angka 2026 — PDRB",
+      "publisher": "BPS Kabupaten Kendal",
+      "url": "https://kendalkab.bps.go.id/id/publication/2026/02/27/61419e6430e382c6572419d2/kabupaten-kendal-dalam-angka-2026.html",
+      "status": "available",
+      "observation_period": "2021–2025",
+      "released_at": "2026-02-27",
+      "revision_at": "2026-04-23",
+      "accessed_at": "2026-12-06",
+      "geography": "Kabupaten Kendal",
+      "coverage": "Tabel 12.1 dan 12.2, hlm. 388–391 (PDF 441–444), ADHB dan ADHK 2010, 17 lapangan usaha.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": "fed16073bd9d55769aef67f37ebf108636cedc6e397ed035aafe3cb8680b862a",
+      "missing_reason": null
+    },
+    {
+      "id": "bps-pdrb-brs-2025",
+      "title": "Pertumbuhan Ekonomi Kabupaten Kendal Tahun 2025",
+      "publisher": "BPS Kabupaten Kendal",
+      "url": "https://kendalkab.bps.go.id/id/pressrelease/2026/02/27/488/economic-growth--of-kendal-regency-in-2025.html",
+      "status": "available",
+      "observation_period": "2023–2025",
+      "released_at": "2026-02-27",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Kabupaten Kendal",
+      "coverage": "Tabel 1, hlm. 5. Pemeriksaan silang angka PDRB 2023–2025.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": "86faa0fe5bf9533d9f81769237bde476ed156904e0ead3c4de65e2341f766d28",
+      "missing_reason": null
+    },
+    {
+      "id": "bps-pdrb-lapangan-usaha-2025",
+      "title": "PDRB Kabupaten Kendal Menurut Lapangan Usaha 2021–2025",
+      "publisher": "BPS Kabupaten Kendal",
+      "url": "https://kendalkab.bps.go.id/en/publication/2026/04/06/ab978f8b70cc95943e43b88e/gross-regional-domestic-product-of-kendal-regency-by-industry-2021-2025.html",
+      "status": "available",
+      "observation_period": "2021–2025",
+      "released_at": "2026-04-06",
+      "revision_at": "2026-05-22",
+      "accessed_at": "2026-12-06",
+      "geography": "Kabupaten Kendal",
+      "coverage": "PDF edisi 22 Mei, tabel 3.1 dan lampiran. Total ADHB 2023 pada lampiran ADHB berbeda dari tabel 3.1, KDA dan BRS. Model memakai KDA.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": "dac564a0b7c0322df825aac89a417484076624cd802a2b22bdc1f7bb68f58e45",
+      "missing_reason": null
+    },
+    {
+      "id": "bps-sakernas-kendal-2025",
+      "title": "Kabupaten Kendal Dalam Angka 2026 — Sakernas Agustus 2025",
+      "publisher": "BPS Kabupaten Kendal",
+      "url": "https://kendalkab.bps.go.id/id/publication/2026/02/27/61419e6430e382c6572419d2/kabupaten-kendal-dalam-angka-2026.html",
+      "status": "available",
+      "observation_period": "Agustus 2025",
+      "released_at": "2026-02-27",
+      "revision_at": "2026-04-23",
+      "accessed_at": "2026-12-06",
+      "geography": "Kabupaten Kendal",
+      "coverage": "Tabel 3.2.1 dan 3.2.6, hlm. 60 dan 70–72 (PDF 113 dan 123–125), penduduk 15+, lapangan pekerjaan utama dan kelompok 35+ jam pada minggu referensi.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": "fed16073bd9d55769aef67f37ebf108636cedc6e397ed035aafe3cb8680b862a",
+      "missing_reason": null
+    },
+    {
+      "id": "pemkab-kendal-scc-2026",
+      "title": "Sosialisasi Indikator Ketenagakerjaan Kendal 2026",
+      "publisher": "Pemerintah Kabupaten Kendal, melaporkan paparan BPS",
+      "url": "https://www.kendalkab.go.id/berita/id/20261113001/kegiatan_scc_bps_kendal_pengangguran_kendal_turun_paling_tajam_di_jateng",
+      "status": "context",
+      "observation_period": "2026, bulan observasi belum terverifikasi",
+      "released_at": "2026-11-13",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Kabupaten Kendal",
+      "coverage": "Ringkasan pemda atas paparan BPS. Angkatan kerja dihitung dari bekerja dan pengangguran.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": null
+    },
+    {
+      "id": "bps-irio-2016",
+      "title": "Tabel Interregional Input-Output Indonesia Tahun 2016",
+      "publisher": "BPS Indonesia",
+      "url": "https://www.bps.go.id/id/publication/2021/12/29/3ea49c0d856eceaba836792d/tabelinterregional-input-output-indonesia-tahun-2016-tahun-anggaran-2021.html",
+      "status": "stale",
+      "observation_period": "2016",
+      "released_at": "2021-12-29",
+      "revision_at": "2021-12-30",
+      "accessed_at": "2026-12-06",
+      "geography": "34 provinsi termasuk Jawa Tengah",
+      "coverage": "34 provinsi dan 52 industri. Tabel provinsi memerlukan pemetaan industri dan regionalisasi untuk Kendal.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": "Basis 2016; koefisien pengadaan, pengganda, dan tenaga kerja Kendal belum terverifikasi."
+    },
+    {
+      "id": "bps-io-jateng-2016",
+      "title": "Tabel Input Output Provinsi Jawa Tengah 2016",
+      "publisher": "BPS Provinsi Jawa Tengah",
+      "url": "https://jateng.bps.go.id/id/publication/2021/12/28/54a352f63ba4fb091b30ffb0/tabel-input-output-provinsi-jawa-tengah-2016-tahun-anggaran-2021.html",
+      "status": "stale",
+      "observation_period": "2016",
+      "released_at": "2021-12-28",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Provinsi Jawa Tengah",
+      "coverage": "Transaksi barang dan jasa pada skala Provinsi Jawa Tengah.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": "Tabel provinsi belum menyediakan koefisien pemasok Kabupaten Kendal."
+    },
+    {
+      "id": "bi-ihk-2026-10",
+      "title": "Inflasi IHK Oktober 2026",
+      "publisher": "Bank Indonesia",
+      "url": "https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2823826.aspx",
+      "status": "available",
+      "observation_period": "Oktober 2026",
+      "released_at": "2026-11-02",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Indonesia",
+      "coverage": "Inflasi IHK nasional 3,23% secara tahunan. Konteks harga konsumen.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": null
+    },
+    {
+      "id": "bi-ihk-2026-11",
+      "title": "Inflasi IHK November 2026",
+      "publisher": "Bank Indonesia",
+      "url": "https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2826226.aspx",
+      "status": "after_cutoff",
+      "observation_period": "November 2026",
+      "released_at": "2026-12-01",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Indonesia",
+      "coverage": "Inflasi IHK nasional. Rilis dikeluarkan dari vintage 30 November.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": "Rilis 1 Desember 2026 setelah cutoff."
+    },
+    {
+      "id": "bi-rate-2026-11",
+      "title": "Keputusan BI-Rate 18 November 2026",
+      "publisher": "Bank Indonesia",
+      "url": "https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2825426.aspx",
+      "status": "available",
+      "observation_period": "18 November 2026",
+      "released_at": "2026-11-18",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Indonesia",
+      "coverage": "BI-Rate kebijakan 6,00%.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": null
+    },
+    {
+      "id": "bi-jisdor-2026-11-30",
+      "title": "Informasi Kurs JISDOR USD/IDR",
+      "publisher": "Bank Indonesia",
+      "url": "https://www.bi.go.id/id/statistik/informasi-kurs/jisdor/Default.aspx",
+      "status": "available",
+      "observation_period": "30 November 2026",
+      "released_at": "2026-11-30",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Indonesia",
+      "coverage": "Kurs referensi harian Rp18.392 per USD.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": null
+    },
+    {
+      "id": "bappenas-rpjmn-2025-2029",
+      "title": "Perpres 12/2025, Lampiran II RPJMN 2025–2029",
+      "publisher": "Kementerian PPN/Bappenas",
+      "url": "https://perpustakaan.bappenas.go.id/e-library/file_upload/koleksi/dokumenbappenas/konten/Dokumen%202025/Konten/Lampiran%20Perpres%2012%20RPJMN/3-%20Lampiran%20II%20Salinan%20Perpres%20Nomor%2012%20Tahun%202025.pdf#page=2",
+      "status": "context",
+      "observation_period": "2025–2029",
+      "released_at": "2025-02-10",
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Indonesia",
+      "coverage": "Sasaran pertumbuhan ekonomi nasional 8,0% pada 2029.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": null
+    },
+    {
+      "id": "kendal-coefficients",
+      "title": "Koefisien proyek Kabupaten Kendal",
+      "publisher": "Belum tersedia",
+      "url": null,
+      "status": "unavailable",
+      "observation_period": null,
+      "released_at": null,
+      "revision_at": null,
+      "accessed_at": "2026-12-06",
+      "geography": "Kabupaten Kendal",
+      "coverage": "NTB per proyek, FTE pemasok, rekrutmen lokal, induced dan regionalisasi IRIO.",
+      "licence": "Agregat publik dengan atribusi. Publikasi asli tetap pada penerbit.",
+      "sha256": null,
+      "missing_reason": "Belum ada data terverifikasi pada skala kabupaten atau proyek."
+    }
+  ],
+  "baseline": {
+    "latest_year": 2025,
+    "source_id": "bps-kda-pdrb",
+    "history": [
+      {"year": 2021, "pdrb_real_idr_billion": 31632.28, "pdrb_nominal_idr_billion": 45164.8, "status": "official"},
+      {"year": 2022, "pdrb_real_idr_billion": 33428.96, "pdrb_nominal_idr_billion": 49661.96, "status": "official"},
+      {"year": 2023, "pdrb_real_idr_billion": 35286.12, "pdrb_nominal_idr_billion": 54355.48, "status": "official"},
+      {"year": 2024, "pdrb_real_idr_billion": 37217.51, "pdrb_nominal_idr_billion": 58855.38, "status": "provisional"},
+      {"year": 2025, "pdrb_real_idr_billion": 40192.08, "pdrb_nominal_idr_billion": 64590.8, "status": "very_provisional"}
+    ],
+    "sectors": [
+      {
+        "id": "A",
+        "title": "Pertanian, kehutanan dan perikanan",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 6148.39, "pdrb_nominal_idr_billion": 8609.87, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 6299.25, "pdrb_nominal_idr_billion": 9223.61, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 6481.95, "pdrb_nominal_idr_billion": 9967.54, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 6656.19, "pdrb_nominal_idr_billion": 10629.62, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 6841.05, "pdrb_nominal_idr_billion": 11153.49, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "B",
+        "title": "Pertambangan dan penggalian",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 324.33, "pdrb_nominal_idr_billion": 614.91, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 307.34, "pdrb_nominal_idr_billion": 604.5, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 314.97, "pdrb_nominal_idr_billion": 636.66, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 331.18, "pdrb_nominal_idr_billion": 670.25, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 344.41, "pdrb_nominal_idr_billion": 710.73, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "C",
+        "title": "Industri pengolahan",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 12744.04, "pdrb_nominal_idr_billion": 19090.09, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 13291.3, "pdrb_nominal_idr_billion": 20827.75, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 13876.24, "pdrb_nominal_idr_billion": 22686.2, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 14504.79, "pdrb_nominal_idr_billion": 24570.42, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 15798.7, "pdrb_nominal_idr_billion": 27144.37, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "D",
+        "title": "Pengadaan listrik dan gas",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 68.37, "pdrb_nominal_idr_billion": 78.95, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 72.62, "pdrb_nominal_idr_billion": 84.33, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 77.85, "pdrb_nominal_idr_billion": 91.41, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 82.56, "pdrb_nominal_idr_billion": 97.55, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 89.8, "pdrb_nominal_idr_billion": 106.2, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "E",
+        "title": "Pengadaan air, sampah, dan limbah",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 26.1, "pdrb_nominal_idr_billion": 30.83, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 26.37, "pdrb_nominal_idr_billion": 31.65, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 28.4, "pdrb_nominal_idr_billion": 34.42, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 29.06, "pdrb_nominal_idr_billion": 37.26, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 29.67, "pdrb_nominal_idr_billion": 39.32, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "F",
+        "title": "Konstruksi",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 2171.81, "pdrb_nominal_idr_billion": 3100.96, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 2246.56, "pdrb_nominal_idr_billion": 3432.17, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 2361.11, "pdrb_nominal_idr_billion": 3747.42, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 2599.94, "pdrb_nominal_idr_billion": 4132.2, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 3058.89, "pdrb_nominal_idr_billion": 4906.47, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "G",
+        "title": "Perdagangan dan reparasi kendaraan",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 3829.74, "pdrb_nominal_idr_billion": 5441.24, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 4043.78, "pdrb_nominal_idr_billion": 5925.7, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 4311.05, "pdrb_nominal_idr_billion": 6530.44, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 4563.37, "pdrb_nominal_idr_billion": 7074.41, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 4903.58, "pdrb_nominal_idr_billion": 7777.49, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "H",
+        "title": "Transportasi dan pergudangan",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 487.53, "pdrb_nominal_idr_billion": 620.38, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 891.69, "pdrb_nominal_idr_billion": 1204.59, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 971.84, "pdrb_nominal_idr_billion": 1426.43, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 1031.71, "pdrb_nominal_idr_billion": 1537.51, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 1112.37, "pdrb_nominal_idr_billion": 1681.81, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "I",
+        "title": "Akomodasi dan makan minum",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 1125.18, "pdrb_nominal_idr_billion": 1499.15, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 1335.76, "pdrb_nominal_idr_billion": 1809.64, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 1541.54, "pdrb_nominal_idr_billion": 2111.66, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 1719.62, "pdrb_nominal_idr_billion": 2405.53, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 1923.59, "pdrb_nominal_idr_billion": 2734.02, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "J",
+        "title": "Informasi dan komunikasi",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 1783.34, "pdrb_nominal_idr_billion": 1655.74, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 1846.83, "pdrb_nominal_idr_billion": 1719.08, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 2057.02, "pdrb_nominal_idr_billion": 1923.23, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 2237.36, "pdrb_nominal_idr_billion": 2102.01, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 2425.89, "pdrb_nominal_idr_billion": 2285.53, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "K",
+        "title": "Jasa keuangan dan asuransi",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 564.15, "pdrb_nominal_idr_billion": 912.15, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 576.91, "pdrb_nominal_idr_billion": 1018.62, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 593.69, "pdrb_nominal_idr_billion": 1070.54, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 605.23, "pdrb_nominal_idr_billion": 1095.15, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 629.79, "pdrb_nominal_idr_billion": 1163.16, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "L",
+        "title": "Real estat",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 309.48, "pdrb_nominal_idr_billion": 400.68, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 330.19, "pdrb_nominal_idr_billion": 435.58, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 360.17, "pdrb_nominal_idr_billion": 479.95, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 382.66, "pdrb_nominal_idr_billion": 510.91, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 411.65, "pdrb_nominal_idr_billion": 554.79, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "MN",
+        "title": "Jasa perusahaan",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 91.0, "pdrb_nominal_idr_billion": 136.22, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 97.63, "pdrb_nominal_idr_billion": 152.55, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 106.04, "pdrb_nominal_idr_billion": 171.28, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 116.23, "pdrb_nominal_idr_billion": 190.91, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 122.96, "pdrb_nominal_idr_billion": 206.04, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "O",
+        "title": "Administrasi pemerintahan",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 555.96, "pdrb_nominal_idr_billion": 848.57, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 572.05, "pdrb_nominal_idr_billion": 902.4, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 600.58, "pdrb_nominal_idr_billion": 968.11, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 636.52, "pdrb_nominal_idr_billion": 1048.64, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 661.04, "pdrb_nominal_idr_billion": 1109.18, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "P",
+        "title": "Jasa pendidikan",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 761.22, "pdrb_nominal_idr_billion": 1208.32, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 786.08, "pdrb_nominal_idr_billion": 1255.07, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 841.83, "pdrb_nominal_idr_billion": 1357.87, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 913.71, "pdrb_nominal_idr_billion": 1502.96, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 972.72, "pdrb_nominal_idr_billion": 1640.64, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "Q",
+        "title": "Jasa kesehatan dan kegiatan sosial",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 227.25, "pdrb_nominal_idr_billion": 369.35, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 235.86, "pdrb_nominal_idr_billion": 389.72, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 253.85, "pdrb_nominal_idr_billion": 429.58, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 274.27, "pdrb_nominal_idr_billion": 471.61, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 289.53, "pdrb_nominal_idr_billion": 506.5, "status": "very_provisional"}
+        ]
+      },
+      {
+        "id": "RSTU",
+        "title": "Jasa lainnya",
+        "history": [
+          {"year": 2021, "pdrb_real_idr_billion": 414.4, "pdrb_nominal_idr_billion": 547.4, "status": "official"},
+          {"year": 2022, "pdrb_real_idr_billion": 468.73, "pdrb_nominal_idr_billion": 645.02, "status": "official"},
+          {"year": 2023, "pdrb_real_idr_billion": 507.99, "pdrb_nominal_idr_billion": 722.75, "status": "official"},
+          {"year": 2024, "pdrb_real_idr_billion": 533.12, "pdrb_nominal_idr_billion": 778.43, "status": "provisional"},
+          {"year": 2025, "pdrb_real_idr_billion": 576.42, "pdrb_nominal_idr_billion": 871.05, "status": "very_provisional"}
+        ]
+      }
+    ]
+  },
+  "employment": {
+    "year": 2025,
+    "period": "Agustus 2025",
+    "geography": "Kabupaten Kendal",
+    "unit": "orang",
+    "employed": 617731,
+    "unemployed": 29801,
+    "labor_force": 647532,
+    "unemployment_rate_pct": 4.6,
+    "source_id": "bps-sakernas-kendal-2025",
+    "by_sector": [
+      {"sector_id": "A", "employed": 159616, "worked_35_plus": 41280},
+      {"sector_id": "B", "employed": 670, "worked_35_plus": 313},
+      {"sector_id": "C", "employed": 148322, "worked_35_plus": 119467},
+      {"sector_id": "D", "employed": 2889, "worked_35_plus": 1665},
+      {"sector_id": "E", "employed": 3965, "worked_35_plus": 2692},
+      {"sector_id": "F", "employed": 37807, "worked_35_plus": 32611},
+      {"sector_id": "G", "employed": 100210, "worked_35_plus": 65391},
+      {"sector_id": "H", "employed": 26888, "worked_35_plus": 17925},
+      {"sector_id": "I", "employed": 59741, "worked_35_plus": 37171},
+      {"sector_id": "J", "employed": 4229, "worked_35_plus": 2449},
+      {"sector_id": "K", "employed": 6767, "worked_35_plus": 5470},
+      {"sector_id": "L", "employed": 1547, "worked_35_plus": 1252},
+      {"sector_id": "MN", "employed": 12251, "worked_35_plus": 5531},
+      {"sector_id": "O", "employed": 3379, "worked_35_plus": 3379},
+      {"sector_id": "P", "employed": 18596, "worked_35_plus": 10703},
+      {"sector_id": "Q", "employed": 6230, "worked_35_plus": 4320},
+      {"sector_id": "RSTU", "employed": 24624, "worked_35_plus": 17822}
+    ]
+  },
+  "indicators": [
+    {
+      "id": "employment_2026_report",
+      "year": 2026,
+      "period": "2026",
+      "employed": 619043,
+      "unemployed": 25705,
+      "labor_force": 644748,
+      "unemployment_rate_pct": 3.99,
+      "source_id": "pemkab-kendal-scc-2026",
+      "use": "Konteks; periode survei belum terverifikasi dari tabel BPS."
+    },
+    {
+      "id": "cpi_inflation_yoy",
+      "value": 3.23,
+      "unit": "persen",
+      "source_id": "bi-ihk-2026-10",
+      "use": "Konteks harga konsumen nasional."
+    },
+    {
+      "id": "policy_rate",
+      "value": 6.0,
+      "unit": "persen",
+      "source_id": "bi-rate-2026-11",
+      "use": "Konteks suku bunga kebijakan nasional."
+    },
+    {
+      "id": "jisdor",
+      "value": 18392,
+      "unit": "IDR/USD",
+      "source_id": "bi-jisdor-2026-11-30",
+      "use": "Konteks kurs harian."
+    },
+    {
+      "id": "national_growth_target_2029",
+      "value": 8.0,
+      "unit": "persen",
+      "source_id": "bappenas-rpjmn-2025-2029",
+      "use": "Sasaran kebijakan nasional, bukan input pertumbuhan Kendal."
+    }
+  ]
+}

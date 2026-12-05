@@ -18,7 +18,7 @@ function localPort(value: string | undefined, fallback: number) {
 export default defineConfig({
   testDir: "../tests/ui",
   testMatch: live
-    ? ["live.spec.ts", "county-live.spec.ts", "county-map.spec.ts"]
+    ? ["live.spec.ts", "county-live.spec.ts", "county-map.spec.ts", "katalog-live.spec.ts"]
     : ["workbench.spec.ts", "kabupaten.spec.ts"],
   outputDir: "test-results",
   workers: 1,

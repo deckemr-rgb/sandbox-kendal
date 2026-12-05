@@ -1,0 +1,173 @@
+from copy import deepcopy
+
+from fastapi.testclient import TestClient
+import pytest
+
+from service.app import create_app
+from service.kendal_macro import compare_macro, official_snapshot, parse_input
+
+
+@pytest.fixture
+def client(tmp_path):
+    with TestClient(create_app(root=tmp_path, county_engine=None), base_url="http://localhost",
+                    client=("127.0.0.1", 34343)) as active:
+        yield active
+
+
+URL = "/v3/kendal/macro"
+
+
+def request(**overrides):
+    return {
+        "project_type": "puskesmas",
+        "end_year": 2028,
+        "construction": [{"year": 2027, "spend_real_idr_billion": 10, "local_share": 0.5,
+                          "value_added_share": 0.4, "direct_fte_years": 8}],
+        "operation": [{"year": 2028, "spend_real_idr_billion": 2, "local_share": 1,
+                       "value_added_share": 0.5, "direct_fte": 5}],
+        "counterfactual": [{"year": 2027, "alternative_pdrb_real_idr_billion": 3,
+                            "alternative_construction_fte_years": 9}],
+    } | overrides
+
+
+def test_official_snapshot_pins_observations_and_port_example(client):
+    response = client.get(URL + "/snapshot")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["cutoff"] == "2026-11-30T23:59:59+07:00"
+    assert body["baseline"]["history"][-1]["year"] == 2025
+    assert body["baseline"]["history"][-1]["pdrb_real_idr_billion"] > 40_000
+    assert body["employment"]["employed"] + body["employment"]["unemployed"] == body["employment"]["labor_force"]
+    by_sector = body["employment"]["by_sector"]
+    assert len(by_sector) == 17
+    assert sum(row["employed"] for row in by_sector) == body["employment"]["employed"]
+    assert sum(row["worked_35_plus"] for row in by_sector) == 369441
+    assert len(body["baseline"]["sectors"]) == 17
+    assert body["example"]["id"] == "pelabuhan-kendal"
+    assert any(source["status"] == "after_cutoff" for source in body["sources"])
+    assert all(source["released_at"] <= "2026-11-30" for source in body["sources"]
+               if source["status"] == "available")
+
+
+def test_signed_pdrb_and_employment_keep_separate_calendar_and_denominators(client):
+    response = client.post(URL + "/simulate", json=request())
+    assert response.status_code == 200
+    body = response.json()
+    assert body["scenario_origin"] == "user_input"
+    years = {row["year"]: row for row in body["years"]}
+    y26, y27, y28 = (years[year] for year in range(2026, 2029))
+    assert y27["pdrb_delta_real_idr_billion"] == -1
+    assert y27["pdrb_with_real_idr_billion"] - y27["pdrb_without_real_idr_billion"] == pytest.approx(-1)
+    assert y27["construction_direct_fte_years"] == 8
+    assert y27["construction_net_fte_years"] == -1
+    assert y27["operation_direct_fte"] == 0
+    assert y28["construction_direct_fte_years"] == 0
+    assert y28["operation_net_fte"] == 5
+    assert y27["construction_workers_benchmark"] == pytest.approx(2 * 37807 / 3058.89)
+    assert y28["construction_workers_benchmark"] == 0
+    assert y28["operation_workers_benchmark"] == pytest.approx(6230 / 289.53)
+    assert y28["pdrb_delta_real_idr_billion"] == 1
+    assert y27["leakage_real_idr_billion"] == 5
+    assert y27["supplier_fte"] is y28["local_hires"] is None
+    with_growth = (y28["pdrb_with_real_idr_billion"] / y27["pdrb_with_real_idr_billion"] - 1) * 100
+    without_growth = (y28["pdrb_without_real_idr_billion"] / y27["pdrb_without_real_idr_billion"] - 1) * 100
+    assert y28["growth_delta_pp"] == pytest.approx(with_growth - without_growth, abs=1e-6)
+    assert y26["growth_delta_pp"] == 0
+
+
+def test_identical_and_missing_inputs_are_distinguished(client):
+    same = client.post(URL + "/simulate", json=request(construction=[], operation=[], counterfactual=[])).json()
+    assert all(row["pdrb_delta_real_idr_billion"] == row["growth_delta_pp"] == 0 for row in same["years"])
+    incomplete = request(construction=[{"year": 2027, "spend_real_idr_billion": 10, "local_share": 0.5}])
+    response = client.post(URL + "/simulate", json=incomplete)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "partial"
+    years = {row["year"]: row for row in body["years"]}
+    assert years[2027]["pdrb_without_real_idr_billion"] > 0
+    assert years[2027]["pdrb_with_real_idr_billion"] is None
+    assert years[2027]["construction_direct_fte_years"] is None
+    assert years[2027]["construction_workers_benchmark"] is None
+    assert years[2028]["growth_with_pct"] is None
+
+
+def test_hold_hand_check_of_growth_delta():
+    snapshot = deepcopy(official_snapshot())
+    snapshot["baseline"]["history"][-1]["pdrb_real_idr_billion"] = 100
+    snapshot["baseline"]["growth_rate_pct"]["base"] = 5
+    input_data = parse_input(request(end_year=2026, operation=[], counterfactual=[], construction=[
+        {"year": 2026, "spend_real_idr_billion": 10, "local_share": 0.5,
+         "value_added_share": 0.4, "direct_fte_years": 1},
+    ]))
+    year = compare_macro(input_data, snapshot)["years"][0]
+    assert year["pdrb_without_real_idr_billion"] == 105
+    assert year["pdrb_with_real_idr_billion"] == 107
+    assert year["pdrb_delta_real_idr_billion"] == year["growth_delta_pp"] == 2
+
+
+def test_port_uses_study_calendar_but_does_not_promote_fs_prices_to_adhk(client):
+    response = client.post(URL + "/simulate", json={"example_id": "pelabuhan-kendal"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "partial"
+    assert body["scenario_origin"] == "built_in_example"
+    years = {row["year"]: row for row in body["years"]}
+    assert years[2027]["construction_direct_fte_years"] is None
+    assert years[2027]["pdrb_delta_real_idr_billion"] is None
+    assert years[2029]["construction_direct_fte_years"] == 0
+    assert years[2029]["operation_direct_fte"] is None
+    assert years[2029]["operation_workers_benchmark"] is None
+
+
+def test_missing_geography_of_procurement_keeps_value_added_and_benchmark_unknown(client):
+    incomplete = request(construction=[{"year": 2027, "spend_real_idr_billion": 10, "direct_fte_years": 8}])
+    response = client.post(URL + "/simulate", json=incomplete)
+    assert response.status_code == 200
+    year = response.json()["years"][1]
+    assert year["construction_direct_fte_years"] == 8
+    assert year["pdrb_delta_real_idr_billion"] is year["leakage_real_idr_billion"] is None
+    assert year["construction_workers_benchmark"] is None
+
+
+def test_pinned_context_replay_and_export(client):
+    context = {"template_id": "puskesmas", "template_version": "1", "placement_id": "asset-1",
+               "latitude": -6.9, "longitude": 110.2, "area_m2": 360, "village_name": "Kaliwungu",
+               "phase": 1, "start_year": 2027, "proposal_ref": "3ebd2ad9-5dd0-4d6b-9cf8-24c3f19411ea@2"}
+    body = client.post(URL + "/simulate", json=request(context=context)).json()
+    key = body["run_id"]
+    assert body["input"]["context"] == context
+    assert client.post(URL + "/simulate", json=request(context=context)).json() == body
+    assert client.get(f"{URL}/runs/{key}").json() == body
+    assert client.post(f"{URL}/runs/{key}/replay").json() == body
+    export = client.get(f"{URL}/runs/{key}/export/json")
+    assert export.json() == body
+    assert "attachment" in export.headers["Content-Disposition"]
+    moved = client.post(URL + "/simulate", json=request(context=context | {"latitude": -6.95})).json()
+    assert moved["run_id"] != key
+    assert moved["years"] == body["years"]
+
+
+@pytest.mark.parametrize("override", [
+    {"price_base_year": 2026},
+    {"construction": [{"year": 2027, "spend_real_idr_billion": 1, "local_share": 2}]},
+    {"construction": [{"year": 2027, "spend_real_idr_billion": 1, "local_share": 0.5}] * 2},
+    {"context": {"latitude": True}},
+    {"operation": [{"year": 2029, "spend_real_idr_billion": 1, "local_share": 0.5}]},
+])
+def test_invalid_period_prices_ratios_and_context_are_rejected(client, override):
+    assert client.post(URL + "/simulate", json=request(**override)).status_code == 422
+
+
+def test_public_snapshot_and_local_only_macro_runs(client):
+    result = client.post(URL + "/simulate", json=request(), headers={
+        "X-Forwarded-For": "127.0.0.1", "X-Forwarded-Host": "localhost:3040",
+        "Origin": "http://localhost:3040",
+    })
+    run_id = result.json()["run_id"]
+    remote = TestClient(client.app, base_url="http://localhost", client=("203.0.113.10", 39483))
+    assert remote.get(URL + "/snapshot").status_code == 200
+    for method, suffix in [("post", "/simulate"), ("get", f"/runs/{run_id}"),
+                           ("post", f"/runs/{run_id}/replay"), ("get", f"/runs/{run_id}/export/json")]:
+        response = remote.request(method, URL + suffix, json=request())
+        assert response.status_code == 403
+        assert response.json()["code"] == "local_access_required"
