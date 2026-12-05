@@ -1,7 +1,7 @@
 import { expect, test } from "../../web/node_modules/@playwright/test";
 
 test("katalog bisa dibuka dari kondisi Kendal tanpa menambah contoh bawaan", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/kondisi");
   await expect(page.getByRole("heading", { name: "Kondisi Kendal" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pelabuhan Kendal", exact: true })).toHaveCount(1);
   await page.getByRole("link", { name: "Katalog bangunan" }).click();

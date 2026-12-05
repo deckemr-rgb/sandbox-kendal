@@ -18,7 +18,7 @@ test.beforeEach(async ({page}) => {
 
 test("snapshot lokal menampilkan lima observasi BPS dan peta 3D", async ({page}, info) => {
   const response = page.waitForResponse(row => row.url().endsWith(api + "/snapshot"), {timeout: 35_000});
-  await page.goto("/");
+  await page.goto("/kondisi");
   const received = await response;
   expect(received.status()).toBe(200);
   const snapshot = await received.json();

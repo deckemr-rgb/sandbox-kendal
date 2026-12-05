@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowDownToLine, BarChart3, Database, Plus, RotateCw, Trash2 } from "lucide-react";
+import { emptyMicro, microInput, MicroInputs, MicroResults, type MicroResult } from "../atlas/simulasi/micro";
 import "./macro-panel.css";
 
 const endpoint = "/api/v3/kendal/macro";
@@ -10,7 +11,8 @@ type Numeric = number | string | null;
 type Source = { id: string; title: string; publisher: string; url?: string; status?: string;
   observation_period?: string; released_at?: string; revision_at?: string; geography?: string };
 type Snapshot = { snapshot_id: string; cutoff: string; price_base_year: number; sources: Source[];
-  baseline: { latest_year: number; growth_rate_pct: Partial<Record<Growth, Numeric>>; method?: string };
+  baseline: { latest_year: number; growth_rate_pct: Partial<Record<Growth, Numeric>>; method?: string;
+    sectors?: { id: string; title: string }[] };
   employment?: { year: number; period: string; employed: Numeric; unemployed: Numeric };
   example?: { id: string; project_type?: string; name: string } };
 type Growth = "low" | "base" | "high";
@@ -23,9 +25,9 @@ type YearResult = {
 };
 type Simulation = { run_id: string; snapshot_id: string; status: string; model_version: string;
   scenario_origin: string; years: YearResult[]; limitations: string[]; sources: Source[];
-  employment_benchmark?: { method?: string } };
-type Placement = { latitude: number; longitude: number; areaM2?: number; villageName?: string;
-  templateId: string; templateVersion?: string | number; templateHash?: string; assetHash?: string;
+  micro?: MicroResult; employment_benchmark?: { method?: string } };
+export type MacroPlacement = { latitude: number; longitude: number; areaM2?: number; villageName?: string;
+  templateId?: string; templateVersion?: string | number; templateHash?: string; assetHash?: string;
   placementId?: string; proposalRef?: string; phase?: string | number; lengthM?: number; widthM?: number;
   heightM?: number; rotationDeg?: number; geographyVersion?: string; villageId?: string; startYear?: number };
 type DraftRow = { id: number; year: string; spend: string; local: string; va: string; labor: string };
@@ -96,7 +98,7 @@ function PhaseRows({ title, rows, onChange, onAdd, employment }: {
   </fieldset>;
 }
 
-function SeriesChart({ rows }: { rows: YearResult[] }) {
+function SeriesChart({ rows, label }: { rows: YearResult[]; label: string }) {
   const series = rows.filter(row => row.pdrb_without_real_idr_billion != null || row.pdrb_with_real_idr_billion != null);
   if (series.length < 2) return null;
   const numbers = series.flatMap(row => [row.pdrb_without_real_idr_billion, row.pdrb_with_real_idr_billion])
@@ -115,7 +117,7 @@ function SeriesChart({ rows }: { rows: YearResult[] }) {
     }).join(" ");
   };
   return <div className="km-chart">
-    <div className="km-chart-legend"><span className="km-base">Tanpa proyek</span><span className="km-project">Dengan proyek</span></div>
+    <div className="km-chart-legend"><span className="km-base">Tanpa {label}</span><span className="km-project">Dengan {label}</span></div>
     <svg role="img" aria-label="Grafik proyeksi PDRB riil tahunan. Angka lengkap tersedia pada tabel." viewBox="0 0 600 153">
       <path d="M15 132H585 M15 81H585 M15 29H585" stroke="#dbe7e3" fill="none"/>
       <path d={path("pdrb_without_real_idr_billion")} stroke="#4d6a83" strokeWidth="2.5" strokeDasharray="6 4" fill="none"/>
@@ -163,8 +165,9 @@ function Sources({ rows }: { rows: Source[] }) {
     </li>)}</ul></details>;
 }
 
-export function MacroPanel({ projectType, projectName, placement, placementRequired = false }: {
-  projectType: string; projectName?: string; placement?: Placement; placementRequired?: boolean;
+export function MacroPanel({ projectType, projectName, placement, placementRequired = false, scenarioKind, locationInvalid }: {
+  projectType: string; projectName?: string; placement?: MacroPlacement; placementRequired?: boolean;
+  scenarioKind?: "project" | "policy"; locationInvalid?: boolean;
 }) {
   const uid = useId();
   const nextId = useRef(1);
@@ -173,17 +176,21 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   const [snapshotAttempt, setSnapshotAttempt] = useState(0);
   const [growth, setGrowth] = useState<Growth>("base");
   const [horizon, setHorizon] = useState("");
-  const [construction, setConstruction] = useState<DraftRow[]>([{ ...initialRow }]);
+  const [sectorId, setSectorId] = useState("");
+  const [construction, setConstruction] = useState<DraftRow[]>(() => scenarioKind ? [] : [{ ...initialRow }]);
   const [operation, setOperation] = useState<DraftRow[]>([]);
   const [counterfactual, setCounterfactual] = useState<CounterRow[]>([]);
+  const [includeMicro, setIncludeMicro] = useState(Boolean(scenarioKind));
+  const [micro, setMicro] = useState(emptyMicro);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Simulation>();
-  const placementKey = JSON.stringify({ projectType, projectName, placement });
-  const signature = JSON.stringify({ placementKey, growth, horizon, construction, operation, counterfactual });
+  const placementKey = JSON.stringify({ projectType, projectName, placement, sectorId });
+  const signature = JSON.stringify({ placementKey, growth, horizon, construction, operation, counterfactual, micro: includeMicro ? micro : null });
   const [resultSignature, setResultSignature] = useState("");
   const [replayMessage, setReplayMessage] = useState("");
   const port = portTypes.has(projectType.toLowerCase());
+  const scenarioLabel = scenarioKind === "policy" ? "kebijakan" : "proyek";
   const resultIsStale = result && signature !== resultSignature;
 
   useEffect(() => {
@@ -197,11 +204,15 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
 
   async function run(event: FormEvent<HTMLFormElement> | null) {
     event?.preventDefault();
-    if (running || !snapshot || (placementRequired && !placement && event !== null)) return;
+    if (running || !snapshot || ((placementRequired && !placement || locationInvalid) && event !== null)) return;
     setError("");
     const example = event === null;
-    if (!example && !construction.length && !operation.length) {
-      setError("Tambahkan setidaknya satu tahun konstruksi atau operasi.");
+    if (!example && !construction.length && !operation.length && !includeMicro && (!scenarioKind || !counterfactual.length)) {
+      setError(scenarioKind ? "Isi dampak mikro, atau tambahkan tahun kegiatan maupun pembanding." : "Tambahkan setidaknya satu tahun konstruksi atau operasi.");
+      return;
+    }
+    if (!example && includeMicro && !micro.unit.trim()) {
+      setError("Isi satuan volume yang dipakai pada kedua kondisi.");
       return;
     }
     const phase = (rows: DraftRow[], labor: string) => rows.map(row => ({
@@ -210,7 +221,9 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     }));
     const base = { growth_scenario: growth };
     const body = example ? { ...base, example_id: snapshot.example?.id ?? "pelabuhan-kendal" } : {
-      ...base, project_type: projectType, end_year: optional(horizon),
+      ...base, project_type: projectType, end_year: optional(horizon), scenario_kind: scenarioKind,
+      scenario_name: scenarioKind ? projectName?.trim() || undefined : undefined, sector_id: sectorId || undefined,
+      micro: includeMicro ? microInput(micro) : undefined,
       construction: phase(construction, "direct_fte_years"), operation: phase(operation, "direct_fte"),
       counterfactual: counterfactual.map(row => ({
         year: Number(row.year), displaced_pdrb_real_idr_billion: optional(row.displaced),
@@ -249,10 +262,11 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   }
 
   const featured = result?.years.find(row => Number(row.pdrb_delta_real_idr_billion) !== 0 && row.pdrb_delta_real_idr_billion != null);
-  return <section className="kd-card kd-padded kd-macro" id="simulasi-makro" aria-labelledby={uid}>
+  return <section className="kd-card kd-padded kd-macro" id={scenarioKind === "policy" ? "simulasi-makro-kebijakan" : "simulasi-makro"} aria-labelledby={uid}>
     <div className="kd-section-head">
-      <div><h2 id={uid}><BarChart3 size={22}/> Simulasi PDRB dan tenaga kerja</h2>
-        <p>{projectName || "Usulan investasi"}{placement?.villageName ? " · " + placement.villageName : ""}</p></div>
+      <div><h2 id={uid}><BarChart3 size={22}/> {scenarioKind ? "Dampak ekonomi" : "Simulasi PDRB dan tenaga kerja"}</h2>
+        <p>{projectName || (scenarioKind === "policy" ? "Usulan kebijakan" : "Usulan investasi")}{placement?.villageName ? " · " + placement.villageName : ""}
+          {scenarioKind === "policy" && placement && ` · ${placement.longitude.toFixed(6)}, ${placement.latitude.toFixed(6)}`}</p></div>
       {snapshot && <span className="km-badge"><Database size={14}/> Data resmi · ADHK {snapshot.price_base_year}</span>}
     </div>
     {snapshotError ? <p className="km-message" role="alert">{snapshotError} <button className="kd-button" type="button"
@@ -260,14 +274,19 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
       !snapshot && <p className="km-message" role="status">Memuat data ekonomi Kendal…</p>}
     {snapshot && <>
       <div className="km-context">
-        <p>Isi belanja proyek dalam Rp miliar pada harga konstan {snapshot.price_base_year}. Persentase mengikuti input proyek yang dapat dibuktikan.</p>
+        <p>Cakupan perhitungan Kabupaten Kendal dengan snapshot resmi per {snapshot.cutoff.slice(0, 10)}. Gunakan rupiah harga konstan {snapshot.price_base_year} sesuai satuan tiap isian.</p>
         {snapshot.employment && <p>Baseline tenaga kerja BPS {snapshot.employment.year} · {format(snapshot.employment.employed)} orang bekerja.</p>}
       </div>
       {placementRequired && !placement && <p className="km-message" role="status">Tempatkan bangunan pada lokasi yang valid sebelum menjalankan simulasi usulan.</p>}
       <form onSubmit={run} className="km-form">
         <fieldset className="km-controls km-fieldset" disabled={running}>
           <legend>Skenario pembanding</legend>
-          <label>Pertumbuhan tanpa proyek<select value={growth} onChange={event => setGrowth(event.target.value as Growth)}>
+          {scenarioKind === "policy" && <label>Lapangan usaha terdampak<select required value={sectorId}
+            onChange={event => setSectorId(event.target.value)}>
+            <option value="">Pilih lapangan usaha</option>
+            {snapshot.baseline.sectors?.map(sector => <option key={sector.id} value={sector.id}>{sector.title}</option>)}
+          </select></label>}
+          <label>Pertumbuhan tanpa {scenarioLabel}<select value={growth} onChange={event => setGrowth(event.target.value as Growth)}>
             {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>
               {label} · {format(snapshot.baseline.growth_rate_pct?.[key as Growth])}%
             </option>)}
@@ -275,6 +294,8 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
           <InputNumber label="Tahun akhir proyeksi (opsional)" value={horizon} onChange={setHorizon} min={2026} max={2070} step={1}/>
           {port && snapshot.example && <button className="kd-button" type="button" onClick={() => void run(null)}><Activity size={16}/> Pakai contoh Pelabuhan Kendal</button>}
         </fieldset>
+        {scenarioKind && <MicroInputs draft={micro} onChange={setMicro} enabled={includeMicro} onEnable={setIncludeMicro}/>}
+        {scenarioKind && <p className="km-explain">Jadwal belanja di bawah dapat melengkapi simulasi. Gunakan metode operasi berbasis belanja hanya pada tahun yang belum dihitung sebagai dampak mikro.</p>}
         <PhaseRows title="Konstruksi" rows={construction} onChange={setConstruction} employment="Pekerjaan langsung (FTE-tahun)"
           onAdd={() => { const newRow = { ...initialRow, id: nextId.current++ }; setConstruction(rows => [...rows, newRow]); }}/>
         <PhaseRows title="Operasi" rows={operation} onChange={setOperation} employment="Pekerjaan langsung (FTE)"
@@ -301,8 +322,8 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
             onClick={() => { const newRow = { ...emptyCounter, id: nextId.current++ }; setCounterfactual(rows => [...rows, newRow]); }}><Plus size={16}/> Tambah tahun pembanding</button>
         </details>
         {error && <p className="km-message" role="alert">{error}</p>}
-        <button className="kd-button kd-primary km-submit" disabled={running || (placementRequired && !placement)}><Activity size={17}/>
-          {running ? "Menghitung…" : "Jalankan simulasi makro"}</button>
+        <button className="kd-button kd-primary km-submit" disabled={running || (placementRequired && !placement) || locationInvalid}><Activity size={17}/>
+          {running ? "Menghitung…" : scenarioKind ? "Jalankan simulasi" : "Jalankan simulasi makro"}</button>
       </form>
       <Sources rows={snapshot.sources}/>
     </>}
@@ -320,14 +341,16 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
       </div>
       {replayMessage && <p className="km-explain" role="status">{replayMessage}</p>}
       {resultIsStale && <p className="km-message" role="status">Input atau lokasi berubah. Jalankan kembali untuk hasil terbaru.</p>}
-      <SeriesChart rows={result.years}/>
+      {result.micro && <MicroResults result={result.micro}/>}
+      <SeriesChart rows={result.years} label={scenarioLabel}/>
       <h4>PDRB dan pertumbuhan</h4>
-      <YearTable rows={result.years} columns={pdrbColumns} label="Tabel PDRB tahunan"
+      <YearTable rows={result.years} columns={scenarioKind === "policy" ? pdrbColumns.map(([key, label]) => [key, label.replace("proyek", "kebijakan")]) : pdrbColumns} label="Tabel PDRB tahunan"
         caption={"PDRB dalam Rp miliar ADHK " + (snapshot?.price_base_year ?? 2010) + "."}/>
       <h4>Tenaga kerja dan pengadaan</h4>
       <YearTable rows={result.years} columns={employmentColumns} label="Tabel tenaga kerja tahunan"
         caption="Pekerjaan konstruksi, operasi, dan pemasok dengan satuan masing-masing."/>
       <p className="km-explain">Tanda — menunjukkan hasil belum tersedia. FTE-tahun konstruksi mengukur beban kerja dalam satu tahun; FTE operasi mengukur posisi kerja ekuivalen penuh. Acuan pekerja dari Sakernas dan PDRB sektoral adalah proksi skala kegiatan. Acuan ini tidak dijumlahkan dengan FTE langsung.</p>
+      {result.micro && <p className="km-explain">Pada tahun dampak mikro, belanja luar Kendal menunjukkan perubahan pengadaan dari luar wilayah untuk operasi, ditambah belanja konstruksi dari luar wilayah jika ada. Angka negatif menunjukkan pengurangan bersih.</p>}
       {!!result.limitations?.length && <details className="km-sources" open><summary>Batas dan asumsi hasil</summary>
         <ul>{result.limitations.map((limit, index) => <li key={index}>{limit}</li>)}</ul></details>}
       <p className="km-run">Run <code>{result.run_id}</code> · Model {result.model_version}</p>

@@ -12,7 +12,7 @@ export function KendalShell({area, children}: {area: "kondisi" | "pelabuhan" | "
         <span><strong>Sandbox Kendal</strong><small>Kabupaten Kendal</small></span>
       </a>
       <nav aria-label="Navigasi Sandbox">
-        <a href="/" aria-current={area === "kondisi" ? "page" : undefined}><MapPinned size={18} /> Kondisi Kendal</a>
+        <a href="/kondisi" aria-current={area === "kondisi" ? "page" : undefined}><MapPinned size={18} /> Kondisi Kendal</a>
         <a href="/pelabuhan" aria-current={area === "pelabuhan" ? "page" : undefined}><Anchor size={18} /> Pelabuhan Kendal</a>
         <a href="/katalog" aria-current={area === "katalog" ? "page" : undefined}><Building2 size={18} /> Katalog bangunan</a>
         <details className="kd-archive">

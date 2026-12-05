@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from kendal.contract import canonical_hash, canonical_json
 
 from .kendal_api import _require_local
-from .kendal_macro import MODEL_VERSION, compare_macro, official_snapshot, parse_input, port_example, snapshot_response
+from .kendal_macro import compare_macro, macro_model_version, official_snapshot, parse_input, port_example, snapshot_response
 from .store import ApiError
 
 NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
@@ -114,7 +114,7 @@ def kendal_macro_router(json_body):
     @local.post("/runs/{run_id}/replay")
     def replay(request: Request, run_id: str):
         saved, vintage, example = _read(request.app.state.store.root, run_id)
-        if saved["model_version"] != MODEL_VERSION:
+        if saved["model_version"] != macro_model_version(saved["input"]):
             raise ApiError(409, "macro_model_version_unavailable", "Versi model untuk menghitung ulang run ini tidak tersedia.")
         if compare_macro(saved["input"], vintage, example) != saved:
             raise ApiError(409, "macro_replay_mismatch", "Hasil hitung ulang berbeda dari arsip.")

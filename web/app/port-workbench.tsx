@@ -163,7 +163,7 @@ export default function Page() {
       <div className="brand"><span className="brand-mark"><Anchor aria-hidden="true" size={24}/></span>
         <div><span>Sandbox</span><strong>Kendal</strong></div></div>
       <nav aria-label="Alur analisis">
-        <Link href="/" className="nav-item">Dashboard Kabupaten</Link><span className="nav-caption">STUDI KASUS PELABUHAN</span>
+        <Link href="/kondisi" className="nav-item">Dashboard Kabupaten</Link><span className="nav-caption">STUDI KASUS PELABUHAN</span>
         {navigation.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => navigate(key)}
           aria-current={view === key ? "page" : undefined} className="nav-item"><Icon aria-hidden="true" size={18}/><span>{label}</span></button>)}
       </nav>

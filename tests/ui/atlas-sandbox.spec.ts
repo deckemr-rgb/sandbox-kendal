@@ -1,0 +1,161 @@
+import { expect, test } from "../../web/node_modules/@playwright/test";
+
+const reference = process.env.ATLAS_REFERENCE_URL ?? "http://127.0.0.1:3020";
+const hrefs = (items: string[]) => items.map(href => href.split("?")[0]).filter(href => href !== "/atlas/simulasi");
+
+test("Atlas asli dan navigasi simulasi berada pada satu alamat", async ({ page, context, request }, info) => {
+  const source = await context.newPage();
+  try {
+    await source.goto(reference + "/atlas/ikhtisar");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/atlas\/ikhtisar(?:\?.*)?$/, { timeout: 12000 });
+    await expect(page).toHaveTitle(await source.title());
+    const sourceNav = source.locator("nav[aria-label='Navigasi Atlas']").first();
+    const targetNav = page.locator("nav[aria-label='Navigasi Atlas']").first();
+    const links = await sourceNav.locator("a[href]").evaluateAll(list => list.map(link => link.getAttribute("href") ?? ""));
+    expect(links.length).toBeGreaterThan(10);
+    const mergedLinks = await targetNav.locator("a[href]").evaluateAll(list => list.map(link => link.getAttribute("href") ?? ""));
+    expect(hrefs(mergedLinks)).toEqual(hrefs(links));
+    const originalAsset = await page.locator("link[rel='stylesheet'][href*='/_next/']").first().getAttribute("href");
+    expect(originalAsset).toBeTruthy();
+    const css = await request.get(originalAsset!);
+    expect(css.ok()).toBe(true);
+    expect(css.headers()["content-type"]).toContain("text/css");
+    const module = await request.get("/atlas/peta?wilayah=33.24");
+    expect(module.ok()).toBe(true);
+    const node = page.locator("body");
+    const resultColor = await node.evaluate(element => getComputedStyle(element).backgroundColor);
+    const originalColor = await source.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
+    expect(resultColor).toBe(originalColor);
+    await expect(page.getByRole("heading", { name: "Ekonomi Kendal", exact: true })).toBeVisible({ timeout: 22000 });
+    await expect(source.getByRole("heading", { name: "Ekonomi Kendal", exact: true })).toBeVisible({ timeout: 22000 });
+    await source.screenshot({ path: info.outputPath("atlas-acuan.png"), animations: "disabled" });
+    await page.screenshot({ path: info.outputPath("atlas-ikhtisar.png"), animations: "disabled" });
+    await page.getByLabel("Periode", { exact: true }).selectOption("2025");
+    const link = page.locator("nav[aria-label='Navigasi Atlas'] a[href^='/atlas/simulasi']:visible");
+    if (!(await link.count())) {
+      await page.getByRole("button", { name: /buka (menu|navigasi)|menu/i }).first().click();
+    }
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", /[?&]periode=2025(?:&|$)/);
+    await link.click();
+    await expect(page).toHaveURL(/\/atlas\/simulasi\?.*periode=2025/);
+    await expect(page.getByRole("heading", { name: /simulasi/i, level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: info.outputPath("atlas-simulasi.png"), animations: "disabled" });
+  } finally {
+    await source.close();
+  }
+});
+
+async function fillMicro(page: import("../../web/node_modules/@playwright/test").Page) {
+  const panel = page.getByRole("region", { name: "Dampak ekonomi", exact: true });
+  await panel.getByLabel("Tahun dampak", { exact: true }).fill("2028");
+  await panel.getByLabel("Satuan volume", { exact: true }).fill("layanan");
+  await panel.getByLabel("Volume tanpa skenario", { exact: true }).fill("100000");
+  await panel.getByLabel("Volume dengan skenario", { exact: true }).fill("150000");
+  await panel.getByLabel("Harga satuan tanpa skenario (Rp)", { exact: true }).fill("20000");
+  await panel.getByLabel("Harga satuan dengan skenario (Rp)", { exact: true }).fill("18000");
+  await panel.getByLabel("Input antara tanpa skenario (Rp miliar)", { exact: true }).fill("0.8");
+  await panel.getByLabel("Input antara dengan skenario (Rp miliar)", { exact: true }).fill("1.1");
+  await panel.getByLabel("Upah tanpa skenario (Rp miliar)", { exact: true }).fill("0.4");
+  await panel.getByLabel("Upah dengan skenario (Rp miliar)", { exact: true }).fill("0.6");
+  await panel.getByLabel("Pekerjaan langsung tanpa skenario (FTE)", { exact: true }).fill("5");
+  await panel.getByLabel("Pekerjaan langsung dengan skenario (FTE)", { exact: true }).fill("7");
+}
+
+async function simulate(page: import("../../web/node_modules/@playwright/test").Page, kind: string) {
+  await expect(page.getByRole("region", { name: "Dampak ekonomi", exact: true }).getByText(/Data resmi · ADHK 2010/)).toBeVisible();
+  const response = page.waitForResponse(response =>
+    response.url().endsWith("/macro/simulate") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Jalankan simulasi", exact: true }).click();
+  const result = await response;
+  const data = await result.json();
+  expect(result.ok(), JSON.stringify(data).slice(0, 1000)).toBe(true);
+  expect(data.input.scenario_kind).toBe(kind);
+  expect(data.micro.delta.worker_wages_real_idr_billion).toBeCloseTo(0.2);
+  expect(data.micro.common_volume_user_saving_real_idr_billion).toBeCloseTo(0.2);
+  const year = data.years.find((item: { year: number }) => item.year === 2028);
+  expect(year.pdrb_delta_real_idr_billion).toBeCloseTo(0.4);
+  expect(year.operation_net_fte).toBe(2);
+  await expect(page.getByRole("heading", { name: "Hasil mikro tahunan", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tabel dampak mikro tahunan" }).getByRole("table")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hasil proyeksi tahunan", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  return data;
+}
+
+test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", async ({ page, request }, info) => {
+  await page.goto("/atlas/simulasi");
+  await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();
+  await page.getByLabel("Nama kebijakan", { exact: true }).fill("Tarif layanan pendidikan uji");
+  await page.getByLabel("Bujur kebijakan (longitude)").fill("110.061");
+  await page.getByLabel("Lintang kebijakan (latitude)").fill("-7.0683");
+  const model = page.getByLabel("Model 3D kebijakan (opsional)", { exact: true });
+  await expect(model).toHaveValue("");
+  await model.selectOption("sekolah-satu-lantai");
+  await expect(page.getByLabel("Panjang model kebijakan (m)", { exact: true })).toHaveValue("30");
+  if (info.project.name === "desktop") {
+    await page.getByRole("button", { name: "Lihat lokasi", exact: true }).click();
+    await expect(page.locator("[data-map-mode='3d']")).toBeVisible({ timeout: 35000 });
+    await expect(page.getByLabel("Geser titik tapak", { exact: true })).toBeVisible();
+  }
+  await page.getByLabel("Lapangan usaha terdampak", { exact: true }).selectOption("P");
+  await fillMicro(page);
+  const data = await simulate(page, "policy");
+  expect(data.input.sector_id).toBe("P");
+  expect(data.input.context).toMatchObject({
+    latitude: -7.0683, longitude: 110.061, template_id: "sekolah-satu-lantai", template_version: "1",
+    length_m: 30, width_m: 12, height_m: 6, area_m2: 360, rotation_deg: 0,
+  });
+  expect(data.input.context.template_hash).toMatch(/^[0-9a-f]{64}$/);
+  expect(data.input.context.asset_hash).toMatch(/^[0-9a-f]{64}$/);
+  const exported = await request.get(await page.getByRole("link", { name: "Unduh hasil JSON" }).getAttribute("href") ?? "");
+  expect(exported.ok()).toBe(true);
+  expect((await exported.json()).run_id).toBe(data.run_id);
+  await page.getByRole("heading", { name: "Hasil mikro tahunan", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("dampak-kebijakan.png"), animations: "disabled" });
+  await page.getByRole("radio", { name: "Proyek", exact: true }).check();
+  await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();
+  await expect(page.getByLabel("Nama kebijakan", { exact: true })).toHaveValue("Tarif layanan pendidikan uji");
+  await expect(model).toHaveValue("sekolah-satu-lantai");
+  await expect(page.getByRole("heading", { name: "Hasil mikro tahunan", exact: true })).toBeVisible();
+});
+
+test("proyek menempatkan stok berskala meter pada peta 3D lalu menghitung dampaknya", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Render WebGL ditelusuri pada viewport desktop.");
+  await page.goto("/atlas/simulasi");
+  await page.getByRole("radio", { name: "Proyek", exact: true }).check();
+  await page.getByLabel("Jenis proyek", { exact: true }).selectOption("sekolah");
+  await page.getByLabel("Nama usulan").fill("Sekolah uji Sukomangli");
+  await page.getByLabel("Bujur (longitude)").fill("110.061");
+  await page.getByLabel("Lintang (latitude)").fill("-7.0683");
+  await page.getByRole("button", { name: "Lihat tapak" }).click();
+  await expect(page.getByRole("list", { name: "Irisan desa" }).getByText("Sukomangli")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator("[data-map-mode='3d']")).toBeVisible({ timeout: 42000 });
+  const marker = page.getByLabel("Geser titik tapak", { exact: true });
+  await expect(marker).toBeVisible();
+  const map = page.getByRole("region", { name: "Penempatan di peta" });
+  await map.scrollIntoViewIfNeeded();
+  await expect.poll(async () => {
+    const point = await marker.boundingBox();
+    const bounds = await map.boundingBox();
+    return !!point && !!bounds && point.x > bounds.x + 100 && point.x < bounds.x + bounds.width - 100;
+  }, { timeout: 15000 }).toBe(true);
+  const markerBox = (await marker.boundingBox())!;
+  const centerX = markerBox.x + markerBox.width / 2;
+  const centerY = markerBox.y + markerBox.height / 2;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  await page.mouse.move(centerX + 24, centerY, { steps: 8 });
+  await page.mouse.up();
+  const longitude = page.getByLabel("Bujur (longitude)");
+  await expect(longitude).not.toHaveValue("110.061");
+  const movedLongitude = Number(await longitude.inputValue());
+  const movedLatitude = Number(await page.getByLabel("Lintang (latitude)").inputValue());
+  expect(Math.abs(movedLongitude - 110.061)).toBeLessThan(0.01);
+  await page.screenshot({ path: info.outputPath("tapak-usulan-3d.png"), animations: "disabled" });
+  await fillMicro(page);
+  const data = await simulate(page, "project");
+  expect(data.input.context).toMatchObject({ latitude: movedLatitude, longitude: movedLongitude, template_id: "sekolah-satu-lantai", area_m2: 360 });
+});

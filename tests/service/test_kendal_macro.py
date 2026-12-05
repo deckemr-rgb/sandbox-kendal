@@ -91,6 +91,81 @@ def test_identical_and_missing_inputs_are_distinguished(client):
     assert years[2028]["growth_with_pct"] is None
 
 
+def micro_row():
+    return {
+        "year": 2028, "unit": "perjalanan", "evidence_note": "Asumsi pengusul untuk pengujian.",
+        "without": {"volume_units": 100_000, "unit_price_real_idr": 20_000,
+                    "inputs_real_idr_billion": 1.1, "wages_real_idr_billion": 0.4,
+                    "local_input_share": 0.5, "direct_fte": 8},
+        "with_scenario": {"volume_units": 150_000, "unit_price_real_idr": 18_000,
+                          "inputs_real_idr_billion": 1.4, "wages_real_idr_billion": 0.6,
+                          "local_input_share": 0.75, "direct_fte": 12},
+    }
+
+
+def test_micro_policy_shock_feeds_direct_value_added_once_and_replays(client):
+    response = client.post(URL + "/simulate", json={
+        "project_type": "kebijakan", "sector_id": "H", "scenario_kind": "policy", "scenario_name": "Tarif angkutan",
+        "micro": micro_row(),
+        "counterfactual": [{"year": 2028, "alternative_pdrb_real_idr_billion": 0.1,
+                            "alternative_operation_fte": 2}],
+    })
+    assert response.status_code == 200, response.text
+    body = response.json()
+    micro = body["micro"]
+    assert body["scenario_origin"] == "user_input"
+    assert body["input"].get("context") is None
+    assert micro["without"]["output_real_idr_billion"] == 2
+    assert micro["with_scenario"]["operator_residual_real_idr_billion"] == 0.7
+    assert micro["delta"]["worker_wages_real_idr_billion"] == 0.2
+    assert micro["delta"]["local_supplier_receipts_real_idr_billion"] == 0.5
+    assert micro["delta"]["consumer_spend_real_idr_billion"] == 0.7
+    assert micro["common_volume_user_saving_real_idr_billion"] == 0.2
+    year = body["years"][-1]
+    assert year["year"] == 2028
+    assert year["channels"]["operation_direct_value_added_real_idr_billion"] == 0.4
+    assert year["pdrb_delta_real_idr_billion"] == 0.3
+    assert year["operation_direct_fte"] == 12 and year["operation_net_fte"] == 2
+    assert year["leakage_real_idr_billion"] == -0.2
+    assert client.post(URL + f"/runs/{body['run_id']}/replay").json() == body
+    placed = client.post(URL + "/simulate", json=body["input"] | {
+        "context": {"longitude": 110.061, "latitude": -7.0683},
+    }).json()
+    assert placed["input"]["context"] == {"longitude": 110.061, "latitude": -7.0683}
+    assert placed["run_id"] != body["run_id"]
+    assert placed["years"] == body["years"]
+
+
+def test_micro_signed_shock_and_unknowns_are_preserved_without_operation_overlap(client):
+    micro = micro_row()
+    micro["with_scenario"].update(volume_units=50_000, inputs_real_idr_billion=2)
+    micro["with_scenario"].pop("local_input_share")
+    micro["with_scenario"].pop("direct_fte")
+    submission = {"project_type": "pasar", "scenario_kind": "project", "micro": micro}
+    result = client.post(URL + "/simulate", json=submission).json()
+    assert result["status"] == "partial"
+    assert result["years"][-1]["pdrb_delta_real_idr_billion"] == -2
+    assert result["years"][-1]["leakage_real_idr_billion"] is None
+    assert result["micro"]["delta"]["local_supplier_receipts_real_idr_billion"] is None
+    assert result["micro"]["delta"]["worker_fte"] is None
+    conflict = client.post(URL + "/simulate", json=submission | {
+        "operation": [{"year": 2028, "spend_real_idr_billion": 4}],
+    })
+    assert conflict.status_code == 422
+    assert conflict.json()["code"] == "macro_operation_overlap"
+
+
+def test_micro_public_service_distinguishes_operator_output_and_user_fee(client):
+    micro = micro_row()
+    micro["without"]["user_unit_price_real_idr"] = 2_000
+    micro["with_scenario"]["user_unit_price_real_idr"] = 0
+    result = client.post(URL + "/simulate", json={"project_type": "puskesmas", "micro": micro}).json()
+    assert result["micro"]["with_scenario"]["output_real_idr_billion"] == 2.7
+    assert result["micro"]["with_scenario"]["consumer_spend_real_idr_billion"] == 0
+    assert result["micro"]["delta"]["consumer_spend_real_idr_billion"] == -0.2
+    assert result["micro"]["common_volume_user_saving_real_idr_billion"] == 0.2
+
+
 def test_hold_hand_check_of_growth_delta():
     snapshot = deepcopy(official_snapshot())
     snapshot["baseline"]["history"][-1]["pdrb_real_idr_billion"] = 100

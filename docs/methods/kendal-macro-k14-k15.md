@@ -28,6 +28,14 @@ Snapshot makro dibekukan pada 30 November 2026 pukul 23.59.59 WIB. [Register dat
 ## API dan arsip
 
 - `GET /api/v3/kendal/macro/snapshot` mengembalikan vintage resmi, metode proyeksi, cakupan, dan metadata contoh aktif.
-- `POST /api/v3/kendal/macro/simulate` menerima pilihan `example_id` atau input proyek per tahun melalui `construction`, `operation` dan `counterfactual`. `growth_scenario` menerima `low`, `base`, atau `high`. Semua nilai moneter masukan adalah miliar rupiah ADHK 2010. Porsi ditulis sebagai pecahan 0–1.
+- `POST /api/v3/kendal/macro/simulate` menerima pilihan `example_id` atau input proyek per tahun melalui `construction`, `operation` dan `counterfactual`. `growth_scenario` menerima `low`, `base`, atau `high`. Nilai anggaran dan nilai agregat diisi dalam miliar rupiah ADHK 2010. Harga dan tarif satuan diisi dalam rupiah ADHK 2010. Porsi ditulis sebagai pecahan 0–1.
 - `GET /api/v3/kendal/macro/runs/{run_id}` membaca hasil yang sudah disimpan. `POST /api/v3/kendal/macro/runs/{run_id}/replay` membandingkan keluaran hasil hitung ulang pada versi mesin yang tersedia dengan hasil yang tersimpan. `GET /api/v3/kendal/macro/runs/{run_id}/export/json` mengunduh hasil beserta asumsi, versi data, sumber, dan konteks tapak.
 - Simulasi dan arsip memakai akses lokal. Data arsip disimpan pada direktori runtime Sandbox di drive E. ID run mematok snapshot, model, input, dan kalender contoh bila dipakai.
+
+## Dampak mikro proyek dan kebijakan
+
+- Di `/atlas/simulasi`, proyek menyimpan koordinat, dimensi dalam meter, versi model, dan informasi tapak yang tersedia. Kebijakan dapat disimulasikan untuk seluruh kabupaten atau diberi lokasi dengan penanda atau model 3D katalog. Perhitungan ini memakai cakupan ekonomi Kabupaten Kendal. Irisan tapak proyek dengan desa ditampilkan dari geometri dan batas administrasi yang tersedia.
+- `scenario_kind` menerima `project` atau `policy`. Kebijakan memilih `sector_id` BPS. Masukan `micro` mencatat satu tahun dengan volume dan satuan yang sama pada dua kondisi, harga produksi, tarif pengguna opsional, input antara, upah, porsi pemasok Kendal opsional, dan FTE langsung opsional.
+- Nilai output adalah volume × harga produksi. Nilai tambah adalah output dikurangi input antara, dan sisa operasi mengurangi upah dari nilai tambah. Pembayaran pemasok Kendal memakai input antara × porsi pemasok lokal. Pengeluaran pengguna memakai volume × tarif, dengan harga produksi sebagai pengisi jika tarif kosong. Penghematan tarif memakai selisih tarif pada volume yang sama, yaitu nilai minimum dari kedua volume.
+- Selisih nilai tambah langsung masuk sekali sebagai perubahan operasi pada tahun dampak. Perubahan FTE membandingkan kedua kondisi dan memperhitungkan alternatif bila diisi. Tahun yang sama memerlukan satu metode operasi. Baris konstruksi tetap bisa diisi terpisah. Laporan mikro memakai asumsi pengusul dan hasil makro bertumpu pada deret resmi BPS Kendal.
+- Simulasi baru memakai `kendal.macro.direct.micro.v1`. Arsip makro terdahulu tetap memakai `kendal.macro.direct.v1` untuk replay.

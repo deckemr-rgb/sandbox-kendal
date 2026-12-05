@@ -300,7 +300,7 @@ export function PelabuhanKendal({proposalRef, runId}: {proposalRef?: string; run
   return <KendalShell area="pelabuhan">
     <header className="kd-heading kd-port-heading">
       <div><h1>Pelabuhan Kendal</h1><p>Usulan dan simulasi program pengembangan tiga tahap.</p></div>
-      <a className="kd-button" href="/"><CalendarDays size={17} /> Kondisi {cutoffLabel}</a>
+      <a className="kd-button" href="/kondisi"><CalendarDays size={17} /> Kondisi {cutoffLabel}</a>
     </header>
     <nav className="kd-stepnav" aria-label="Alur penilaian pelabuhan">
       <a href="#program">Kasus program</a>

@@ -66,7 +66,7 @@ test("snapshot adalah layar pertama dan tren memakai seri dari API", async ({pag
     snapshot_id: "fixture-snapshot", cutoff_at: program.cutoff_at, status: "partial",
     manifest_hash: "fixture-hash", layer_ids: [], layers: [], sources: [], series: [pdrb],
   }}));
-  await page.goto("/");
+  await page.goto("/kondisi");
   await expect(page.getByRole("heading", {name: "Kondisi Kendal", exact: true})).toBeVisible({timeout: 12_000});
   await expect(page.getByText("30 November 2026", {exact: true}).first()).toBeVisible();
   await expect(page.getByRole("link", {name: "Buka simulasi Pelabuhan Kendal"})).toHaveCount(1);
@@ -239,7 +239,7 @@ test("kalender tapak menolak tahun dini dan fase yang keluar dari kasus", async 
 test("kegagalan snapshot dan WebGL tetap memiliki pemilih wilayah lewat keyboard", async ({page}) => {
   await page.route("**" + api + "/snapshot", route => route.fulfill({status: 503, json: {message: "Tidak tersedia"}}));
   await withoutWebGL(page);
-  await page.goto("/");
+  await page.goto("/kondisi");
   await expect(page.getByRole("button", {name: "Muat ulang snapshot"})).toBeVisible();
   await expect(page.getByRole("img", {name: "Batas wilayah Kendal dua dimensi"})).toBeVisible();
   const district = page.getByRole("combobox", {name: "Kecamatan", exact: true});

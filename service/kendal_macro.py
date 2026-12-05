@@ -14,6 +14,7 @@ from .kendal_model import port_package, project_cost
 from .store import ApiError
 
 MODEL_VERSION = "kendal.macro.direct.v1"
+SIMULATOR_MODEL_VERSION = "kendal.macro.direct.micro.v1"
 EXAMPLE_ID = "pelabuhan-kendal"
 FIRST_YEAR = 2026
 LAST_YEAR = 2070
@@ -48,6 +49,8 @@ ProjectType = Annotated[str, Field(min_length=1, max_length=48, pattern=r"^[a-z]
 Version = Annotated[int, Field(ge=1, le=2**31 - 1)] | Identifier
 Digest = Annotated[str, Field(pattern=r"^(?:sha256:)?[0-9a-fA-F]{64}$")]
 Text = Annotated[str, Field(min_length=1, max_length=120, pattern=r"^[^\x00-\x1f\x7f]+$")]
+Sector = Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "MN", "O", "P", "Q", "RSTU"]
+Quantity = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
 
 
 class StrictInput(BaseModel):
@@ -100,6 +103,24 @@ class Counterfactual(StrictInput):
     alternative_construction_fte_years: Work = 0
 
 
+class MicroActivity(StrictInput):
+    volume_units: Quantity
+    unit_price_real_idr: Quantity
+    user_unit_price_real_idr: Quantity | None = None
+    inputs_real_idr_billion: Money
+    wages_real_idr_billion: Money
+    local_input_share: Fraction | None = None
+    direct_fte: Work | None = None
+
+
+class MicroComparison(StrictInput):
+    year: Year
+    unit: Text
+    evidence_note: Text | None = None
+    without: MicroActivity
+    with_scenario: MicroActivity
+
+
 class MacroInput(StrictInput):
     example_id: Literal["pelabuhan-kendal"] | None = None
     project_type: ProjectType | None = None
@@ -110,6 +131,10 @@ class MacroInput(StrictInput):
     operation: Annotated[list[Operation], Field(max_length=45)] = Field(default_factory=list)
     counterfactual: Annotated[list[Counterfactual], Field(max_length=45)] = Field(default_factory=list)
     context: Placement | None = None
+    scenario_kind: Literal["project", "policy"] | None = None
+    scenario_name: Text | None = None
+    sector_id: Sector | None = None
+    micro: MicroComparison | None = None
 
 
 def parse_input(value):
@@ -119,7 +144,8 @@ def parse_input(value):
         fields = {".".join(map(str, item["loc"])) or "$": "Isian tidak sesuai kontrak simulasi."
                   for item in error.errors(include_input=False, include_context=False, include_url=False)[:40]}
         raise ApiError(422, "invalid_macro_input", "Periksa isian simulasi ekonomi.", fields) from None
-    if request.example_id and (request.project_type or request.construction or request.operation or request.counterfactual):
+    if request.example_id and (request.project_type or request.construction or request.operation or request.counterfactual
+                               or request.scenario_kind or request.scenario_name or request.sector_id or request.micro):
         raise ApiError(422, "example_input_conflict", "Pilih contoh aktif atau isi asumsi proyek sendiri.")
     if not request.example_id and request.project_type is None:
         raise ApiError(422, "missing_macro_project_type", "Isi jenis proyek untuk simulasi usulan.")
@@ -130,6 +156,11 @@ def parse_input(value):
                            {field: "Tahun ganda atau di luar horizon simulasi."})
     if request.context and ((request.context.latitude is None) != (request.context.longitude is None)):
         raise ApiError(422, "invalid_macro_context", "Isi lintang dan bujur secara berpasangan.")
+    if request.micro:
+        if request.end_year is not None and request.micro.year > request.end_year:
+            raise ApiError(422, "invalid_macro_calendar", "Tahun dampak mikro berada di luar horizon simulasi.")
+        if any(row.year == request.micro.year for row in request.operation):
+            raise ApiError(422, "macro_operation_overlap", "Pilih satu metode operasi untuk tahun yang sama.")
     result = request.model_dump(exclude_none=True)
     for key in ("construction", "operation", "counterfactual"):
         result[key].sort(key=lambda row: row["year"])
@@ -210,7 +241,8 @@ def snapshot_response():
 def _schedule(request, example):
     if example is None:
         field_names = ("construction", "operation", "counterfactual")
-        horizon = max((row["year"] for key in field_names for row in request[key]), default=FIRST_YEAR)
+        micro_year = request["micro"]["year"] if "micro" in request else FIRST_YEAR
+        horizon = max(micro_year, max((row["year"] for key in field_names for row in request[key]), default=FIRST_YEAR))
         return {key: request[key] for key in field_names} | {"end_year": request.get("end_year", horizon)}
     dates = example["schedule"]
     operation_year = dates["operation_year"]
@@ -249,6 +281,48 @@ def _minus(value, subtract):
 
 def _rounded(value):
     return None if value is None else round(value, 6)
+
+
+def macro_model_version(request):
+    fields = ("scenario_kind", "scenario_name", "sector_id", "micro")
+    return SIMULATOR_MODEL_VERSION if any(key in request for key in fields) else MODEL_VERSION
+
+
+def _user_price(row):
+    return row.get("user_unit_price_real_idr", row["unit_price_real_idr"])
+
+
+def _micro_activity(row):
+    output = row["volume_units"] * row["unit_price_real_idr"] / 1_000_000_000
+    inputs = row["inputs_real_idr_billion"]
+    wages = row["wages_real_idr_billion"]
+    share = row.get("local_input_share")
+    local = 0.0 if not inputs else None if share is None else inputs * share
+    value_added = output - inputs
+    return {
+        "output_real_idr_billion": output, "intermediate_inputs_real_idr_billion": inputs,
+        "operator_residual_real_idr_billion": value_added - wages, "worker_wages_real_idr_billion": wages,
+        "worker_fte": row.get("direct_fte"), "local_supplier_receipts_real_idr_billion": local,
+        "inputs_outside_kendal_real_idr_billion": _minus(inputs, local) if local is not None else None,
+        "consumer_spend_real_idr_billion": row["volume_units"] * _user_price(row) / 1_000_000_000,
+        "direct_value_added_real_idr_billion": value_added,
+    }
+
+
+def _micro_comparison(row):
+    without, with_scenario = (_micro_activity(row[key]) for key in ("without", "with_scenario"))
+    delta = {key: _minus(value, without[key]) if without[key] is not None else None
+             for key, value in with_scenario.items()}
+    common_volume = min(row[key]["volume_units"] for key in ("without", "with_scenario"))
+    price_change = _user_price(row["without"]) - _user_price(row["with_scenario"])
+    return {
+        "year": row["year"], "unit": row["unit"], "evidence_note": row.get("evidence_note"),
+        "without": {key: _rounded(value) for key, value in without.items()},
+        "with_scenario": {key: _rounded(value) for key, value in with_scenario.items()},
+        "delta": {key: _rounded(value) for key, value in delta.items()},
+        "common_volume_units": common_volume,
+        "common_volume_user_saving_real_idr_billion": _rounded(common_volume * price_change / 1_000_000_000),
+    }
 
 
 def _employment_benchmark(employment, baseline):
@@ -297,6 +371,7 @@ def _sector_projection(baseline, scale, sector, construction_va, operation_va, d
 
 def compare_macro(request, snapshot, example=None):
     scenario = request["growth_scenario"]
+    version = macro_model_version(request)
     schedule = _schedule(request, example)
     construction, operation, reference = (
         {row["year"]: row for row in schedule[key]} for key in ("construction", "operation", "counterfactual")
@@ -306,21 +381,32 @@ def compare_macro(request, snapshot, example=None):
     start = anchor["year"]
     anchor_level = previous_with = previous_without = anchor["pdrb_real_idr_billion"]
     project_type = example["project_type"] if example else request["project_type"]
-    operation_sector = OPERATION_SECTOR.get(project_type, "unallocated")
+    operation_sector = request.get("sector_id", OPERATION_SECTOR.get(project_type, "unallocated"))
+    micro = _micro_comparison(request["micro"]) if "micro" in request else None
     benchmark = snapshot["employment_benchmark"]
     growth = 1 + baseline["growth_rate_pct"][scenario] / 100
     status = "computed"
     limitations = BASE_LIMITATIONS.copy()
     if example:
         limitations.append("Kajian PH1 memakai tahun harga 2026. Nilai tambah ADHK 2010 dan FTE proyek belum terverifikasi.")
-    elif set(construction).union(operation) - reference.keys():
+    elif set(construction).union(operation, [micro["year"]] if micro else []) - reference.keys():
         limitations.append("Pengalihan kegiatan dan alternatif anggaran diasumsikan nol pada tahun tanpa isian pembanding.")
+    if micro:
+        limitations.append("Tahun dampak mikro memakai perubahan NTB langsung kegiatan Kendal dari dua kondisi. "
+                           "Pengadaan pemasok, pengeluaran pengguna, dan upah tidak ditambahkan sebagai dampak PDRB terpisah.")
     years = []
     for year in range(start + 1, schedule["end_year"] + 1):
         alternative = reference.get(year, {})
         deductions = alternative.get("displaced_pdrb_real_idr_billion", 0) + alternative.get("alternative_pdrb_real_idr_billion", 0)
         c_va, c_fte, c_leakage = _activity(construction.get(year), "direct_fte_years")
         o_va, o_fte, o_leakage = _activity(operation.get(year), "direct_fte")
+        micro_year = micro is not None and year == micro["year"]
+        o_fte_delta = o_fte
+        if micro_year:
+            o_va = micro["delta"]["direct_value_added_real_idr_billion"]
+            o_fte = micro["with_scenario"]["worker_fte"]
+            o_fte_delta = micro["delta"]["worker_fte"]
+            o_leakage = micro["delta"]["inputs_outside_kendal_real_idr_billion"]
         delta = _minus(_combined(c_va, o_va), deductions)
         scale = growth ** (year - start)
         without_project = anchor_level * scale
@@ -334,7 +420,7 @@ def compare_macro(request, snapshot, example=None):
             reasons.append("nonpositive_pdrb_from_assumptions")
             with_project = None
             growth_with = None
-        if c_fte is None or o_fte is None:
+        if c_fte is None or o_fte_delta is None:
             reasons.append("missing_direct_fte")
         if reasons:
             status = "partial"
@@ -349,9 +435,9 @@ def compare_macro(request, snapshot, example=None):
             "construction_direct_fte_years": c_fte,
             "construction_net_fte_years": _minus(c_fte, alternative.get("alternative_construction_fte_years", 0)),
             "operation_direct_fte": o_fte,
-            "operation_net_fte": _minus(o_fte, alternative.get("displaced_operation_fte", 0) + alternative.get("alternative_operation_fte", 0)),
+            "operation_net_fte": _minus(o_fte_delta, alternative.get("displaced_operation_fte", 0) + alternative.get("alternative_operation_fte", 0)),
             "construction_workers_benchmark": _workers_benchmark(c_va, benchmark["rates"].get("F")),
-            "operation_workers_benchmark": _workers_benchmark(o_va, benchmark["rates"].get(operation_sector)),
+            "operation_workers_benchmark": None if micro_year else _workers_benchmark(o_va, benchmark["rates"].get(operation_sector)),
             "supplier_fte": None, "supplier_value_added_real_idr_billion": None, "induced_fte": None, "local_hires": None,
             "leakage_real_idr_billion": _rounded(_combined(c_leakage, o_leakage)),
             "channels": {"construction_direct_value_added_real_idr_billion": _rounded(c_va),
@@ -366,13 +452,13 @@ def compare_macro(request, snapshot, example=None):
     if status == "partial":
         limitations.append("Sel kosong menunjukkan input belum cukup atau hasil di luar batas model.")
     return {
-        "run_id": "macro-" + canonical_hash({"snapshot_id": snapshot["snapshot_id"], "model_version": MODEL_VERSION,
+        "run_id": "macro-" + canonical_hash({"snapshot_id": snapshot["snapshot_id"], "model_version": version,
                                              "input": request, "example": example}),
-        "snapshot_id": snapshot["snapshot_id"], "cutoff": snapshot["cutoff"], "model_version": MODEL_VERSION,
+        "snapshot_id": snapshot["snapshot_id"], "cutoff": snapshot["cutoff"], "model_version": version,
         "price_base_year": snapshot["price_base_year"], "currency": snapshot["currency"],
         "status": status, "scenario_origin": "built_in_example" if example else "user_input",
         "effect_scope": "direct_net", "project_type": project_type, "growth_scenario": scenario,
         "input": request, "assumptions": schedule, "sources": sources, "limitations": limitations,
         "capabilities": snapshot["capabilities"], "years": years, "observed_baseline": anchor,
         "employment_benchmark": benchmark,
-    }
+    } | ({"micro": micro} if micro else {})

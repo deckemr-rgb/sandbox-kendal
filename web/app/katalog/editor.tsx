@@ -58,12 +58,12 @@ function NumberInput({label, value, onChange, min, max, step = "any", children}:
     min={min} max={max} step={step} />{children}</label>;
 }
 
-export function BuildingEditor() {
+export function BuildingEditor({ simulator = false, mapActive = true }: { simulator?: boolean; mapActive?: boolean }) {
   const [template, setTemplate] = useState(firstTemplate);
   const [name, setName] = useState(portExample.name);
   const [edit, setEdit] = useState(initialEdit);
   const [showBuilding, setShowBuilding] = useState(true);
-  const [imagery, setImagery] = useState(false);
+  const [imagery, setImagery] = useState(simulator);
   const [focus, setFocus] = useState<MapFocus>(() => initialFocus(portExample.coordinate));
   const [manualFocus, setManualFocus] = useState(false);
   const [boundaries, setBoundaries] = useState<BoundaryData>();
@@ -223,7 +223,8 @@ export function BuildingEditor() {
 
   return <div className="katalog-editor">
     <header className="katalog-hero">
-      <div><h1>Katalog bangunan 3D</h1><p>Tempatkan model bangunan berskala meter di peta Kendal, lalu uji asumsi proyek.</p></div>
+      <div>{simulator ? <h2>Penempatan model 3D</h2> : <h1>Katalog bangunan 3D</h1>}
+        <p>Tempatkan model dengan dimensi 1:1 dalam meter pada peta Kendal, lalu uji asumsi proyek.</p></div>
       <button type="button" className="katalog-example" onClick={usePortExample}><Box size={19} aria-hidden="true" />
         <span><small>Contoh aktif</small><strong>Pelabuhan Kendal</strong></span>
       </button>
@@ -271,9 +272,9 @@ export function BuildingEditor() {
             <button type="button" aria-pressed={showBuilding} onClick={() => setShowBuilding(true)}>Dengan usulan</button>
           </div>
         </div>
-        <WilayahMap level="desa" rows={[]} dimension="social" chosen={allocation?.anchor?.id ?? ""} condition imagery={imagery}
+        {mapActive && <WilayahMap level="desa" rows={[]} dimension="social" chosen={allocation?.anchor?.id ?? ""} condition imagery={imagery}
           atlasBuildings maxZoom={21} onSelect={() => {}} onPoint={moveSite} onSiteDrag={moveSite}
-          overlay={showBuilding && geometry ? geometry.overlay : emptyOverlay} site={placement?.coordinate} focus={focus} />
+          overlay={showBuilding && geometry ? geometry.overlay : emptyOverlay} site={placement?.coordinate} focus={focus} />}
         <div className="katalog-map-footer"><label><input type="checkbox" checked={imagery} onChange={event => setImagery(event.target.checked)} /> Citra Atlas</label>
           <span>Skala horizontal dan vertikal dalam meter</span></div>
         <div className="katalog-fields katalog-coordinates">
@@ -338,7 +339,7 @@ export function BuildingEditor() {
         <p className="katalog-muted">Draf tersimpan di peramban ini. Ekspor versi untuk menyimpan salinannya.</p>
       </section>
     </div>
-    <MacroPanel projectType={template.type} projectName={name.trim() || undefined} placementRequired
+    <MacroPanel projectType={template.type} projectName={name.trim() || undefined} placementRequired scenarioKind={simulator ? "project" : undefined}
       placement={validPlacement && placement && geometry ? {longitude: placement.coordinate[0], latitude: placement.coordinate[1], areaM2: geometry.areaM2,
         villageName: scenarioAllocation?.anchor?.name, villageId: scenarioAllocation?.anchor?.id,
         templateId: template.id, templateVersion: template.version,
