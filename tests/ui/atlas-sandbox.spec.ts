@@ -79,7 +79,7 @@ async function simulate(page: import("../../web/node_modules/@playwright/test").
   expect(year.pdrb_delta_real_idr_billion).toBeCloseTo(0.4);
   expect(year.operation_net_fte).toBe(2);
   await expect(page.getByRole("heading", { name: "Hasil mikro tahunan", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Tabel dampak mikro tahunan" }).getByRole("table")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Tabel dampak mikro tahunan", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hasil proyeksi tahunan", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   return data;
@@ -91,7 +91,7 @@ test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", asy
   await page.getByLabel("Nama kebijakan", { exact: true }).fill("Tarif layanan pendidikan uji");
   await page.getByLabel("Bujur kebijakan (longitude)").fill("110.061");
   await page.getByLabel("Lintang kebijakan (latitude)").fill("-7.0683");
-  const model = page.getByLabel("Model 3D kebijakan (opsional)", { exact: true });
+  const model = page.getByRole("combobox", { name: "Model 3D kebijakan (opsional)", exact: true });
   await expect(model).toHaveValue("");
   await model.selectOption("sekolah-satu-lantai");
   await expect(page.getByLabel("Panjang model kebijakan (m)", { exact: true })).toHaveValue("30");
@@ -100,7 +100,7 @@ test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", asy
     await expect(page.locator("[data-map-mode='3d']")).toBeVisible({ timeout: 35000 });
     await expect(page.getByLabel("Geser titik tapak", { exact: true })).toBeVisible();
   }
-  await page.getByLabel("Lapangan usaha terdampak", { exact: true }).selectOption("P");
+  await page.getByRole("combobox", { name: "Lapangan usaha terdampak", exact: true }).selectOption("P");
   await fillMicro(page);
   const data = await simulate(page, "policy");
   expect(data.input.sector_id).toBe("P");
@@ -126,7 +126,7 @@ test("proyek menempatkan stok berskala meter pada peta 3D lalu menghitung dampak
   test.skip(info.project.name !== "desktop", "Render WebGL ditelusuri pada viewport desktop.");
   await page.goto("/atlas/simulasi");
   await page.getByRole("radio", { name: "Proyek", exact: true }).check();
-  await page.getByLabel("Jenis proyek", { exact: true }).selectOption("sekolah");
+  await page.getByRole("combobox", { name: "Jenis proyek", exact: true }).selectOption("sekolah");
   await page.getByLabel("Nama usulan").fill("Sekolah uji Sukomangli");
   await page.getByLabel("Bujur (longitude)").fill("110.061");
   await page.getByLabel("Lintang (latitude)").fill("-7.0683");
