@@ -9,7 +9,7 @@ export function KendalShell({area, children}: {area: "kondisi" | "pelabuhan" | "
     <aside className="kd-rail">
       <a className="kd-brand" href="/">
         <span className="kd-mark"><Waves size={22} /></span>
-        <span><strong>Sandbox Kendal</strong><small>Kabupaten Kendal</small></span>
+        <span><strong>Simulator Ekonomi Daerah</strong><small>Kabupaten Kendal</small></span>
       </a>
       <nav aria-label="Navigasi Sandbox">
         <a href="/kondisi" aria-current={area === "kondisi" ? "page" : undefined}><MapPinned size={18} /> Kondisi Kendal</a>

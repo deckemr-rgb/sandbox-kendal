@@ -6,7 +6,7 @@ import "./styles.css";
 import "./kabupaten/dashboard.css";
 
 export const metadata: Metadata = {
-  title: "Kondisi Kendal · Sandbox Kendal",
+  title: "Simulator Ekonomi Daerah Kabupaten Kendal",
   description: "Peta kondisi Kabupaten Kendal, data wilayah, dan simulasi Program Pengembangan Pelabuhan Kendal.",
 };
 

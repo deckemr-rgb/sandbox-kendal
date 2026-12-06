@@ -23,7 +23,7 @@ const ui = localFont({
 });
 
 const menuAtlas = [
-  { judul: "Ringkasan", rute: [["ikhtisar", "Ikhtisar"], ["peta", "Peta 3D Kendal"], ["simulasi", "Simulasi"]] },
+  { judul: "Ringkasan", rute: [["ikhtisar", "Ikhtisar"], ["peta", "Peta 3D Kendal"], ["kalkulator-makro", "Kalkulator Makro"], ["simulasi", "Simulasi"]] },
   { judul: "Ekonomi", rute: [["momentum", "Momentum"], ["struktur", "Struktur & Spesialisasi"], ["investasi", "Investasi & Perizinan"], ["manufaktur", "Manufaktur & Kawasan"], ["perdagangan", "Perdagangan"], ["keuangan", "Keuangan & Perbankan"]] },
   { judul: "Manusia", rute: [["tenaga-kerja", "Tenaga Kerja & Upah"], ["penduduk-desa", "Penduduk & Desa"]] },
   { judul: "Sektor", rute: [["sektor-primer", "Sektor Primer"], ["umkm-pasar", "UMKM & Pasar"]] },
@@ -61,12 +61,14 @@ function Merek({ query }: { query: string }) {
           <path d="m2 17 10-5 9 4v10l-10 4-9-5z m0 0 9 4 10-5 m-10 5v9 M12 12V7l7-4 14 7v12l-12 5 m-9-20 14 7 7-4 m-7 4v11" />
         </svg>
       </span>
-      <span><strong>Atlas Ekonomi Kendal</strong><small>Kabupaten Kendal</small></span>
+      <span><strong className="merek-nama">Simulator Ekonomi Daerah</strong><small>Kabupaten Kendal</small></span>
     </a>
   );
 }
 
-function Navigasi({ query, tutup }: { query: string; tutup?: () => void }) {
+type ActivePage = "simulasi" | "kalkulator-makro";
+
+function Navigasi({ query, active, tutup }: { query: string; active: ActivePage; tutup?: () => void }) {
   return (
     <nav aria-label="Navigasi Atlas" className="navigasi">
       {menuAtlas.map((grup) => (
@@ -75,7 +77,7 @@ function Navigasi({ query, tutup }: { query: string; tutup?: () => void }) {
           <ul>
             {grup.rute.map(([slug, nama]) => (
               <li key={slug}>
-                <a href={`/atlas/${slug}${query}`} aria-current={slug === "simulasi" ? "page" : undefined} onClick={tutup}>{nama}</a>
+                <a href={`/atlas/${slug}${query}`} aria-current={slug === active ? "page" : undefined} onClick={tutup}>{nama}</a>
               </li>
             ))}
           </ul>
@@ -85,7 +87,7 @@ function Navigasi({ query, tutup }: { query: string; tutup?: () => void }) {
   );
 }
 
-export function AtlasSandboxShell({ children }: { children: ReactNode }) {
+export function AtlasSandboxShell({ children, active = "simulasi" }: { children: ReactNode; active?: ActivePage }) {
   const [pilihan, setPilihan] = useState(pilihanAwal);
   const dialog = useRef<HTMLDialogElement>(null);
   const tombol = useRef<HTMLButtonElement>(null);
@@ -125,7 +127,7 @@ export function AtlasSandboxShell({ children }: { children: ReactNode }) {
       <div className="ruang-kerja">
         <aside className="sidebar">
           <Merek query={query} />
-          <Navigasi query={query} />
+          <Navigasi query={query} active={active} />
         </aside>
         <div className="badan">
           <header className="bilah-atas">
@@ -160,7 +162,7 @@ export function AtlasSandboxShell({ children }: { children: ReactNode }) {
             </div>
           </header>
           <main id="isi-utama" className="isi-utama" tabIndex={-1}>
-            <p className="jejak-rute">Ringkasan / <span>Simulasi</span></p>
+            <p className="jejak-rute">Ringkasan / <span>{active === "simulasi" ? "Simulasi" : "Kalkulator Makro"}</span></p>
             {children}
           </main>
         </div>
@@ -170,7 +172,7 @@ export function AtlasSandboxShell({ children }: { children: ReactNode }) {
           <Merek query={query} />
           <button type="button" onClick={tutup} className="silang" aria-label="Tutup menu"><X size={21} aria-hidden="true" /></button>
         </div>
-        <Navigasi query={query} tutup={tutup} />
+        <Navigasi query={query} active={active} tutup={tutup} />
       </dialog>
     </div>
   );

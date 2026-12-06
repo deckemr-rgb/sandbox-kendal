@@ -1,4 +1,5 @@
 from copy import deepcopy
+import sqlite3
 
 from fastapi.testclient import TestClient
 import pytest
@@ -47,6 +48,35 @@ def test_official_snapshot_pins_observations_and_port_example(client):
     assert any(source["status"] == "after_cutoff" for source in body["sources"])
     assert all(source["released_at"] <= "2026-11-30" for source in body["sources"]
                if source["status"] == "available")
+
+
+def test_atlas_series_serves_regional_open_observations_only(client, tmp_path, monkeypatch):
+    path = tmp_path / "atlas.db"
+    monkeypatch.setenv("SANDBOX_ATLAS_ECONOMY_DB", str(path))
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE indikator (id, nama, satuan, modul);
+            CREATE TABLE snapshot (id, aktif, dibuat_pada);
+            CREATE TABLE nilai (indikator_id, snapshot_id, periode, nilai, label, sumber_id, wilayah_id);
+            CREATE TABLE sumber (id, judul, penerbit, url, tanggal_rilis, status_izin);
+            INSERT INTO indikator VALUES ('investasi','Investasi','Rp miliar','M3');
+            INSERT INTO snapshot VALUES ('active',1,'2026-11-30'),('inactive',0,'2026-11-30');
+            INSERT INTO sumber VALUES ('open','Rilis','Publik','https://example.test/1','2026-11-30','terbuka'),
+                ('closed','Internal','Publik',NULL,'2026-11-30','internal'),
+                ('late','Terlambat','Publik',NULL,'2026-12-01','terbuka');
+            INSERT INTO nilai VALUES ('investasi','active','2025',120,'Resmi','open','33.24'),
+                ('investasi','active','2025',111,'Olahan','open','33.24'),
+                ('investasi','active','2026',200,'Resmi','late','33.24'),
+                ('investasi','active','2024',90,'Resmi','closed','33.24'),
+                ('investasi','active','2023',90,'Resmi','open','33.25'),
+                ('investasi','inactive','2022',80,'Resmi','open','33.24');
+        """)
+    response = client.get(URL + "/atlas-series")
+    assert response.status_code == 200
+    assert response.json()["series"][0]["observations"] == [
+        {"period": "2025", "value": 120, "label": "Resmi", "source": "Rilis", "publisher": "Publik",
+         "url": "https://example.test/1", "release": "2026-11-30", "snapshot": "active"},
+    ]
 
 
 def test_signed_pdrb_and_employment_keep_separate_calendar_and_denominators(client):

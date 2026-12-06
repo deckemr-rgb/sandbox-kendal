@@ -1,7 +1,7 @@
 import { expect, test } from "../../web/node_modules/@playwright/test";
 
 const reference = process.env.ATLAS_REFERENCE_URL ?? "http://127.0.0.1:3020";
-const hrefs = (items: string[]) => items.map(href => href.split("?")[0]).filter(href => href !== "/atlas/simulasi");
+const hrefs = (items: string[]) => items.map(href => href.split("?")[0]).filter(href => !["/atlas/simulasi", "/atlas/kalkulator-makro"].includes(href));
 
 test("Atlas asli dan navigasi simulasi berada pada satu alamat", async ({ page, context, request }, info) => {
   const source = await context.newPage();
@@ -9,7 +9,8 @@ test("Atlas asli dan navigasi simulasi berada pada satu alamat", async ({ page, 
     await source.goto(reference + "/atlas/ikhtisar");
     await page.goto("/");
     await expect(page).toHaveURL(/\/atlas\/ikhtisar(?:\?.*)?$/, { timeout: 12000 });
-    await expect(page).toHaveTitle(await source.title());
+    await expect(page).toHaveTitle(/Simulator Ekonomi Daerah Kabupaten Kendal/);
+    await expect(page.locator(".sidebar .merek strong")).toHaveText("Simulator Ekonomi Daerah");
     const sourceNav = source.locator("nav[aria-label='Navigasi Atlas']").first();
     const targetNav = page.locator("nav[aria-label='Navigasi Atlas']").first();
     const links = await sourceNav.locator("a[href]").evaluateAll(list => list.map(link => link.getAttribute("href") ?? ""));
@@ -46,6 +47,36 @@ test("Atlas asli dan navigasi simulasi berada pada satu alamat", async ({ page, 
   } finally {
     await source.close();
   }
+});
+
+test("kalkulator menghitung PDRB, tenaga kerja, harga, dan seri Atlas", async ({ page, request }, info) => {
+  await page.goto("/atlas/kalkulator-makro");
+  await expect(page.getByRole("heading", { name: "Kalkulator Makro", level: 1 })).toBeVisible();
+  await page.getByLabel("Pertumbuhan riil skenario (%)", { exact: true }).fill("0");
+  await page.getByLabel("Perubahan deflator per tahun (%)", { exact: true }).fill("10");
+  await page.getByLabel("Horizon proyeksi (tahun)", { exact: true }).fill("1");
+  const projection = page.getByRole("region", { name: "Lintasan PDRB" });
+  await expect(projection.getByRole("row").last()).toContainText("40.192,08");
+  await expect(projection.getByRole("row").last()).toContainText("71.049,88");
+  await page.getByLabel("Perubahan penduduk bekerja (orang)", { exact: true }).fill("1000");
+  const labor = page.getByRole("region", { name: "Tenaga kerja dan pengangguran", exact: true });
+  await expect(labor.getByText("28.801", { exact: true })).toBeVisible();
+  await page.getByLabel("Perubahan penduduk bekerja (orang)", { exact: true }).fill("30000");
+  await expect(labor.getByRole("status")).toContainText("Angkatan kerja harus positif");
+  await page.getByLabel("Nilai nominal (Rp miliar)", { exact: true }).fill("110");
+  await page.getByLabel("Inflasi konsumen satu periode (%)", { exact: true }).fill("10");
+  const prices = page.getByRole("region", { name: "Harga, suku bunga, dan kurs", exact: true });
+  await expect(prices.getByText("100", { exact: true })).toBeVisible();
+  const series = await request.get("/api/v3/kendal/macro/atlas-series");
+  expect(series.ok()).toBe(true);
+  expect((await series.json()).series.length).toBeGreaterThan(50);
+  const comparison = page.getByRole("region", { name: "Perbandingan indikator Atlas", exact: true });
+  await comparison.getByRole("combobox", { name: "Pembanding Atlas", exact: true }).selectOption("manual");
+  await comparison.getByRole("spinbutton", { name: /Nilai pembanding asumsi/ }).fill("12345");
+  await expect(comparison.getByText("12.345", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath("kalkulator-makro.png"), animations: "disabled" });
 });
 
 async function fillMicro(page: import("../../web/node_modules/@playwright/test").Page) {

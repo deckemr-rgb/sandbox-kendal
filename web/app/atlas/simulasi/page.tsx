@@ -5,7 +5,7 @@ import "../../kondisi/kendal.css";
 import "./simulasi.css";
 
 export const metadata: Metadata = {
-  title: "Simulasi Kendal · Atlas Ekonomi Kendal",
+  title: "Simulasi · Simulator Ekonomi Daerah Kabupaten Kendal",
   description: "Tempatkan model proyek di peta Kendal dan bandingkan dampak ekonomi proyek atau kebijakan.",
 };
 

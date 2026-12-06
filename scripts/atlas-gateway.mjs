@@ -6,13 +6,16 @@ const menuPath = "/__sandbox/atlas-menu.js";
 const menuTag = Buffer.from(`<script src="${menuPath}" defer></script>`);
 const bodyEnd = Buffer.from("</body>");
 const sandboxAssetPrefix = "/_sandbox";
-const sandboxRoutes = ["/atlas/simulasi", "/kondisi", "/pelabuhan", "/katalog", "/riwayat", "/wilayah-data", "/api"];
+const sandboxRoutes = ["/atlas/simulasi", "/atlas/kalkulator-makro", "/kondisi", "/pelabuhan", "/katalog", "/riwayat", "/wilayah-data", "/api"];
 const hopHeaders = ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"];
 
 const navigationScript = String.raw`
 (() => {
   const selector = '.navigasi[aria-label="Navigasi Atlas"]';
-  const href = '/atlas/simulasi';
+  const brandSelector = '.merek strong';
+  const brand = 'Simulator Ekonomi Daerah';
+  const productTitle = brand + ' Kabupaten Kendal';
+  const destinations = [['/atlas/kalkulator-makro', 'Kalkulator Makro'], ['/atlas/simulasi', 'Simulasi']];
   let scheduled = false;
   let retryDelay = 50;
   let retryTimer;
@@ -24,30 +27,42 @@ const navigationScript = String.raw`
   function updateNavigation() {
     scheduled = false;
     let waitingForHydration = false;
+    const originalTitle = document.title;
+    const title = originalTitle.replace(/Atlas (?:Ekonomi )?Kendal/g, productTitle);
+    if (title !== originalTitle) document.title = title;
+    for (const element of document.querySelectorAll(brandSelector)) {
+      if (!hydrated(element)) {
+        waitingForHydration = true;
+        continue;
+      }
+      if (element.textContent !== brand) {
+        element.textContent = brand;
+        element.style.fontSize = '0.875rem';
+      }
+    }
     for (const navigation of document.querySelectorAll(selector)) {
       const list = navigation.querySelector('.grup-menu ul');
       if (!list) continue;
-
-      let link = list.querySelector('[data-sandbox-simulasi]');
-      if (!link) {
-        const atlasLinks = list.querySelectorAll('a');
-        // Wait for React to claim the SSR links before editing its navigation DOM.
-        if (!atlasLinks.length || !Array.from(atlasLinks).every(hydrated)) {
-          waitingForHydration = true;
-          continue;
-        }
-        const row = document.createElement('li');
-        link = document.createElement('a');
-        link.dataset.sandboxSimulasi = '';
-        link.textContent = 'Simulasi';
-        row.append(link);
-        list.append(row);
-      }
-
       // Read the real first link, which already carries Atlas's active filters.
-      const context = new URL(list.querySelector('a').href, location.href);
-      const destination = href + context.search;
-      if (link.getAttribute('href') !== destination) link.href = destination;
+      const atlasLinks = list.querySelectorAll('a:not([data-sandbox-page])');
+      if (!atlasLinks.length || !Array.from(atlasLinks).every(hydrated)) {
+        waitingForHydration = true;
+        continue;
+      }
+      const context = new URL(atlasLinks[0].href, location.href);
+      for (const [href, label] of destinations) {
+        let link = list.querySelector('[data-sandbox-page="' + href + '"]');
+        if (!link) {
+          const row = document.createElement('li');
+          link = document.createElement('a');
+          link.dataset.sandboxPage = href;
+          link.textContent = label;
+          row.append(link);
+          list.append(row);
+        }
+        const destination = href + context.search;
+        if (link.getAttribute('href') !== destination) link.href = destination;
+      }
     }
     if (!waitingForHydration) {
       clearTimeout(retryTimer);
@@ -71,8 +86,9 @@ const navigationScript = String.raw`
   // React can render the streamed shell or replace its navigation after load.
   new MutationObserver((mutations) => {
     const navigationChanged = mutations.some(({ target, addedNodes }) =>
-      (target instanceof Element && target.closest(selector)) ||
-      Array.from(addedNodes).some((node) => node instanceof Element && (node.matches(selector) || node.querySelector(selector))),
+      (target instanceof Element && target.closest(selector + ',' + brandSelector)) ||
+      Array.from(addedNodes).some((node) => node instanceof Element &&
+        (node.matches(selector + ',' + brandSelector) || node.querySelector(selector + ',' + brandSelector))),
     );
     if (navigationChanged) scheduleNavigation();
   }).observe(document.body, {
@@ -81,6 +97,7 @@ const navigationScript = String.raw`
     attributes: true,
     attributeFilter: ['href'],
   });
+  new MutationObserver(scheduleNavigation).observe(document.head, { subtree: true, childList: true, characterData: true });
   updateNavigation();
 })();
 `;

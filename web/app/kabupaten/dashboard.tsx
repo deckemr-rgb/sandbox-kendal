@@ -226,7 +226,7 @@ export function Kabupaten() {
   }
 
   return <div className="kw">
-    <header className="kw-top"><div className="kw-brand"><span><Compass size={24}/></span><div><strong>Sandbox Kendal</strong><small>Dashboard investasi Pemda</small></div></div>
+    <header className="kw-top"><div className="kw-brand"><span><Compass size={24}/></span><div><strong>Simulator Ekonomi Daerah</strong><small>Kabupaten Kendal</small></div></div>
       <Link href="/pelabuhan" prefetch={false} className="kw-case">Studi kasus pelabuhan <ArrowUpRight size={15}/></Link>
     </header>
     <main className="kw-main" id="main-content">

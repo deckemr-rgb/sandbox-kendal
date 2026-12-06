@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PelabuhanKendal } from "../kondisi/port";
 
 export const metadata: Metadata = {
-  title: "Pelabuhan Kendal · Sandbox Kendal",
+  title: "Pelabuhan Kendal · Simulator Ekonomi Daerah Kabupaten Kendal",
   description: "Usulan berversi, perbandingan program, dan bukti simulasi Pelabuhan Kendal.",
 };
 

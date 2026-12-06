@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from kendal.contract import canonical_hash, canonical_json
 
+from .atlas_macro_series import regional_series
 from .kendal_api import _require_local
 from .kendal_macro import compare_macro, macro_model_version, official_snapshot, parse_input, port_example, snapshot_response
 from .store import ApiError
@@ -99,6 +100,10 @@ def kendal_macro_router(json_body):
     @router.get("/snapshot")
     def snapshot():
         return _json(snapshot_response())
+
+    @router.get("/atlas-series")
+    def atlas_series():
+        return _json(regional_series(official_snapshot()["cutoff"]))
 
     @local.post("/simulate")
     async def simulate(request: Request):

@@ -20,6 +20,8 @@ Remove-Item Env:SANDBOX_WEB_TEST_URL
 
 Preview produksi melayani Atlas dan Sandbox di `http://localhost:3040/`. Atlas Kendal harus sudah aktif di `127.0.0.1:3020` agar Ikhtisar dan modul Atlas bisa dimuat. Gateway menambahkan menu Simulasi yang membuka `/atlas/simulasi`. Kondisi awal Sandbox tersedia di `/kondisi`. UI internal Sandbox dan API memakai loopback port 3042 dan 3041. `.runtime/preview-3040-3041.json` berisi PID dan SHA yang dilayani. Tetapkan `SANDBOX_RUNTIME_DIR` ke direktori E: terpisah sebelum pengujian restart/recovery. Log, SQLite, hasil run, screenshot dan unduhan pengujian diabaikan Git. Script build perlu `SANDBOX_API_URL` disetel sebelum build jika port API disesuaikan.
 
+Kalkulator Makro tersedia di `/atlas/kalkulator-makro`. Perhitungan PDRB, tenaga kerja, harga, dan kurs memakai snapshot makro Sandbox. Bagian perbandingan mengambil observasi ekonomi Kabupaten Kendal dari rilis Atlas secara baca-saja. Gunakan `SANDBOX_ATLAS_ECONOMY_DB` untuk menunjuk basis data SQLite rilis Atlas di lokasi lain.
+
 Keluaran HTML/CSV/JSON menggunakan paket hasil yang sama. Rute API di belakang proxy browser `/api`. Rincian implementasi ada pada [kontrak v1](contract-v1.md).
 
 

@@ -1,0 +1,26 @@
+.calc-page { display: grid; gap: 22px; min-width: 0; }
+.calc-intro h1 { margin: 0; font: var(--t-display); }
+.calc-page p { margin: 8px 0; max-width: 90ch; }
+.calc-intro nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.calc-intro nav a { padding: 7px 12px; border: 1px solid var(--garis-kuat); border-radius: 6px; background: var(--permukaan); color: var(--teal-teks); }
+.calc-card { padding: clamp(15px, 2vw, 24px); min-width: 0; background: var(--permukaan); border: 1px solid var(--garis); border-radius: 9px; }
+.calc-card h2 { margin: 0; font: var(--t-h2); }
+.calc-card h3 { border-top: 1px solid var(--garis); padding-top: 17px; margin: 21px 0 0; font: var(--t-h2); }
+.calc-fields { margin: 15px 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 12px; }
+.calc-fields label { display: grid; grid-template-rows: auto 1fr; gap: 4px; align-content: start; min-width: 0; font-weight: 600; }
+.calc-fields input, .calc-fields select { align-self: end; width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--garis-kuat); border-radius: 5px; background: var(--permukaan); color: var(--tinta); padding: 7px 8px; font: var(--t-body); }
+.calc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 151px), 1fr)); gap: 10px; margin: 14px 0; }
+.calc-metrics div { padding: 10px 12px; border: 1px solid var(--garis); border-radius: 6px; background: var(--kertas); min-width: 0; }
+.calc-metrics dt, .calc-meta { color: var(--redam); font: var(--t-kecil); }
+.calc-metrics dd { font: var(--t-h2); margin: 3px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.calc-page a { text-decoration: underline; text-underline-offset: 3px; }
+.calc-meta a { color: var(--teal-teks); }
+.calc-page .calc-result, .calc-page .calc-error { padding: 8px 12px; border-left: 3px solid var(--teal); background: var(--s1); }
+.calc-page .calc-error { border-color: var(--negatif); background: var(--kertas); color: var(--negatif); }
+.calc-scroll { overflow-x: auto; margin-top: 10px; }
+.calc-scroll table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.calc-scroll caption { color: var(--redam); text-align: left; padding: 6px 0; }
+.calc-scroll th, .calc-scroll td { border-bottom: 1px solid var(--garis); padding: 7px 9px; text-align: right; }
+.calc-scroll th:first-child { text-align: left; }
+.calc-scroll thead { background: var(--kertas); }
+.calc-card summary { cursor: pointer; width: fit-content; }

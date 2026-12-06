@@ -237,7 +237,7 @@ export default function Page() {
           : <Empty go={() => navigate("compare")}>Jalankan perbandingan untuk melihat seri dampak dan paparan.</Empty>)}
         {view === "evidence" && <Evidence bundle={bundle} catalog={catalog} scenarios={scenarios} inspect={inspect}/>}
         {view === "downloads" && <Exports bundle={bundle} run={status}/>}
-        <footer className="main-footer"><span>Sandbox Kendal</span><span>Hasil simulasi untuk pengujian dan telaah metode.</span></footer>
+        <footer className="main-footer"><span>Simulator Ekonomi Daerah Kabupaten Kendal</span><span>Hasil simulasi untuk pengujian dan telaah metode.</span></footer>
       </main>
     </div>
     {selection && <EvidenceDrawer selection={selection} catalog={catalog} scenarios={bundle?.scenarios ?? scenarios} onClose={() => select(undefined)}/>}
