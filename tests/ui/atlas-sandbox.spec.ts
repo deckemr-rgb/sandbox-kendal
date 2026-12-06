@@ -122,6 +122,7 @@ test("rincian Pelabuhan Kendal memperbarui dampak dan mengirim pratinjau ke kalk
   const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
   const table = panel.getByRole("region", { name: "Tabel dampak kecamatan dan desa" });
   await expect(panel.getByText(/Pelabuhan Kendal · data kajian · hasil parsial/)).toBeVisible({ timeout: 20000 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   await expect(table.getByRole("row", {name: /Kecamatan Kaliwungu/})).toBeVisible();
   await expect(table.getByRole("row", {name: /Wonorejo/})).toContainText("—");
   await page.getByRole("button", {name: "Isi asumsi uji Pelabuhan Kendal", exact: true}).click();

@@ -94,7 +94,8 @@
 .sp-track { height:4px; margin-top:2px; background:#eef2f5; border-radius:6px; overflow:hidden; }
 .sp-track i { display:block; height:100%; }
 .sp-text-action { border:0; border-top:1px solid var(--sp-line); padding:8px 0 2px; width:100%; justify-content:space-between; background:white; font-size:.82rem; }
-.sp-advanced { padding:16px; display:grid; gap:14px; scroll-margin-top:12px; }
+.sp-advanced { padding:16px; display:grid; grid-template-columns:minmax(0,1fr); gap:14px; scroll-margin-top:12px; }
+.sp-advanced .kd-macro :is(.km-form,.km-result) { grid-template-columns:minmax(0,1fr); }
 .sp-icon { background:#f0f5f8; border:0; border-radius:5px; color:#23465c; height:32px; width:32px; }
 .sp-policy-input { display:grid; gap:8px; }
 .sp-policy-input label { display:grid; gap:4px; max-width:420px; }
