@@ -116,6 +116,71 @@ async function simulate(page: import("../../web/node_modules/@playwright/test").
   return data;
 }
 
+test("Pelabuhan Kendal memperbarui dampak lintas desa dan kalkulator secara langsung", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Geser titik 3D diuji dengan tetikus desktop.");
+  test.setTimeout(100000);
+  await page.goto("/atlas/simulasi");
+  const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
+  const table = panel.getByRole("region", { name: "Tabel dampak kecamatan dan desa" });
+  await expect(panel.getByText(/Pelabuhan Kendal · data kajian · hasil parsial/)).toBeVisible({ timeout: 20000 });
+  await expect(table.getByRole("row", {name: /Kecamatan Kaliwungu/})).toBeVisible();
+  await expect(table.getByRole("row", {name: /Wonorejo/})).toContainText("—");
+  await page.getByRole("button", {name: "Isi asumsi uji Pelabuhan Kendal", exact: true}).click();
+  const kpis = panel.locator("dl");
+  await expect(kpis.getByText("30", {exact: true})).toBeVisible();
+  await expect(kpis.getByText("40", {exact: true})).toBeVisible();
+  await page.getByLabel("Belanja riil konstruksi 1 (Rp miliar)", {exact: true}).fill("120");
+  await expect(kpis.getByText("36", {exact: true})).toBeVisible();
+
+  await page.getByLabel("Lintang (latitude)", {exact: true}).fill("-6.9267");
+  await page.getByRole("button", {name: "Lihat tapak", exact: true}).click();
+  const map = page.getByRole("region", {name: "Penempatan di peta"});
+  await expect(map.locator("[data-map-mode='3d']")).toBeVisible({ timeout: 45000 });
+  const marker = map.getByLabel("Geser titik tapak", {exact: true});
+  await marker.scrollIntoViewIfNeeded();
+  await expect(table.getByRole("row", {name: /Wonorejo/})).toBeVisible();
+  const markerBox = (await marker.boundingBox())!;
+  const x = markerBox.x + markerBox.width / 2;
+  const y = markerBox.y + markerBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 125, {steps: 14});
+  await page.mouse.up();
+  await expect.poll(async () => Number(await page.getByLabel("Lintang (latitude)", {exact: true}).inputValue())).toBeLessThan(-6.927);
+  await expect(table.getByRole("row", {name: /Mororejo/})).toBeVisible({ timeout: 15000 });
+  await expect(kpis.getByText("36", {exact: true})).toBeVisible();
+
+  await page.getByLabel("Bujur (longitude)", {exact: true}).fill("110.247");
+  await page.getByLabel("Lintang (latitude)", {exact: true}).fill("-6.9204");
+  await expect(table.getByRole("row", {name: /Kecamatan Brangsong/})).toBeVisible({ timeout: 12000 });
+  await expect(kpis.getByText("36", {exact: true})).toBeVisible();
+  await table.scrollIntoViewIfNeeded();
+  await page.screenshot({path: info.outputPath("pelabuhan-dampak-wilayah.png"), animations: "disabled"});
+
+  await panel.getByRole("link", {name: "Buka hasil di Kalkulator Makro"}).click();
+  await expect(page.getByRole("region", {name: "Pratinjau simulasi terakhir"}).getByRole("row", {name: /Brangsong/})).toBeVisible();
+  await page.getByRole("combobox", {name: "Pertumbuhan riil acuan", exact: true}).selectOption("high");
+  await page.getByLabel("Horizon proyeksi (tahun)", {exact: true}).fill("3");
+  await page.getByRole("link", {name: "Pakai acuan dan horizon ini di Simulasi"}).click();
+  await expect(page.getByRole("combobox", {name: "Pertumbuhan tanpa proyek", exact: true})).toHaveValue("high");
+  await expect(page.getByLabel("Tahun akhir proyeksi (opsional)", {exact: true})).toHaveValue("2028");
+});
+
+test("kebijakan titik menghitung ulang sebaran tanpa menyimpan simulasi", async ({ page }) => {
+  await page.goto("/atlas/simulasi");
+  await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();
+  await page.getByLabel("Nama kebijakan", { exact: true }).fill("Skenario layanan uji");
+  await page.getByRole("combobox", { name: "Lapangan usaha terdampak", exact: true }).selectOption("P");
+  await fillMicro(page);
+  const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
+  await expect(panel.getByText(/Skenario berlaku untuk seluruh kabupaten/)).toBeVisible();
+  await expect(panel.locator("dl").getByText("0,4", {exact: true})).toBeVisible();
+  await page.getByLabel("Bujur kebijakan (longitude)").fill("110.282");
+  await page.getByLabel("Lintang kebijakan (latitude)").fill("-6.934");
+  await expect(panel.getByRole("row", { name: /Mororejo/ })).toContainText("0,4");
+  await expect(panel.getByRole("row", { name: /Kecamatan Kaliwungu/ })).toBeVisible();
+});
+
 test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", async ({ page, request }, info) => {
   await page.goto("/atlas/simulasi");
   await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();

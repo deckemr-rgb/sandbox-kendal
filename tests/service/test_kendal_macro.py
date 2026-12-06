@@ -18,6 +18,37 @@ def client(tmp_path):
 URL = "/v3/kendal/macro"
 
 
+def test_preview_reallocates_direct_effects_without_archiving_or_changing_county_total(client):
+    spatial = {"method": "footprint", "villages": [{"id": "33.24.04.2009", "weight": .75}]}
+    body = request(spatial=spatial, context={"longitude": 110.061, "latitude": -7.0683})
+    preview = client.post(URL + "/preview", json=body)
+    assert preview.status_code == 200, preview.text
+    first = preview.json()
+    year = next(item for item in first["spatial"]["years"] if item["year"] == 2027)
+    assert year["county"]["pdrb_delta"] == -1
+    assert year["villages"][0]["pdrb_delta"] == 1.5
+    assert year["villages"][0]["construction_fte_years"] == 6
+    assert year["districts"][0]["pdrb_delta"] == 1.5
+    assert year["unallocated"]["pdrb_delta"] == -2.5
+    assert client.get(URL + "/runs/" + first["run_id"]).status_code == 404
+
+    moved = body | {"spatial": {"method": "footprint", "villages": [{"id": "33.24.01.2001", "weight": 1.0}]}}
+    next_result = client.post(URL + "/preview", json=moved).json()
+    assert first["years"] == next_result["years"]
+    assert first["spatial"]["years"][1]["districts"][0]["id"] != next_result["spatial"]["years"][1]["districts"][0]["id"]
+    saved = client.post(URL + "/simulate", json=body).json()
+    assert saved == first
+    assert client.post(URL + "/runs/" + first["run_id"] + "/replay").json() == first
+
+
+@pytest.mark.parametrize("village", ["99.00.99.9999", "33.24.04.2009"])
+def test_preview_rejects_unknown_villages_and_overallocated_shares(client, village):
+    data = request(spatial={"method": "footprint", "villages": [
+        {"id": village, "weight": 0.75}, {"id": "33.24.01.2001", "weight": 0.5}]},
+        context={"longitude": 110.061, "latitude": -7.0683})
+    assert client.post(URL + "/preview", json=data).status_code == 422
+
+
 def request(**overrides):
     return {
         "project_type": "puskesmas",

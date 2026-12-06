@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from kendal.activity import port_schedule
 from kendal.contract import CONTRACTS, canonical_hash, read_json
+from .kendal_macro_spatial import allocate_impact, validate_distribution
 
 from .kendal_model import port_package, project_cost
 from .store import ApiError
@@ -121,6 +122,16 @@ class MicroComparison(StrictInput):
     with_scenario: MicroActivity
 
 
+class VillageWeight(StrictInput):
+    id: Identifier
+    weight: Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
+
+
+class RegionalDistribution(StrictInput):
+    method: Literal["footprint", "point", "countywide", "unlocated"]
+    villages: Annotated[list[VillageWeight], Field(max_length=64)]
+
+
 class MacroInput(StrictInput):
     example_id: Literal["pelabuhan-kendal"] | None = None
     project_type: ProjectType | None = None
@@ -135,6 +146,7 @@ class MacroInput(StrictInput):
     scenario_name: Text | None = None
     sector_id: Sector | None = None
     micro: MicroComparison | None = None
+    spatial: RegionalDistribution | None = None
 
 
 def parse_input(value):
@@ -156,6 +168,9 @@ def parse_input(value):
                            {field: "Tahun ganda atau di luar horizon simulasi."})
     if request.context and ((request.context.latitude is None) != (request.context.longitude is None)):
         raise ApiError(422, "invalid_macro_context", "Isi lintang dan bujur secara berpasangan.")
+    if request.spatial:
+        validate_distribution(request.spatial.method, request.spatial.villages,
+                              request.context is not None and request.context.latitude is not None)
     if request.micro:
         if request.end_year is not None and request.micro.year > request.end_year:
             raise ApiError(422, "invalid_macro_calendar", "Tahun dampak mikro berada di luar horizon simulasi.")
@@ -164,6 +179,8 @@ def parse_input(value):
     result = request.model_dump(exclude_none=True)
     for key in ("construction", "operation", "counterfactual"):
         result[key].sort(key=lambda row: row["year"])
+    if request.spatial:
+        result["spatial"]["villages"].sort(key=lambda row: row["id"])
     return result
 
 
@@ -284,6 +301,8 @@ def _rounded(value):
 
 
 def macro_model_version(request):
+    if "spatial" in request:
+        return "kendal.macro.direct.spatial.v1"
     fields = ("scenario_kind", "scenario_name", "sector_id", "micro")
     return SIMULATOR_MODEL_VERSION if any(key in request for key in fields) else MODEL_VERSION
 
@@ -449,6 +468,17 @@ def compare_macro(request, snapshot, example=None):
         })
         previous_without, previous_with = without_project, with_project
     sources = snapshot["sources"] + ([example["source"]] if example else [])
+    distributed = allocate_impact(request["spatial"], years, schedule) if "spatial" in request else None
+    capabilities = snapshot["capabilities"]
+    if distributed:
+        capabilities = capabilities | {"village_allocation": {
+            "status": "illustrative" if distributed["method"] in {"point", "footprint"} else "unallocated",
+            "reason": "Sebaran langsung memakai bobot spasial skenario dan dapat menyisakan dampak tanpa lokasi.",
+        }}
+        limitations = [text for text in limitations if "alokasi per desa" not in text]
+        limitations.append("Sebaran desa adalah estimasi langsung berdasarkan pangsa luas tapak atau titik intervensi. "
+                           "Kegiatan yang tergeser, alternatif anggaran, dan lokasi yang belum teridentifikasi tetap belum teralokasi. "
+                           "Efek pemasok, belanja rumah tangga terinduksi, dan asal pekerja memerlukan data tersendiri.")
     if status == "partial":
         limitations.append("Sel kosong menunjukkan input belum cukup atau hasil di luar batas model.")
     return {
@@ -459,6 +489,6 @@ def compare_macro(request, snapshot, example=None):
         "status": status, "scenario_origin": "built_in_example" if example else "user_input",
         "effect_scope": "direct_net", "project_type": project_type, "growth_scenario": scenario,
         "input": request, "assumptions": schedule, "sources": sources, "limitations": limitations,
-        "capabilities": snapshot["capabilities"], "years": years, "observed_baseline": anchor,
+        "capabilities": capabilities, "years": years, "observed_baseline": anchor,
         "employment_benchmark": benchmark,
-    } | ({"micro": micro} if micro else {})
+    } | ({"micro": micro} if micro else {}) | ({"spatial": distributed} if distributed else {})

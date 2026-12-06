@@ -41,11 +41,16 @@ def _database(root):
         raise ApiError(503, "macro_archive_unavailable", "Arsip run ekonomi tidak dapat diakses.") from None
 
 
-def _archive(root, submission):
+def _calculate(submission):
     request = parse_input(submission)
     snapshot = official_snapshot()
     example = port_example() if request.get("example_id") else None
     result = compare_macro(request, snapshot, example)
+    return result, snapshot, example
+
+
+def _archive(root, submission):
+    result, snapshot, example = _calculate(submission)
     with _database(root) as db:
         db.execute("INSERT OR IGNORE INTO macro_runs VALUES (?, ?, ?, ?, ?)", (
             result["run_id"], canonical_json(snapshot), canonical_json(example),
@@ -109,6 +114,12 @@ def kendal_macro_router(json_body):
     async def simulate(request: Request):
         body = await json_body(request)
         result = await run_in_threadpool(_archive, request.app.state.store.root, body)
+        return _json(result)
+
+    @local.post("/preview")
+    async def preview(request: Request):
+        body = await json_body(request)
+        result, _, _ = await run_in_threadpool(_calculate, body)
         return _json(result)
 
     @local.get("/runs/{run_id}")

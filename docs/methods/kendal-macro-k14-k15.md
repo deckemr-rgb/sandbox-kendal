@@ -39,3 +39,9 @@ Snapshot makro dibekukan pada 30 November 2026 pukul 23.59.59 WIB. [Register dat
 - Nilai output adalah volume × harga produksi. Nilai tambah adalah output dikurangi input antara, dan sisa operasi mengurangi upah dari nilai tambah. Pembayaran pemasok Kendal memakai input antara × porsi pemasok lokal. Pengeluaran pengguna memakai volume × tarif, dengan harga produksi sebagai pengisi jika tarif kosong. Penghematan tarif memakai selisih tarif pada volume yang sama, yaitu nilai minimum dari kedua volume.
 - Selisih nilai tambah langsung masuk sekali sebagai perubahan operasi pada tahun dampak. Perubahan FTE membandingkan kedua kondisi dan memperhitungkan alternatif bila diisi. Tahun yang sama memerlukan satu metode operasi. Baris konstruksi tetap bisa diisi terpisah. Laporan mikro memakai asumsi pengusul dan hasil makro bertumpu pada deret resmi BPS Kendal.
 - Simulasi baru memakai `kendal.macro.direct.micro.v1`. Arsip makro terdahulu tetap memakai `kendal.macro.direct.v1` untuk replay.
+
+## Pratinjau dan dampak wilayah
+
+- `/api/v3/kendal/macro/preview` menghitung ulang skenario lewat mesin yang sama dengan `/simulate`. Pratinjau tidak membuat arsip. Tombol Jalankan simulasi membuat arsip yang dapat diunduh dan diperiksa ulang.
+- `kendal.macro.direct.spatial.v1` mengalikan nilai tambah dan pekerjaan langsung dengan pangsa irisan luas tapak per desa. Skenario titik dapat memberi satu bobot penuh pada desa yang memuat titik. Kecamatan menjumlahkan desa yang terdampak. Selisih kabupaten dikurangi dampak yang dialokasikan menentukan sisa, termasuk alternatif anggaran, kegiatan tergeser, atau bagian tapak tanpa jangkauan batas. Perpindahan lokasi memperbarui sebaran spasial. Total kabupaten mengikuti asumsi ekonomi.
+- Pelabuhan Kendal memiliki pilihan pengisian asumsi uji ilustratif dengan kalender konstruksi awal dan operasi PH1. Belanja, porsi nilai tambah, dan FTE pada pilihan uji berasal dari isian ilustratif dalam perangkat lunak.

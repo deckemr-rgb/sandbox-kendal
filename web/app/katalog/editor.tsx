@@ -11,7 +11,7 @@ import { projectTypes, templateAt, templateHashes, templatesFor, type BuildingTe
 import { readRevisions, saveRevision, type DraftRevision, type SpatialReview } from "./drafts";
 import { makePlacement, placementGeometry, portExample, type BuildingPlacement } from "./model";
 import { StockPreview } from "./preview";
-import { allocationAt, indexBoundaries, type Boundaries } from "./spatial";
+import { allocationAt, footprintDistribution, indexBoundaries, type Boundaries } from "./spatial";
 import "./katalog.css";
 
 type Edit = {longitude: string; latitude: string; rotation: string; phase: string; year: string} & Record<keyof Dimensions, string>;
@@ -75,6 +75,7 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [draftError, setDraftError] = useState("");
+  const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
 
   const {placement, geometry, error} = useMemo(() => numericPlacement(template, edit), [template, edit]);
   const allocation = useMemo(() => placement && boundaries?.features.length ? allocationAt(placement, boundaries.features) : null,
@@ -86,6 +87,8 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
   const openedMatches = opened && opened.name === name.trim() && placement &&
     JSON.stringify(opened.placement) === JSON.stringify(placement);
   const scenarioAllocation = openedMatches ? opened.allocation : allocation;
+  const distribution = useMemo(() => footprintDistribution(scenarioAllocation), [scenarioAllocation]);
+  const highlightedIds = useMemo(() => distribution.villages.map(row => row.id), [distribution]);
   const scenarioGeography = openedMatches ? opened.geographyVersion ?? undefined : boundaries?.features.length ? geographyVersion : undefined;
   const activeDraft = draftError || notice;
 
@@ -273,7 +276,7 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
           </div>
         </div>
         {mapActive && <WilayahMap level="desa" rows={[]} dimension="social" chosen={allocation?.anchor?.id ?? ""} condition imagery={imagery}
-          atlasBuildings maxZoom={21} onSelect={() => {}} onPoint={moveSite} onSiteDrag={moveSite}
+          atlasBuildings maxZoom={21} onSelect={() => {}} onPoint={moveSite} onSiteDrag={moveSite} highlightedIds={simulator && showBuilding ? highlightedIds : undefined}
           overlay={showBuilding && geometry ? geometry.overlay : emptyOverlay} site={placement?.coordinate} focus={focus} />}
         <div className="katalog-map-footer"><label><input type="checkbox" checked={imagery} onChange={event => setImagery(event.target.checked)} /> Citra Atlas</label>
           <span>Skala horizontal dan vertikal dalam meter</span></div>
@@ -290,6 +293,8 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
         {outOfBounds && <p className="katalog-error" role="status">{template.type === "pelabuhan" ?
           "Tapak berada di luar poligon administrasi darat. Alokasi desa belum tersedia untuk tapak ini." :
           "Tapak berada di luar batas desa dan kelurahan Kabupaten Kendal."}</p>}
+        {simulator && <>{showBuilding && highlightedIds.length > 0 && <p className="katalog-muted">Poligon kuning menunjukkan desa yang menerima bobot tapak.</p>}
+          <a href="#simulasi-makro">Ubah asumsi ekonomi proyek</a><div ref={setPreviewTarget}/></>}
       </section>
     </div>
     <div className="katalog-grid katalog-lower">
@@ -340,6 +345,7 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
       </section>
     </div>
     <MacroPanel projectType={template.type} projectName={name.trim() || undefined} placementRequired scenarioKind={simulator ? "project" : undefined}
+      distribution={simulator ? distribution : undefined} previewTarget={previewTarget} previewActive={simulator && mapActive}
       placement={validPlacement && placement && geometry ? {longitude: placement.coordinate[0], latitude: placement.coordinate[1], areaM2: geometry.areaM2,
         villageName: scenarioAllocation?.anchor?.name, villageId: scenarioAllocation?.anchor?.id,
         templateId: template.id, templateVersion: template.version,

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { compareValues, laborScenario, macroProjection, moneyScenario, type PdrbYear } from "./model";
 import { AtlasComparison } from "./series";
 import { format, Metrics, NumberField, numeric, percentage } from "./fields";
+import { LinkedMacroImpact } from "../../komponen/LiveMacroImpact";
 
 type Source = { id: string; title: string; publisher: string; url: string | null; observation_period: string };
 type Labor = { year: number; period: string; employed: number; labor_force: number; unemployed: number;
@@ -82,6 +83,7 @@ function RegionalProduct({ data }: { data: Snapshot }) {
     </div>
     {last ? <>
       <p className="calc-result" role="status">Pada {last.year}, PDRB riil skenario {format(last.realScenario)} Rp miliar dengan selisih {format(last.realDifference)} Rp miliar terhadap jalur acuan.</p>
+      <p><a href={`/atlas/simulasi?acuan=${baselineGrowth}&akhir=${last.year}#simulasi-makro`}>Pakai acuan dan horizon ini di Simulasi</a></p>
       <div className="calc-scroll" role="region" aria-label="Lintasan PDRB" tabIndex={0}><table>
         <caption>Lintasan PDRB tahunan dalam Rp miliar. Deflator berupa indeks.</caption>
         <thead><tr>{["Tahun", "Riil acuan", "Riil skenario", "Selisih riil", "Nominal skenario", "Deflator skenario"].map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
@@ -176,9 +178,9 @@ export function Calculator() {
       <p>Bandingkan data ekonomi Kabupaten Kendal, lalu ubah asumsi untuk melihat dampaknya pada PDRB, tenaga kerja, dan daya beli.</p>
       {snapshot && <><p className="calc-meta">Data dasar dihimpun hingga <time dateTime={snapshot.cutoff.slice(0, 10)}>30 November 2026</time>.</p>
         <nav aria-label="Bagian kalkulator"><a href="#pdrb">PDRB dan sektor</a><a href="#tenaga-kerja">Tenaga kerja</a>
-          <a href="#harga-kurs">Harga dan kurs</a><a href="#indikator-atlas">Indikator Atlas</a></nav></>}
+          <a href="#harga-kurs">Harga dan kurs</a><a href="#indikator-atlas">Indikator Atlas</a><a href="#simulasi-terakhir">Hasil simulasi</a></nav></>}
     </header>
-    {snapshot ? <><RegionalProduct data={snapshot}/><Employment data={snapshot}/><Prices data={snapshot}/><AtlasComparison/></> :
+    {snapshot ? <><RegionalProduct data={snapshot}/><Employment data={snapshot}/><Prices data={snapshot}/><AtlasComparison/><LinkedMacroImpact/></> :
       <p role="status">{failed ? <>Data dasar belum tersedia. <button type="button" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>Muat ulang</button></> : "Memuat data ekonomi…"}</p>}
   </div>;
 }

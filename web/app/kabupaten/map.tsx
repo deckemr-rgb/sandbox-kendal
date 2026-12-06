@@ -40,6 +40,7 @@ type MapExtensions = {
   atlasBuildings?: boolean;
   imagery?: boolean;
   condition?: boolean;
+  highlightedIds?: readonly string[];
   maxZoom?: number;
 };
 const zeroColor = "#557483", missingColor = "#263a49", negativeColor = "#ef9d91";
@@ -82,7 +83,7 @@ function fallbackShape(geometry: Geometry) {
 }
 
 export function WilayahMap({level, rows, dimension, chosen, site, onSelect, presentation, overlay = emptyOverlay,
-  onObjectSelect, onPoint, onSiteDrag, onViewport, focus, atlasBuildings = false, imagery = false, condition = false, maxZoom = 17}: {
+  onObjectSelect, onPoint, onSiteDrag, onViewport, focus, atlasBuildings = false, imagery = false, condition = false, highlightedIds, maxZoom = 17}: {
   level: Level; rows: MapRow[]; dimension: Dimension; chosen: string;
   site?: [number, number]; onSelect: (id: string) => void; presentation?: Presentation;
 } & MapExtensions) {
@@ -119,10 +120,10 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       id: String(feature.id),
       properties: {
         ...feature.properties,
-        color: condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
+        color: highlightedIds?.includes(String(feature.id)) ? "#fac865" : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
       },
     })),
-  }), [data, values, max, spec.color, condition]);
+  }), [data, values, max, spec.color, condition, highlightedIds]);
 
   useEffect(() => {
     const controller = new AbortController();

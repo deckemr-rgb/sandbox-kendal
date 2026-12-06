@@ -1,0 +1,15 @@
+.live-macro { margin: 12px 0; min-width: 0; padding: 14px; border: 1px solid var(--garis, #d7e7de); background: var(--permukaan, #fff); border-radius: 8px; }
+.live-macro h3 { font-size: 1.15rem; margin: 0 0 7px; }
+.live-macro p { margin: 6px 0; }
+.live-macro-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; margin: 10px 0; }
+.live-macro-kpis div { padding: 8px; border-radius: 5px; background: var(--kertas, #eff4f0); }
+.live-macro-kpis dt, .live-macro-note { font-size: .82rem; }
+.live-macro-kpis dd { font-size: 1.25rem; font-weight: 650; margin: 3px 0 0; }
+.live-macro-select { display: flex; flex-wrap: wrap; gap: 10px; }
+.live-macro-select label { display: grid; gap: 4px; }
+.live-macro-select select { min-height: 36px; max-width: 100%; }
+.live-macro-scroll { overflow-x: auto; margin: 10px 0; }
+.live-macro-scroll table { width: 100%; min-width: 540px; border-collapse: collapse; }
+.live-macro-scroll :is(th,td) { padding: 6px 8px; border-bottom: 1px solid var(--garis, #d7e7de); text-align: right; }
+.live-macro-scroll th:first-child { text-align: left; }
+.live-macro-district { background: var(--kertas, #eff4f0); font-weight: 650; }

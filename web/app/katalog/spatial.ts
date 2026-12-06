@@ -41,6 +41,23 @@ type Village = {id: string; name: string};
 export type Boundaries = FeatureCollection<Polygon | MultiPolygon, {nama: string}>;
 export type RegionShare = Village & {areaM2: number; share: number};
 export type Allocation = {anchor: Village | undefined; regions: RegionShare[]; unallocatedM2: number; areaOverlapM2: number};
+export type RegionalDistribution = { method: "footprint" | "point" | "countywide" | "unlocated"; villages: { id: string; weight: number }[] };
+
+export function footprintDistribution(allocation: Allocation | null | undefined): RegionalDistribution {
+  if (!allocation?.regions.length || allocation.areaOverlapM2 > .05) return {method: "unlocated", villages: []};
+  const total = Math.max(1, allocation.regions.reduce((sum, region) => sum + region.share, 0));
+  return {method: "footprint", villages: allocation.regions.map(region => ({id: region.id, weight: region.share / total}))};
+}
+
+export function pointDistribution(point: LonLat | undefined, boundaries: ReturnType<typeof indexBoundaries>): RegionalDistribution {
+  if (!point) return {method: "countywide", villages: []};
+  const matches = boundaries.filter(({extent, polygons}) =>
+    extentIntersects(extent, [...point, ...point]) && polygons.some(polygon => {
+      const [outer, ...holes] = polygon.map(ring => ring.map(([x, y]): LonLat => [x - point[0], y - point[1]]));
+      return ringContainsAnchor(outer) && !holes.some(ringContainsAnchor);
+    }));
+  return matches.length === 1 ? {method: "point", villages: [{id: matches[0].id, weight: 1}]} : {method: "unlocated", villages: []};
+}
 
 export function indexBoundaries(boundaries: Boundaries) {
   return boundaries.features.flatMap(feature => feature.id !== undefined && feature.geometry && feature.properties?.nama ? [{

@@ -5,6 +5,7 @@ import { Building2, FileSliders, LocateFixed } from "lucide-react";
 import { projectTypes, templateHashes, templatesFor, type BuildingTemplate, type Dimensions, type ProjectType } from "../../katalog/catalogue";
 import { BuildingEditor } from "../../katalog/editor";
 import { makePlacement, placementGeometry } from "../../katalog/model";
+import { allocationAt, footprintDistribution, indexBoundaries, pointDistribution, type Boundaries } from "../../katalog/spatial";
 import { WilayahMap, type MapFocus } from "../../kabupaten/map";
 import { MacroPanel, type MacroPlacement } from "../../komponen/MacroPanel";
 import { coordinate, countyExtent, type LonLat, type MapSnapshot } from "../../wilayah-data/map-revc-contract";
@@ -36,7 +37,7 @@ function policyPlacement(template: BuildingTemplate | undefined, point: LonLat |
       assetHash: template.assetHash, lengthM: value.dimensions.length, widthM: value.dimensions.width,
       heightM: value.dimensions.height, rotationDeg: value.rotationDeg, phase: value.phase, startYear: value.startYear,
     };
-    return { geometry, context };
+    return { geometry, context, value };
   } catch (cause) {
     return { error: cause instanceof Error ? cause.message : "Periksa ukuran dan koordinat model kebijakan." };
   }
@@ -52,11 +53,16 @@ function PolicyScenario({ mapActive }: { mapActive: boolean }) {
   const [focus, setFocus] = useState<MapFocus>();
   const [imagery, setImagery] = useState(true);
   const [geographyVersion, setGeographyVersion] = useState<string>();
+  const [boundaries, setBoundaries] = useState<ReturnType<typeof indexBoundaries>>([]);
+  const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
   const point = useMemo(() => policyCoordinate(longitude, latitude), [longitude, latitude]);
   const invalidPoint = !point && (longitude !== "" || latitude !== "");
   const template = policyStock.find(item => item.id === stock);
   const placedModel = useMemo(() => policyPlacement(template, point, model, geographyVersion), [template, point, model, geographyVersion]);
   const pointContext = point && { longitude: point[0], latitude: point[1], geographyVersion };
+  const distribution = useMemo(() => placedModel?.value ? footprintDistribution(allocationAt(placedModel.value, boundaries))
+    : pointDistribution(point, boundaries), [placedModel, point, boundaries]);
+  const highlightedIds = useMemo(() => distribution.villages.map(row => row.id), [distribution]);
   const [west, south, east, north] = countyExtent;
 
   useEffect(() => {
@@ -65,6 +71,12 @@ function PolicyScenario({ mapActive }: { mapActive: boolean }) {
       if (response.ok) {
         const snapshot = await response.json() as MapSnapshot;
         if (!controller.signal.aborted) setGeographyVersion(snapshot.geographyVersion);
+      }
+    }).catch(() => {});
+    void fetch("/wilayah-data/desa.geojson", { signal: controller.signal }).then(async response => {
+      if (response.ok) {
+        const geometry = await response.json() as Boundaries;
+        if (!controller.signal.aborted) setBoundaries(indexBoundaries(geometry));
       }
     }).catch(() => {});
     return () => controller.abort();
@@ -122,7 +134,7 @@ function PolicyScenario({ mapActive }: { mapActive: boolean }) {
         {placedModel?.geometry && <p className="katalog-muted">Luas tapak {areaFormat.format(placedModel.geometry.areaM2)} m².</p>}
       </fieldset>}
       {mapActive && <WilayahMap level="desa" rows={[]} dimension="social" chosen="" condition imagery={imagery} atlasBuildings maxZoom={21}
-        onSelect={() => {}} onPoint={move} onSiteDrag={move} site={point} focus={focus}
+        onSelect={() => {}} onPoint={move} onSiteDrag={move} site={point} focus={focus} highlightedIds={highlightedIds}
         overlay={showModel ? placedModel?.geometry?.overlay : undefined}/>}
       <div className="sim-policy-fields">
         <label>Bujur kebijakan (longitude)<input type="number" step="any" min={west} max={east} value={longitude}
@@ -142,10 +154,12 @@ function PolicyScenario({ mapActive }: { mapActive: boolean }) {
         {placedModel?.geometry && <label className="sim-imagery"><input type="checkbox" checked={showModel}
           onChange={event => setShowModel(event.target.checked)}/> Tampilkan model kebijakan</label>}
       </div>
-      <p className="katalog-muted">Lokasi dan dimensi model tercatat sebagai konteks. Asumsi kegiatan di Kabupaten Kendal dipakai untuk menghitung dampak ekonomi.</p>
+      <p className="katalog-muted">Lokasi menentukan sebaran langsung dampak. Asumsi kegiatan menentukan nilai total untuk Kabupaten Kendal.</p>
+      <a href="#simulasi-makro-kebijakan">Ubah asumsi ekonomi kebijakan</a><div ref={setPreviewTarget}/>
     </section>
     <MacroPanel projectType="kebijakan" projectName={name.trim() || undefined} scenarioKind="policy"
-      locationInvalid={invalidPoint} placementRequired={Boolean(template)} placement={template ? placedModel?.context : pointContext}/>
+      locationInvalid={invalidPoint} placementRequired={Boolean(template)} placement={template ? placedModel?.context : pointContext}
+      distribution={distribution} previewTarget={previewTarget} previewActive={mapActive}/>
   </div>;
 }
 

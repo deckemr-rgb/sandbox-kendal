@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Activity, ArrowDownToLine, BarChart3, Database, Plus, RotateCw, Trash2 } from "lucide-react";
 import { emptyMicro, microInput, MicroInputs, MicroResults, type MicroResult } from "../atlas/simulasi/micro";
+import type { RegionalDistribution } from "../katalog/spatial";
+import { LiveMacroImpact, rememberLiveImpact, type LiveImpact } from "./LiveMacroImpact";
 import "./macro-panel.css";
 
 const endpoint = "/api/v3/kendal/macro";
@@ -14,16 +17,16 @@ type Snapshot = { snapshot_id: string; cutoff: string; price_base_year: number; 
   baseline: { latest_year: number; growth_rate_pct: Partial<Record<Growth, Numeric>>; method?: string;
     sectors?: { id: string; title: string }[] };
   employment?: { year: number; period: string; employed: Numeric; unemployed: Numeric };
-  example?: { id: string; project_type?: string; name: string } };
+  example?: { id: string; project_type?: string; name: string; schedule?: { construction_start_year: number; operation_year: number } } };
 type Growth = "low" | "base" | "high";
 type YearResult = {
   year: number; pdrb_without_real_idr_billion: Numeric; pdrb_with_real_idr_billion: Numeric;
   pdrb_delta_real_idr_billion: Numeric; growth_without_pct: Numeric; growth_with_pct: Numeric;
-  growth_delta_pp: Numeric; construction_direct_fte_years: Numeric; construction_net_fte_years: Numeric;
+  growth_delta_pp: number | null; construction_direct_fte_years: Numeric; construction_net_fte_years: Numeric;
   operation_direct_fte: Numeric; operation_net_fte: Numeric; supplier_fte: Numeric; local_hires: Numeric;
   leakage_real_idr_billion: Numeric; construction_workers_benchmark?: Numeric; operation_workers_benchmark?: Numeric;
 };
-type Simulation = { run_id: string; snapshot_id: string; status: string; model_version: string;
+type Simulation = Omit<LiveImpact, "years"> & { run_id: string; snapshot_id: string; status: string; model_version: string;
   scenario_origin: string; years: YearResult[]; limitations: string[]; sources: Source[];
   micro?: MicroResult; employment_benchmark?: { method?: string } };
 export type MacroPlacement = { latitude: number; longitude: number; areaM2?: number; villageName?: string;
@@ -165,11 +168,14 @@ function Sources({ rows }: { rows: Source[] }) {
     </li>)}</ul></details>;
 }
 
-export function MacroPanel({ projectType, projectName, placement, placementRequired = false, scenarioKind, locationInvalid }: {
+export function MacroPanel({ projectType, projectName, placement, placementRequired = false, scenarioKind, locationInvalid,
+  distribution, previewTarget, previewActive }: {
   projectType: string; projectName?: string; placement?: MacroPlacement; placementRequired?: boolean;
   scenarioKind?: "project" | "policy"; locationInvalid?: boolean;
+  distribution?: RegionalDistribution; previewTarget?: HTMLElement | null; previewActive?: boolean;
 }) {
   const uid = useId();
+  const form = useRef<HTMLFormElement>(null);
   const nextId = useRef(1);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [snapshotError, setSnapshotError] = useState("");
@@ -185,13 +191,12 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Simulation>();
-  const placementKey = JSON.stringify({ projectType, projectName, placement, sectorId });
-  const signature = JSON.stringify({ placementKey, growth, horizon, construction, operation, counterfactual, micro: includeMicro ? micro : null });
   const [resultSignature, setResultSignature] = useState("");
   const [replayMessage, setReplayMessage] = useState("");
+  const [testAssumptions, setTestAssumptions] = useState(false);
+  const [live, setLive] = useState<{ key: string; result?: LiveImpact; error?: string }>();
   const port = portTypes.has(projectType.toLowerCase());
   const scenarioLabel = scenarioKind === "policy" ? "kebijakan" : "proyek";
-  const resultIsStale = result && signature !== resultSignature;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -201,6 +206,80 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     });
     return () => controller.abort();
   }, [snapshotAttempt]);
+
+  useEffect(() => {
+    if (!scenarioKind) return;
+    const settings = new URLSearchParams(location.search);
+    const reference = settings.get("acuan");
+    const end = settings.get("akhir");
+    if (reference === "low" || reference === "base" || reference === "high") setGrowth(reference);
+    if (end && /^20(2[6-9]|[3-6][0-9]|70)$/.test(end)) setHorizon(end);
+  }, [scenarioKind]);
+
+  function loadPortTest() {
+    const dates = snapshot?.example?.schedule;
+    if (!dates) return;
+    setTestAssumptions(true);
+    setIncludeMicro(false);
+    setHorizon(String(Math.max(Number(horizon), dates.operation_year)));
+    setConstruction([{id: nextId.current++, year: String(dates.construction_start_year), spend: "100", local: "60", va: "50", labor: "40"}]);
+    setOperation([{id: nextId.current++, year: String(dates.operation_year), spend: "30", local: "50", va: "40", labor: "20"}]);
+    setCounterfactual([]);
+  }
+
+  const phase = (rows: DraftRow[], labor: string) => rows.map(row => ({
+      year: Number(row.year), spend_real_idr_billion: Number(row.spend), local_share: fraction(row.local),
+      value_added_share: fraction(row.va), [labor]: optional(row.labor),
+  }));
+  const context = placement ? { template_id: placement.templateId, template_version: placement.templateVersion === undefined ? undefined : String(placement.templateVersion),
+    latitude: placement.latitude, longitude: placement.longitude, area_m2: placement.areaM2,
+    village_name: placement.villageName, placement_id: placement.placementId, proposal_ref: placement.proposalRef,
+    template_hash: placement.templateHash, asset_hash: placement.assetHash, phase: placement.phase === undefined ? undefined : String(placement.phase),
+    length_m: placement.lengthM, width_m: placement.widthM, height_m: placement.heightM, rotation_deg: placement.rotationDeg,
+    geography_version: placement.geographyVersion, village_id: placement.villageId, start_year: placement.startYear } : undefined;
+  const base = { growth_scenario: growth };
+  const illustrative = port && testAssumptions && scenarioKind === "project";
+  const exampleBody = { ...base, example_id: snapshot?.example?.id ?? "pelabuhan-kendal",
+    ...(scenarioKind ? {context, spatial: distribution} : {}) };
+  const body = {
+      ...base, project_type: projectType, end_year: optional(horizon), scenario_kind: scenarioKind,
+      scenario_name: illustrative ? "Pelabuhan Kendal · asumsi uji ilustratif" : scenarioKind ? projectName?.trim() || undefined : undefined,
+      sector_id: sectorId || undefined,
+      micro: includeMicro ? microInput(micro) : undefined,
+      construction: phase(construction, "direct_fte_years"), operation: phase(operation, "direct_fte"),
+      counterfactual: counterfactual.map(row => ({
+        year: Number(row.year), displaced_pdrb_real_idr_billion: optional(row.displaced),
+        alternative_pdrb_real_idr_billion: optional(row.alternative), displaced_operation_fte: optional(row.jobs),
+        alternative_operation_fte: optional(row.alternativeOperation), alternative_construction_fte_years: optional(row.alternativeConstruction),
+      })),
+      context, spatial: distribution,
+  };
+  const signature = JSON.stringify(body);
+  const resultIsStale = result && signature !== resultSignature;
+  const hasInputs = construction.length > 0 || operation.length > 0 || counterfactual.length > 0 || (includeMicro && Boolean(micro.unit.trim()));
+  const readyToPreview = Boolean(previewActive && previewTarget && snapshot && !locationInvalid && (!placementRequired || placement));
+  const useOfficialExample = port && projectName === snapshot?.example?.name && !hasInputs;
+  const previewBody = readyToPreview && (hasInputs || useOfficialExample) ? (useOfficialExample ? JSON.stringify(exampleBody) : signature) : "";
+
+  useEffect(() => {
+    if (!previewBody) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      if (!useOfficialExample && !form.current?.matches(":valid")) {
+        setLive({ key: previewBody, error: "Lengkapi isian wajib yang aktif agar pratinjau dapat dihitung." });
+        return;
+      }
+      void json<LiveImpact>(endpoint + "/preview", { method: "POST", signal: controller.signal,
+        headers: { "Content-Type": "application/json" }, body: previewBody }).then(calculated => {
+        if (controller.signal.aborted) return;
+        setLive({ key: previewBody, result: calculated });
+        rememberLiveImpact(calculated);
+      }).catch(cause => {
+        if (!controller.signal.aborted) setLive({ key: previewBody, error: cause.message });
+      });
+    }, 350);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [previewBody, useOfficialExample]);
 
   async function run(event: FormEvent<HTMLFormElement> | null) {
     event?.preventDefault();
@@ -215,35 +294,14 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
       setError("Isi satuan volume yang dipakai pada kedua kondisi.");
       return;
     }
-    const phase = (rows: DraftRow[], labor: string) => rows.map(row => ({
-      year: Number(row.year), spend_real_idr_billion: Number(row.spend), local_share: fraction(row.local),
-      value_added_share: fraction(row.va), [labor]: optional(row.labor),
-    }));
-    const base = { growth_scenario: growth };
-    const body = example ? { ...base, example_id: snapshot.example?.id ?? "pelabuhan-kendal" } : {
-      ...base, project_type: projectType, end_year: optional(horizon), scenario_kind: scenarioKind,
-      scenario_name: scenarioKind ? projectName?.trim() || undefined : undefined, sector_id: sectorId || undefined,
-      micro: includeMicro ? microInput(micro) : undefined,
-      construction: phase(construction, "direct_fte_years"), operation: phase(operation, "direct_fte"),
-      counterfactual: counterfactual.map(row => ({
-        year: Number(row.year), displaced_pdrb_real_idr_billion: optional(row.displaced),
-        alternative_pdrb_real_idr_billion: optional(row.alternative), displaced_operation_fte: optional(row.jobs),
-        alternative_operation_fte: optional(row.alternativeOperation), alternative_construction_fte_years: optional(row.alternativeConstruction),
-      })),
-      context: placement ? { template_id: placement.templateId, template_version: placement.templateVersion === undefined ? undefined : String(placement.templateVersion),
-        latitude: placement.latitude, longitude: placement.longitude, area_m2: placement.areaM2,
-        village_name: placement.villageName, placement_id: placement.placementId, proposal_ref: placement.proposalRef,
-        template_hash: placement.templateHash, asset_hash: placement.assetHash, phase: placement.phase === undefined ? undefined : String(placement.phase),
-        length_m: placement.lengthM, width_m: placement.widthM, height_m: placement.heightM, rotation_deg: placement.rotationDeg,
-        geography_version: placement.geographyVersion, village_id: placement.villageId, start_year: placement.startYear } : undefined,
-    };
     setRunning(true);
     try {
       const calculated = await json<Simulation>(endpoint + "/simulate", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: example ? JSON.stringify(exampleBody) : signature,
       });
       setResult(calculated);
       setResultSignature(signature);
+      if (previewActive) rememberLiveImpact(calculated);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Simulasi tidak dapat dijalankan.");
     } finally { setRunning(false); }
@@ -263,6 +321,10 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
 
   const featured = result?.years.find(row => Number(row.pdrb_delta_real_idr_billion) !== 0 && row.pdrb_delta_real_idr_billion != null);
   return <section className="kd-card kd-padded kd-macro" id={scenarioKind === "policy" ? "simulasi-makro-kebijakan" : "simulasi-makro"} aria-labelledby={uid}>
+    {previewTarget && previewActive && createPortal(<LiveMacroImpact
+      result={previewBody && live?.key === previewBody ? live.result : undefined}
+      message={previewBody && live?.key === previewBody ? live.error : undefined}
+      pending={Boolean(previewBody && live?.key !== previewBody)} illustrative={illustrative}/>, previewTarget)}
     <div className="kd-section-head">
       <div><h2 id={uid}><BarChart3 size={22}/> {scenarioKind ? "Dampak ekonomi" : "Simulasi PDRB dan tenaga kerja"}</h2>
         <p>{projectName || (scenarioKind === "policy" ? "Usulan kebijakan" : "Usulan investasi")}{placement?.villageName ? " · " + placement.villageName : ""}
@@ -278,7 +340,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
         {snapshot.employment && <p>Baseline tenaga kerja BPS {snapshot.employment.year} · {format(snapshot.employment.employed)} orang bekerja.</p>}
       </div>
       {placementRequired && !placement && <p className="km-message" role="status">Tempatkan bangunan pada lokasi yang valid sebelum menjalankan simulasi usulan.</p>}
-      <form onSubmit={run} className="km-form">
+      <form onSubmit={run} className="km-form" ref={form}>
         <fieldset className="km-controls km-fieldset" disabled={running}>
           <legend>Skenario pembanding</legend>
           {scenarioKind === "policy" && <label>Lapangan usaha terdampak<select required value={sectorId}
@@ -293,7 +355,10 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
           </select></label>
           <InputNumber label="Tahun akhir proyeksi (opsional)" value={horizon} onChange={setHorizon} min={2026} max={2070} step={1}/>
           {port && snapshot.example && <button className="kd-button" type="button" onClick={() => void run(null)}><Activity size={16}/> Pakai contoh Pelabuhan Kendal</button>}
+          {port && scenarioKind === "project" && snapshot.example?.schedule && <button className="kd-button" type="button" onClick={loadPortTest}>
+            Isi asumsi uji Pelabuhan Kendal</button>}
         </fieldset>
+        {illustrative && <p className="km-message">Angka belanja, porsi nilai tambah, dan FTE pada uji ini adalah ilustrasi. Tahun konstruksi awal dan operasi mengikuti kalender PH1 Pelabuhan Kendal.</p>}
         {scenarioKind && <MicroInputs draft={micro} onChange={setMicro} enabled={includeMicro} onEnable={setIncludeMicro}/>}
         {scenarioKind && <p className="km-explain">Jadwal belanja di bawah dapat melengkapi simulasi. Gunakan metode operasi berbasis belanja hanya pada tahun yang belum dihitung sebagai dampak mikro.</p>}
         <PhaseRows title="Konstruksi" rows={construction} onChange={setConstruction} employment="Pekerjaan langsung (FTE-tahun)"
