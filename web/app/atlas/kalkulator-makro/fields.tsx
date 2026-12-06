@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { Source } from "./data";
+import { EvidenceValue, type SourceEvidence } from "../../komponen/SourceEvidence";
 
 const numberFormat = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 const fixedPercent = new Intl.NumberFormat("id-ID", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -24,14 +25,24 @@ export function SourceLine({ source, label }: { source?: Source; label?: string 
     </>}</p>;
 }
 
-export function NumberField({ label, value, onChange, min, max, step = "any", description }: {
+export function NumberField({ label, value, onChange, min, max, step = "any", description, evidence }: {
   label: string; value: string; onChange: (value: string) => void; min?: number; max?: number; step?: string; description?: string;
+  evidence: SourceEvidence;
 }) {
   const id = useId();
-  return <label><span id={id}>{label}</span><input type="number" aria-labelledby={id} aria-describedby={description ? `${id}-hint` : undefined}
-    value={value} onChange={event => onChange(event.target.value)} min={min} max={max} step={step}/>{description && <small id={`${id}-hint`}>{description}</small>}</label>;
+  return <div className="calc-number-field">
+    <label htmlFor={id}>{label}</label>
+    <div className="calc-number-input"><input id={id} type="number" aria-describedby={description ? `${id}-hint` : undefined}
+      value={value} onChange={event => onChange(event.target.value)} min={min} max={max} step={step}/>
+      <EvidenceValue evidence={evidence}>Sumber</EvidenceValue>
+    </div>
+    {description && <small id={`${id}-hint`}>{description}</small>}
+  </div>;
 }
 
-export function Metrics({ values }: { values: [string, ReactNode][] }) {
-  return <dl className="calc-metrics">{values.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+export type Metric = [label: string, value: ReactNode, evidence: SourceEvidence];
+
+export function Metrics({ values }: { values: Metric[] }) {
+  return <dl className="calc-metrics">{values.map(([label, value, evidence]) => <div key={label}><dt>{label}</dt>
+    <dd><EvidenceValue evidence={evidence}>{value}</EvidenceValue></dd></div>)}</dl>;
 }

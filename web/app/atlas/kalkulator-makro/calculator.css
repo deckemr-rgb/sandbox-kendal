@@ -32,6 +32,8 @@
 .calc-trend { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .calc-trend li { display: grid; justify-items: center; gap: 3px; color: var(--redam); font: var(--t-caption); font-variant-numeric: tabular-nums; }
 .calc-trend li strong { color: var(--tinta); font-weight: 650; }
+.calc-trend li .calc-trend-value { display: grid; width: 100%; gap: 3px; justify-items: center; padding: 0; text-align: center; }
+.calc-trend-value strong { text-decoration: underline dotted; text-underline-offset: .22em; }
 .calc-trend-column { display: flex; align-items: end; justify-content: center; width: 100%; height: 69px; border-bottom: 1px solid var(--garis); }
 .calc-trend-column > span { display: block; width: min(56%, 54px); border-radius: 3px 3px 0 0; background: var(--s3); }
 .calc-trend-column > .calc-trend-current { background: var(--teal); }
@@ -52,7 +54,10 @@
 .calc-card h3 { border-top: 1px solid var(--garis); padding-top: 17px; margin: 21px 0 0; font: var(--t-h2); }
 .calc-fields { margin: 15px 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 12px; }
 .calc-fields label { display: grid; grid-template-rows: auto min-content; gap: 4px; align-content: start; min-width: 0; font-weight: 600; }
-.calc-fields label small { color: var(--redam); font: var(--t-caption); }
+.calc-number-field { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.calc-number-field small { color: var(--redam); font: var(--t-caption); }
+.calc-number-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.calc-number-input .source-evidence-value, .calc-select-evidence { color: var(--teal-teks); font: var(--t-caption); min-height: 28px; padding-inline: 4px; justify-self: start; }
 .calc-fields input, .calc-fields select { align-self: end; width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--garis-kuat); border-radius: 5px; background: var(--permukaan); color: var(--tinta); padding: 7px 8px; font: var(--t-body); }
 .calc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 151px), 1fr)); gap: 10px; margin: 14px 0; }
 .calc-metrics div { padding: 10px 12px; border: 1px solid var(--garis); border-radius: 6px; background: var(--kertas); min-width: 0; }
@@ -70,6 +75,7 @@
 .calc-scroll thead { background: var(--kertas); }
 .calc-card summary { cursor: pointer; width: fit-content; }
 .calc-port-tag { display: inline-block; padding: 2px 7px; border-radius: 4px; background: var(--permukaan-2); font: var(--t-kecil); font-weight: 600; }
+.calc-page .source-evidence-value { min-height: 24px; }
 .calc-page [id] { scroll-margin-top: 82px; }
 
 @media (max-width: 920px) {

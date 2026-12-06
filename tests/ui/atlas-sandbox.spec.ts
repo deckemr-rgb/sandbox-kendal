@@ -116,20 +116,67 @@ async function simulate(page: import("../../web/node_modules/@playwright/test").
   return data;
 }
 
+async function enterPortConstruction(page: import("../../web/node_modules/@playwright/test").Page) {
+  const construction = page.getByRole("group", {name: "Konstruksi", exact: true});
+  await construction.getByLabel("Belanja riil konstruksi 1 (Rp miliar)", {exact: true}).fill("100");
+  await construction.getByLabel("Porsi belanja Kendal (%)", {exact: true}).first().fill("60");
+  await construction.getByLabel("Porsi nilai tambah (%)", {exact: true}).first().fill("50");
+  await construction.getByLabel("Pekerjaan langsung (FTE-tahun)", {exact: true}).first().fill("40");
+}
+
+async function enterPortIndirect(page: import("../../web/node_modules/@playwright/test").Page, calibrated = false) {
+  await enterPortConstruction(page);
+  await page.getByRole("checkbox", {name: "Hitung dampak tidak langsung", exact: true}).check();
+  if (calibrated) {
+    await page.getByRole("checkbox", {name: "Gunakan rasio nilai tambah pemasok dari BPS Jawa Tengah", exact: true}).check();
+  } else {
+    await page.getByLabel("Porsi nilai tambah pemasok (%)", {exact: true}).fill("40");
+  }
+  await page.getByLabel("Porsi pengadaan ke UMKM (%)", {exact: true}).fill("50");
+  await page.getByLabel("Porsi upah dari nilai tambah pemasok (%)", {exact: true}).fill("50");
+  await page.getByLabel("Porsi upah dari nilai tambah langsung (%)", {exact: true}).fill("40");
+  await page.getByLabel("Porsi pendapatan yang dibelanjakan kembali di Kendal (%)", {exact: true}).fill("60");
+  const allocation = [
+    ["33.24.08.2014", "60", "0"],
+    ["33.24.08.2015", "30", "40"],
+    ["33.24.09.2010", "0", "40"],
+  ];
+  for (const [index, [id, supplier, household]] of allocation.entries()) {
+    await page.getByRole("button", {name: "Tambah desa penerima", exact: true}).click();
+    await page.getByRole("combobox", {name: "Desa atau kelurahan penerima " + (index + 1), exact: true}).selectOption(id, {timeout: 12000});
+    await page.getByLabel("Bobot pemasok " + (index + 1) + " (%)", {exact: true}).fill(supplier);
+    await page.getByLabel("Bobot rumah tangga " + (index + 1) + " (%)", {exact: true}).fill(household);
+  }
+}
+
 test("rincian Pelabuhan Kendal memperbarui dampak dan mengirim pratinjau ke kalkulator", async ({ page }, info) => {
   test.setTimeout(100000);
   await page.goto("/atlas/simulasi#simulasi-makro");
   const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
   const table = panel.getByRole("region", { name: "Tabel dampak kecamatan dan desa" });
   const sources = page.getByRole("region", {name: "Data dan asumsi Pelabuhan Kendal PH1"});
-  await expect(sources.getByText("Rp310 miliar", {exact:true})).toBeVisible();
+  const investment = sources.getByRole("button", {name: "Rp310 miliar", exact: true});
+  await investment.click();
+  const citation = page.getByRole("dialog", {name: "Sumber dan dasar angka"});
+  await expect(citation.getByRole("link", {name: "Kajian FS Pelabuhan Kendal · CAPEX Aktivasi"}))
+    .toHaveAttribute("href", "/api/v3/kendal/macro/port-cost-reference");
+  await citation.getByRole("button", {name: "Tutup panel sumber"}).click();
+  await expect(investment).toBeFocused();
   await expect(sources.getByText(/Realisasi pengoperasian dan pemeliharaan/)).toContainText("481.511.500");
-  await expect(sources.getByRole("region", {name:"Data wilayah dan bobot presentasi"}).getByRole("row")).toHaveCount(5);
+  await expect(sources.getByRole("region", {name:"Data penduduk sekitar pelabuhan"}).getByRole("row")).toHaveCount(5);
+  const construction = page.getByRole("group", {name: "Konstruksi", exact: true});
+  await expect(construction.getByLabel("Porsi belanja Kendal (%)", {exact: true}).first()).toHaveValue("");
+  await expect(construction.getByLabel("Pekerjaan langsung (FTE-tahun)", {exact: true}).first()).toHaveValue("");
   await expect(panel.getByText(/Pelabuhan Kendal · skenario presentasi PH1/).first()).toBeVisible({ timeout: 20000 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   await expect(table.getByRole("row", {name: /Kecamatan Kaliwungu/})).toBeVisible();
   await expect(table.getByRole("row", {name: /Wonorejo/})).toBeVisible();
-  await page.getByRole("button", {name: "Isi asumsi uji Pelabuhan Kendal", exact: true}).click();
+  await enterPortConstruction(page);
+  await page.getByRole("button", {name: "Tambah tahun pembanding", exact: true}).click();
+  await page.getByLabel("Tahun pembanding", {exact: true}).fill("2027");
+  await page.getByLabel("PDRB yang berpindah (Rp miliar)", {exact: true}).fill("0");
+  await page.getByLabel("PDRB dari alternatif dana (Rp miliar)", {exact: true}).fill("0");
+  await page.getByLabel("Konstruksi dari alternatif (FTE-tahun)", {exact: true}).fill("0");
   const kpis = panel.locator(":scope > dl");
   await expect(kpis.getByText("30", {exact: true})).toBeVisible();
   await expect(kpis.getByText("40", {exact: true})).toBeVisible();
@@ -176,7 +223,7 @@ test("kebijakan titik menghitung ulang sebaran tanpa menyimpan simulasi", async 
 test("rincian Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah tangga", async ({ page }, info) => {
   test.setTimeout(100000);
   await page.goto("/atlas/simulasi#simulasi-makro");
-  await page.getByRole("button", {name: "Isi asumsi uji Pelabuhan Kendal", exact: true}).click({timeout: 20000});
+  await enterPortIndirect(page);
   const indirect = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const metrics = indirect.locator("dl");
   await expect(metrics.getByText("30", {exact: true})).toBeVisible({timeout: 20000});
@@ -201,7 +248,7 @@ test("rincian Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah t
 test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan", async ({ page }, info) => {
   test.setTimeout(95000);
   await page.goto("/atlas/simulasi#simulasi-makro");
-  await page.getByRole("button", {name: "Uji Pelabuhan Kendal dengan rasio BPS", exact: true}).click({timeout: 23000});
+  await enterPortIndirect(page, true);
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const selectLayer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil", exact: true});
   const table = panel.getByRole("region", {name: "Tabel dampak tidak langsung", exact: true});

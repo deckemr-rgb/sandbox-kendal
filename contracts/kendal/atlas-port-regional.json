@@ -1,0 +1,46 @@
+{
+  "sumber": "Atlas Kendal",
+  "berkas": "data/financial-feasibility/snapshot.json",
+  "sha256": "fe6f39c670bcb86f4a4371bcf65d3e3cd15bf1016c16344bebb43b588e0cac26",
+  "snapshot": "kendal-fs-20261202",
+  "tanggal": "2026-12-02",
+  "status": "Pra-kelayakan indikatif",
+  "kasus": "12-S-D-tinggi",
+  "periode": "2027–2061",
+  "wilayah": "Kabupaten Kendal",
+  "cakupan": "Program pelabuhan tahap 1 sampai 3",
+  "satuan": "Rp miliar harga 2026",
+  "rujukan": [
+    {
+      "id": "f6-economic",
+      "title": "Dampak ekonomi dan makro wilayah",
+      "lokator_arsip": "financial-feasibility/bukti/kendal.html"
+    },
+    {
+      "id": "bps-io-jateng-2016",
+      "title": "Tabel Input–Output Jawa Tengah 2016",
+      "url": "https://jateng.bps.go.id/id/statistics-table/1/MjQ4MSMx/tabel-io.html"
+    }
+  ],
+  "regionalImpact": {
+    "kendal": {
+      "totals": {
+        "ntb": {
+          "withProject": 880.9355426407004,
+          "withoutProject": 661.5787060860875,
+          "difference": 219.35683655461307
+        },
+        "output": {
+          "withProject": 1808.664182330269,
+          "withoutProject": 1290.9016921164932,
+          "difference": 517.7624902137761
+        },
+        "kompensasi_tenaga_kerja": {
+          "withProject": 358.2547044060986,
+          "withoutProject": 265.11136273911023,
+          "difference": 93.1433416669883
+        }
+      }
+    }
+  }
+}

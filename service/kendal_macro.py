@@ -171,6 +171,7 @@ class MacroInput(StrictInput):
     construction: Annotated[list[Construction], Field(max_length=45)] = Field(default_factory=list)
     operation: Annotated[list[Operation], Field(max_length=45)] = Field(default_factory=list)
     counterfactual: Annotated[list[Counterfactual], Field(max_length=45)] = Field(default_factory=list)
+    counterfactual_mode: Literal["require_explicit"] | None = None
     context: Placement | None = None
     scenario_kind: Literal["project", "policy"] | None = None
     scenario_name: Text | None = None
@@ -190,7 +191,8 @@ def parse_input(value):
                   for item in error.errors(include_input=False, include_context=False, include_url=False)[:40]}
         raise ApiError(422, "invalid_macro_input", "Periksa isian simulasi ekonomi.", fields) from None
     if request.example_id and (request.project_type or request.construction or request.operation or request.counterfactual
-                               or request.scenario_kind or request.scenario_name or request.sector_id or request.micro or request.indirect):
+                               or request.scenario_kind or request.scenario_name or request.sector_id or request.micro
+                               or request.indirect or request.counterfactual_mode):
         raise ApiError(422, "example_input_conflict", "Pilih contoh aktif atau isi asumsi proyek sendiri.")
     if not request.example_id and request.project_type is None:
         raise ApiError(422, "missing_macro_project_type", "Isi jenis proyek untuk simulasi usulan.")
@@ -217,6 +219,8 @@ def parse_input(value):
         if any(row.year == request.micro.year for row in request.operation):
             raise ApiError(422, "macro_operation_overlap", "Pilih satu metode operasi untuk tahun yang sama.")
     result = request.model_dump(exclude_none=True)
+    if request.counterfactual_mode == "require_explicit":
+        result["counterfactual"] = [row.model_dump(exclude_unset=True) for row in request.counterfactual]
     for key in ("construction", "operation", "counterfactual"):
         result[key].sort(key=lambda row: row["year"])
     if request.spatial:
@@ -353,7 +357,7 @@ def _combined(left, right):
 
 
 def _minus(value, subtract):
-    return None if value is None else value - subtract
+    return None if value is None or subtract is None else value - subtract
 
 
 def _rounded(value):
@@ -361,6 +365,8 @@ def _rounded(value):
 
 
 def macro_model_version(request):
+    if "counterfactual_mode" in request:
+        return "kendal.macro.direct.explicit-counterfactual.v1"
     if "port_evidence" in request:
         return "kendal.macro.indirect.port-import.v1"
     if "calibration_profile" in request:
@@ -472,8 +478,12 @@ def compare_macro(request, snapshot, example=None, evidence=None):
     growth = 1 + baseline["growth_rate_pct"][scenario] / 100
     status = "computed"
     limitations = BASE_LIMITATIONS.copy()
+    explicit_counterfactual = request.get("counterfactual_mode") == "require_explicit"
     if example:
         limitations.append("Kajian PH1 memakai tahun harga 2026. Nilai tambah ADHK 2010 dan FTE proyek belum terverifikasi.")
+    elif explicit_counterfactual:
+        limitations.append("Dampak neto pada tahun kegiatan memerlukan isian pengalihan dan alternatif anggaran. "
+                           "Gunakan nol bila nilainya diketahui nol.")
     elif set(construction).union(operation, [micro["year"]] if micro else []) - reference.keys():
         limitations.append("Pengalihan kegiatan dan alternatif anggaran diasumsikan nol pada tahun tanpa isian pembanding.")
     if micro:
@@ -482,10 +492,21 @@ def compare_macro(request, snapshot, example=None, evidence=None):
     years = []
     for year in range(start + 1, schedule["end_year"] + 1):
         alternative = reference.get(year, {})
-        deductions = alternative.get("displaced_pdrb_real_idr_billion", 0) + alternative.get("alternative_pdrb_real_idr_billion", 0)
         c_va, c_fte, c_leakage = _activity(construction.get(year), "direct_fte_years")
         o_va, o_fte, o_leakage = _activity(operation.get(year), "direct_fte")
         micro_year = micro is not None and year == micro["year"]
+        construction_active = year in construction
+        operation_active = year in operation or micro_year
+        strict_year = explicit_counterfactual and (construction_active or operation_active or year in reference)
+        unconfirmed = None if strict_year else 0
+        displaced_va = alternative.get("displaced_pdrb_real_idr_billion", unconfirmed)
+        alternative_va = alternative.get("alternative_pdrb_real_idr_billion", unconfirmed)
+        deductions = _combined(displaced_va, alternative_va)
+        alternative_construction = alternative.get("alternative_construction_fte_years",
+                                                   unconfirmed if construction_active else 0)
+        operation_default = unconfirmed if operation_active else 0
+        operation_deductions = _combined(alternative.get("displaced_operation_fte", operation_default),
+                                         alternative.get("alternative_operation_fte", operation_default))
         o_fte_delta = o_fte
         if micro_year:
             o_va = micro["delta"]["direct_value_added_real_idr_billion"]
@@ -500,13 +521,18 @@ def compare_macro(request, snapshot, example=None, evidence=None):
         growth_with = _growth(with_project, previous_with)
         reasons = []
         if with_project is None:
-            reasons.append("missing_real_value_added")
+            if c_va is None or o_va is None:
+                reasons.append("missing_real_value_added")
+            if deductions is None:
+                reasons.append("missing_counterfactual")
         if with_project is not None and with_project <= 0:
             reasons.append("nonpositive_pdrb_from_assumptions")
             with_project = None
             growth_with = None
         if c_fte is None or o_fte_delta is None:
             reasons.append("missing_direct_fte")
+        if strict_year and (alternative_construction is None or operation_deductions is None) and "missing_counterfactual" not in reasons:
+            reasons.append("missing_counterfactual")
         if reasons:
             status = "partial"
         years.append({
@@ -518,17 +544,17 @@ def compare_macro(request, snapshot, example=None, evidence=None):
             "growth_with_pct": _rounded(growth_with),
             "growth_delta_pp": _rounded(_minus(growth_with, growth_without)),
             "construction_direct_fte_years": c_fte,
-            "construction_net_fte_years": _minus(c_fte, alternative.get("alternative_construction_fte_years", 0)),
+            "construction_net_fte_years": _minus(c_fte, alternative_construction),
             "operation_direct_fte": o_fte,
-            "operation_net_fte": _minus(o_fte_delta, alternative.get("displaced_operation_fte", 0) + alternative.get("alternative_operation_fte", 0)),
+            "operation_net_fte": _minus(o_fte_delta, operation_deductions),
             "construction_workers_benchmark": _workers_benchmark(c_va, benchmark["rates"].get("F")),
             "operation_workers_benchmark": None if micro_year else _workers_benchmark(o_va, benchmark["rates"].get(operation_sector)),
             "supplier_fte": None, "supplier_value_added_real_idr_billion": None, "induced_fte": None, "local_hires": None,
             "leakage_real_idr_billion": _rounded(_combined(c_leakage, o_leakage)),
             "channels": {"construction_direct_value_added_real_idr_billion": _rounded(c_va),
                          "operation_direct_value_added_real_idr_billion": _rounded(o_va),
-                         "displaced_value_added_real_idr_billion": alternative.get("displaced_pdrb_real_idr_billion", 0),
-                         "alternative_value_added_real_idr_billion": alternative.get("alternative_pdrb_real_idr_billion", 0)},
+                         "displaced_value_added_real_idr_billion": displaced_va,
+                         "alternative_value_added_real_idr_billion": alternative_va},
             "sectors": _sector_projection(baseline, scale, operation_sector, c_va, o_va, deductions),
             "reason_codes": reasons,
         })

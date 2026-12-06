@@ -89,7 +89,25 @@
 }
 
 .sim-project-map__status { top: 49px; }
+.sim-project-map__county-view {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #abbfce;
+  border-radius: 6px;
+  background: white;
+  color: #185678;
+  font: 600 .78rem var(--font-ui, system-ui, sans-serif);
+  cursor: pointer;
+}
 .sim-project-map__guide span { display: block; margin-top: 2px; }
+.sim-project-map__guide button { pointer-events: auto; }
 
 .sim-project-map__leader {
   stroke: #607b9a;
@@ -308,7 +326,7 @@
 
 .sim-project-map__village-table th,
 .sim-project-map__village-table td {
-  width: 50%;
+  width: auto;
   padding: 7px 9px;
   border-bottom: 1px solid #dce3ee;
   vertical-align: top;

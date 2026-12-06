@@ -20,6 +20,35 @@ def client(tmp_path):
 URL = "/v3/kendal/macro"
 
 
+def test_port_study_comparison_requires_explicit_counterfactual(client):
+    payload = {
+        "project_type": "pelabuhan", "scenario_kind": "project", "end_year": 2027,
+        "counterfactual_mode": "require_explicit",
+        "construction": [{"year": 2027, "spend_real_idr_billion": 100, "local_share": 0.6,
+                          "value_added_share": 0.5, "direct_fte_years": 40}],
+    }
+    response = client.post(f"{URL}/simulate", json=payload)
+    assert response.status_code == 200, response.text
+    run = response.json()
+    year = run["years"][-1]
+    assert year["pdrb_without_real_idr_billion"] > 0
+    assert year["pdrb_with_real_idr_billion"] is year["pdrb_delta_real_idr_billion"] is None
+    assert year["channels"]["construction_direct_value_added_real_idr_billion"] == 30
+    assert year["channels"]["alternative_value_added_real_idr_billion"] is None
+    assert year["construction_direct_fte_years"] == 40
+    assert year["construction_net_fte_years"] is None
+    assert client.post(f"{URL}/runs/{run['run_id']}/replay").status_code == 200
+
+    payload["counterfactual"] = [{"year": 2027, "displaced_pdrb_real_idr_billion": 0,
+                                  "alternative_pdrb_real_idr_billion": 5,
+                                  "alternative_construction_fte_years": 10}]
+    response = client.post(f"{URL}/preview", json=payload)
+    assert response.status_code == 200, response.text
+    year = response.json()["years"][-1]
+    assert year["pdrb_delta_real_idr_billion"] == 25
+    assert year["construction_net_fte_years"] == 30
+
+
 def test_imported_supplier_payroll_and_registry_reconcile_by_village_and_replay(client):
     def upload(kind, text):
         response = client.post(f"{URL}/port-import/{kind}/csv", content=text.encode(), headers={"Content-Type": "text/csv"})

@@ -27,12 +27,12 @@ const numericFields = {
   investment: {
     label: "Nilai investasi",
     help: "Rp miliar harga konstan 2010. Gunakan koma atau titik untuk desimal, tanpa pemisah ribuan.",
-    placeholder: "Misalnya 100",
+    placeholder: "",
   },
   workers: {
     label: "Pekerja konstruksi",
-    help: "Setara pekerja penuh waktu selama satu tahun. Contohnya, 10 orang selama 6 bulan setara 5.",
-    placeholder: "Misalnya 50",
+    help: "Setara pekerja penuh waktu selama satu tahun.",
+    placeholder: "",
   },
   year: {
     label: "Tahun belanja proyek",
@@ -42,17 +42,17 @@ const numericFields = {
   localShare: {
     label: "Belanja di Kendal (%)",
     help: "Bagian investasi yang dibelanjakan di Kendal.",
-    placeholder: defaultProjectInput.localShare,
+    placeholder: "",
   },
   valueAddedShare: {
     label: "Nilai tambah langsung (%)",
     help: "Bagian belanja di Kendal yang menjadi nilai tambah langsung, termasuk upah dan laba.",
-    placeholder: defaultProjectInput.valueAddedShare,
+    placeholder: "",
   },
   smeShare: {
     label: "Bagian UMKM (%)",
     help: "Bagian penjualan pemasok Kendal yang diterima UMKM.",
-    placeholder: defaultProjectInput.smeShare,
+    placeholder: "",
   },
   supplierValueAddedShare: {
     label: "Porsi nilai tambah pemasok (%)",
@@ -233,6 +233,10 @@ export default function ProjectForm({ initialProject, location, onRequestLocatio
               {renderNumeric("investment", true)}
             </div>
             <div className="sim-project-assumption">
+              <span>Wajib diisi</span>
+              {renderNumeric("year", true)}
+            </div>
+            <div className="sim-project-assumption">
               <span>Disarankan jika angkanya tersedia</span>
               {renderNumeric("workers")}
             </div>
@@ -240,9 +244,8 @@ export default function ProjectForm({ initialProject, location, onRequestLocatio
         </div>
         <details className="sim-project-advanced">
           <summary>Asumsi perhitungan lanjutan{/^\d{4}$/.test(draft.year) && <span> · Tahun {draft.year}</span>}</summary>
-          <p>Ubah tahun belanja dan persentase sesuai data proyek. Nilai awal persentase adalah asumsi ilustratif.</p>
+          <p>Isi porsi yang didukung data proyek. Isian kosong menunjukkan data belum tersedia. Angka yang Anda masukkan dipakai sebagai asumsi skenario.</p>
           <div className="sim-project-form-grid">
-            {renderNumeric("year")}
             {renderNumeric("localShare")}
             {renderNumeric("valueAddedShare")}
             {renderNumeric("smeShare")}

@@ -1,12 +1,10 @@
 import geography from "../../../../contracts/county/geography-index.json";
 import type { IndirectYear } from "../../komponen/IndirectImpact";
-import { indirectInput, portIndirectTest } from "../../komponen/IndirectInputs";
 import type { EvidenceQuality } from "../../komponen/port-calibration";
 import { rememberLiveImpact, type LiveImpact } from "../../komponen/LiveMacroImpact";
 import { portExample } from "../../katalog/model";
 import { indexBoundaries, pointDistribution, type Boundaries } from "../../katalog/spatial";
 import { countyExtent, geographyVersion, type LonLat } from "../../wilayah-data/map-revc-contract";
-import { portIllustrationActivity, portIllustrationName } from "./port-illustration";
 import { buildPortPresentation, portPresentationName } from "./port-presentation";
 
 const endpoint = "/api/v3/kendal/macro";
@@ -27,7 +25,7 @@ export type ProjectInput = {
 };
 
 export const defaultProjectInput: ProjectInput = {
-  name: "", investment: "", workers: "", year: "2027", localShare: "60", valueAddedShare: "50", smeShare: "50",
+  name: "", investment: "", workers: "", year: "", localShare: "", valueAddedShare: "", smeShare: "",
 };
 
 export type ProjectMetric = {
@@ -47,6 +45,8 @@ export type ProjectPort = {
   capexBaseYear?: number; capexRealIdrBillion?: number; capexNominalIdrBillion?: number; costSourceId?: string;
 };
 export type ProjectSnapshot = {
+  archived?: boolean;
+  imports?: ProjectSimulationResult["port_import"];
   name: string; runId: string; snapshotId: string; priceBaseYear: number; geographyVersion?: string;
   defaultYear: number; years: ProjectYear[]; limitations: string[]; port?: ProjectPort; allocationNote?: string;
 };
@@ -226,7 +226,7 @@ export function snapshotFromResult(result: ProjectSimulationResult, fallbackName
   if (quick) {
     limitations.push(simpleOperationsGap);
     limitations.push("Penjualan pemasok diproyeksikan dari belanja Kendal setelah nilai tambah langsung. Penjualan UMKM termasuk dalam penjualan pemasok. Lokasi penerima perlu data transaksi.");
-    limitations.push("Asumsi awal porsi belanja Kendal, nilai tambah, dan UMKM bersifat ilustratif.");
+    limitations.push("Porsi belanja daerah, nilai tambah dan UMKM mengikuti isian pengguna.");
   }
 
   return {
@@ -234,7 +234,7 @@ export function snapshotFromResult(result: ProjectSimulationResult, fallbackName
     runId: result.run_id, snapshotId: result.snapshot_id, priceBaseYear: result.price_base_year,
     geographyVersion: (result.input.context as { geography_version?: string } | undefined)?.geography_version,
     defaultYear: quick?.year ?? Math.min(...(importYears.length ? importYears : activeYears.length ? activeYears : years)),
-    limitations, allocationNote:result.input.indirect?.evidence_note,
+    archived:true, limitations, imports:result.port_import, allocationNote:result.input.indirect?.evidence_note,
     years: years.map(year => {
       const row = byMacro.get(year);
       const regional = bySpatial.get(year);
@@ -336,7 +336,7 @@ export async function calculatePort(signal?: AbortSignal, onStudyReady?: (snapsh
   const schedule = example.schedule;
   const result = await simulate({ example_id: example.id, growth_scenario: "base", end_year: schedule.operation_year }, signal, "preview");
   const study = {
-    ...snapshotFromResult(result, example.name), port: {
+    ...snapshotFromResult(result, example.name), archived:false, port: {
       phaseId: schedule.phase_id, constructionStartYear: schedule.construction_start_year, operationYear: schedule.operation_year,
       capacityTonnesPerYear: example.capacity_tonnes_per_year, packageId: example.package_id,
       sourceTitle: example.source.title, sourcePublisher: example.source.publisher, sourceCoverage: example.source.coverage,
@@ -353,25 +353,6 @@ export async function calculatePort(signal?: AbortSignal, onStudyReady?: (snapsh
     capexRealIdrBillion:real === null ? undefined : real / 1e9, capexNominalIdrBillion:nominal === null ? undefined : nominal / 1e9}};
 }
 
-export async function calculatePortIllustration(signal?: AbortSignal): Promise<ProjectSnapshot> {
-  const { example } = await readJson<PortPreset>(endpoint + "/snapshot", { signal });
-  if (!example) throw new Error("Kalender Pelabuhan Kendal belum tersedia.");
-  const { construction_start_year: constructionYear, operation_year: operationYear } = example.schedule;
-  const location = await locate(portExample.coordinate, constructionYear, signal);
-  const schedule = (phase: keyof typeof portIllustrationActivity, year: number) => {
-    const { spend, localShare, valueAddedShare, workers } = portIllustrationActivity[phase];
-    return { year, spend_real_idr_billion: spend, local_share: localShare / 100, value_added_share: valueAddedShare / 100,
-      [phase === "construction" ? "direct_fte_years" : "direct_fte"]: workers };
-  };
-  const result = await simulate({
-    project_type: example.id === "pelabuhan-kendal" ? "pelabuhan" : example.id,
-    scenario_kind: "project", scenario_name: portIllustrationName, growth_scenario: "base", end_year: operationYear,
-    construction: [schedule("construction", constructionYear)], operation: [schedule("operation", operationYear)],
-    indirect: indirectInput(portIndirectTest), ...location,
-  }, signal, "preview");
-  return snapshotFromResult(result, portIllustrationName);
-}
-
 let fixedPortLocation: Awaited<ReturnType<typeof locate>> | undefined;
 
 export async function previewPortPresentation(signal?: AbortSignal) {
@@ -385,5 +366,5 @@ export async function previewPortPresentation(signal?: AbortSignal) {
 export async function calculatePortPresentation(signal?: AbortSignal): Promise<ProjectSnapshot> {
   const result = await previewPortPresentation(signal);
   if (!signal?.aborted) rememberLiveImpact(result);
-  return snapshotFromResult(result, portPresentationName);
+  return {...snapshotFromResult(result, portPresentationName), archived:false};
 }

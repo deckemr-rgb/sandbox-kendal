@@ -1,5 +1,29 @@
 import { expect, test } from "../../web/node_modules/@playwright/test";
 
+test("angka ringkasan dan grafik membuka sumber, dan hasil hitung menampilkan rumus", async ({ page }, info) => {
+  await page.goto("/atlas/kalkulator-makro");
+  const summary = page.getByRole("region", { name: "Ringkasan eksekutif", exact: true });
+  const growth = summary.getByRole("button").filter({ hasText: "7,99%" });
+  if (info.project.name === "390px") await growth.tap();
+  else await growth.press("Enter");
+  const evidence = page.getByRole("dialog");
+  await expect(evidence.getByRole("link", { name: /Pertumbuhan Ekonomi Kabupaten Kendal Tahun 2025/ })).toHaveAttribute("href", /kendalkab\.bps\.go\.id/);
+  await page.keyboard.press("Escape");
+  await expect(growth).toBeFocused();
+
+  const history = summary.getByRole("figure", { name: "Tren PDRB riil Kabupaten Kendal" });
+  await history.getByRole("button").filter({ hasText: "40,19" }).click();
+  await expect(evidence.getByRole("link", { name: /Kabupaten Kendal Dalam Angka 2026/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const pdrb = page.getByRole("region", { name: "PDRB, pertumbuhan, dan struktur sektor" });
+  const population = pdrb.getByRole("spinbutton", { name: "Penduduk pada tahun yang sama (jiwa)" });
+  await population.fill("1000000");
+  await pdrb.getByRole("button").filter({ hasText: "64,59" }).click();
+  await expect(evidence.getByText(/PDRB nominal.*penduduk/i)).toBeVisible();
+  await expect(evidence.getByText(/isian pengguna/i)).toBeVisible();
+});
+
 test("ringkasan eksekutif menampilkan observasi dan rujukan sejak halaman dibuka", async ({ page }, info) => {
   await page.goto("/atlas/kalkulator-makro");
   const summary = page.getByRole("region", { name: "Ringkasan eksekutif", exact: true });
@@ -35,6 +59,11 @@ test("kalkulator mengisi input dengan rujukan dan mempertahankan kontrol skenari
   await expect(page.getByRole("combobox", { name: "Periode acuan Atlas", exact: true })).toHaveValue("2025-01_09");
   await expect(page.getByRole("combobox", { name: "Pembanding Atlas", exact: true })).toHaveValue("2026-01_09");
 
+  const indicator = page.getByRole("region", { name: "Perbandingan indikator Atlas" });
+  await indicator.getByRole("button", { name: "9.455.259.698.647", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Realisasi investasi Kendal tahun 2025" })).toHaveAttribute("href", /data\.kendalkab\.go\.id/);
+  await page.keyboard.press("Escape");
+
   const port = page.getByRole("region", { name: "Acuan kajian Pelabuhan Kendal" });
   await expect(port.getByText("750.000", { exact: true })).toBeVisible();
   await expect(port.getByText("F1", { exact: true })).toBeVisible();
@@ -54,7 +83,7 @@ test("kegagalan seri Atlas dapat dipulihkan tanpa mengosongkan ringkasan", async
   await expect(summary.getByText("7,99%", { exact: true })).toBeVisible();
 });
 
-test("tab baru menampilkan hasil model PH1 tanpa mengarsipkannya, lalu mengutamakan hasil pengguna", async ({ page }) => {
+test("acuan PH1 menampilkan data yang belum tersedia dan mengutamakan hasil pengguna", async ({ page }) => {
   const savedRequests: string[] = [];
   page.on("request", request => {
     if (request.method() === "POST" && request.url().endsWith("/api/v3/kendal/macro/simulate")) savedRequests.push(request.url());
@@ -62,21 +91,24 @@ test("tab baru menampilkan hasil model PH1 tanpa mengarsipkannya, lalu mengutama
   const preview = page.waitForResponse(response => response.url().endsWith("/api/v3/kendal/macro/preview") && response.ok());
   await page.goto("/atlas/kalkulator-makro#simulasi-terakhir");
   const model = await (await preview).json();
-  const example = page.getByRole("region", { name: "Contoh bawaan · proyeksi PH1" });
-  await expect(example.getByText("Pelabuhan Kendal · skenario presentasi PH1")).toBeVisible();
+  const example = page.getByRole("region", { name: "Pelabuhan Kendal · acuan PH1" });
+  await expect(example.getByText(/hasil parsial/)).toBeVisible();
   const year = example.getByRole("combobox", { name: "Tahun dampak wilayah" });
   const chosenYear = Number(await year.inputValue());
   const result = model.spatial.years.find((item: {year: number}) => item.year === chosenYear);
-  const display = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
-  await expect(example.locator(".live-macro-kpis dd").first()).toHaveText(display.format(result.county.pdrb_delta));
+  expect(result.county.pdrb_delta).toBeNull();
+  const missingPdrb = example.locator(".live-macro-kpis dd").first().getByRole("button", { name: "—" });
+  await missingPdrb.click();
+  await expect(page.getByRole("dialog").getByText(/Bukti belum tersedia/i)).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(savedRequests).toEqual([]);
-  expect(await page.evaluate(() => sessionStorage.getItem("kendal:live-macro-impact:v1"))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem("kendal:live-macro-impact:v2"))).toBeNull();
 
-  await page.evaluate(previous => sessionStorage.setItem("kendal:live-macro-impact:v1", JSON.stringify({
+  await page.evaluate(previous => sessionStorage.setItem("kendal:live-macro-impact:v2", JSON.stringify({
     ...previous, input: { ...previous.input, scenario_name: "Hasil pengujian pengguna" },
   })), model);
   await page.reload();
   const last = page.getByRole("region", { name: "Pratinjau simulasi terakhir" });
-  await expect(last.getByText("Hasil pengujian pengguna", { exact: true })).toBeVisible();
+  await expect(last.getByText(/^Hasil pengujian pengguna/)).toBeVisible();
   await expect(example).toHaveCount(0);
 });

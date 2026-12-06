@@ -19,6 +19,8 @@
 .kd-macro .km-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); align-items: end;
   gap: 8px; padding: 9px 0; border-bottom: 1px solid #e2ebe7; margin-bottom: 9px; }
 .kd-macro .km-row-label { grid-column: 1 / -1; font-size: .8rem; font-weight: 680; color: #4d6469; }
+.kd-macro .km-sourced-input { position: relative; min-width: 0; }
+.kd-macro .km-sourced-input > .source-evidence-value { color: #216658; padding: 5px 2px 0; font-size: .76rem; }
 .kd-macro label { display: flex; color: #224047; flex-direction: column; gap: 4px; font-size: .83rem; font-weight: 650; }
 .kd-macro :is(input, select) { min-height: 39px; width: 100%; min-width: 0; border: 1px solid #a9bfba; border-radius: 7px;
   background: white; padding: 7px 8px; font-weight: 500; color: #172e32; font-variant-numeric: tabular-nums; }

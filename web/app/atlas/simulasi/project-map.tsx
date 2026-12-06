@@ -3,7 +3,10 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent,
   type MouseEvent, type ReactNode } from "react";
 import type { MultiPolygon, Polygon } from "geojson";
-import { X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
+import { portExample } from "../../katalog/model";
+import { EvidenceValue } from "../../komponen/SourceEvidence";
+import { impactEvidence, populationSource } from "./project-evidence";
 import { indexBoundaries, pointDistribution, type Boundaries } from "../../katalog/spatial";
 import { countyExtent, geographyVersion, geometryExtent, type Extent, type LonLat } from "../../wilayah-data/map-revc-contract";
 import type { ProjectSnapshot } from "./project-calculation";
@@ -13,10 +16,13 @@ import { ImpactMapControls, ImpactMapDistrict, ImpactMapLegend } from "./project
 import "./project-map.css";
 
 type Project = { id: string; name: string; latitude: number; longitude: number };
+export type MapView = { kind: "project" | "county" } | { kind: "district"; id: string };
 type ProjectMapProps = {
   projects: Project[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  view: MapView;
+  onView: (view: MapView) => void;
   renderInfo: (id: string) => ReactNode;
   placing: boolean;
   onPlace: (latitude: number, longitude: number) => void;
@@ -108,7 +114,7 @@ function cardPosition({ x, y }: ScreenPoint, { width, height }: Size, cardHeight
     top: clamp(y - 18, gutter, height - Math.min(cardHeight, maxHeight) - gutter) };
 }
 
-export default function ProjectMap({ projects, selectedId, onSelect, renderInfo, placing, onPlace,
+export default function ProjectMap({ projects, selectedId, onSelect, view, onView, renderInfo, placing, onPlace,
   impactSnapshot, impactYear, onImpactYear, impactBasis }: ProjectMapProps) {
   const [size, setSize] = useState<Size>({ width: 720, height: 500 });
   const [districts, setDistricts] = useState<Boundaries>();
@@ -117,10 +123,9 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
   const [villagesFailed, setVillagesFailed] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  const [indicatorId, setIndicator] = useState<IndicatorId>("pdrbDelta");
+  const [chosenIndicator, setIndicator] = useState<IndicatorId>();
   const [localYear, setLocalYear] = useState<{ runId: string; year: number }>();
-  const [districtPick, setDistrictPick] = useState<{ projectId: string; id: string }>();
-  const [villageId, setVillageId] = useState<string>();
+  const [villagePick, setVillagePick] = useState<{ view: MapView; id: string }>();
   const [cardHeight, setCardHeight] = useState(0);
   const [aim, setAim] = useState<LonLat>(initialPoint);
   const [placementNote, setPlacementNote] = useState("");
@@ -133,16 +138,27 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
   const patternId = useId();
   const placementReady = placing && Boolean(districts);
   const selectedProject = !placing && selectedId ? projects.find(project => project.id === selectedId) : undefined;
+  const portFocus = selectedProject?.id === portExample.id && view.kind === "project";
+  const portLongitude = portFocus ? selectedProject.longitude : undefined;
+  const portLatitude = portFocus ? selectedProject.latitude : undefined;
+  const boundaries = useMemo(() => districts ? indexBoundaries(districts) : [], [districts]);
+  const portDistrictId = useMemo(() => portLongitude !== undefined && portLatitude !== undefined
+    ? pointDistribution([portLongitude, portLatitude], boundaries).villages[0]?.id : undefined,
+    [portLongitude, portLatitude, boundaries]);
   const snapshot = selectedProject ? impactSnapshot : undefined;
   const year = resolveImpactYear(snapshot, onImpactYear ? impactYear : localYear?.runId === snapshot?.runId ? localYear?.year : impactYear);
+  const indicatorId = chosenIndicator ?? (selectedId === portExample.id && year?.macro.find(row => row.id === "pdrbDelta")?.value == null ? "population2024" : "pdrbDelta");
   const indicator = impactIndicator(indicatorId);
   const impact = useMemo(() => year ? mapImpact(year, indicator) : null, [year, indicator]);
   const hasImpact = Boolean(impact);
-  const districtId = impact && districtPick?.projectId === selectedId ? districtPick?.id : undefined;
+  const districtId = impact ? view.kind === "district" ? view.id : portDistrictId : undefined;
   const districtFeature = districtId ? districts?.features.find(feature => String(feature.id) === districtId) : undefined;
   const villageList = useMemo(() => districtFeature && districtId ? impactVillageList(districtId) : [], [districtFeature, districtId]);
-  const selectedVillage = villageList.find(village => village.id === villageId);
+  const selectedVillage = villagePick?.view === view ? villageList.find(village => village.id === villagePick.id) : undefined;
   const villageMetric = selectedVillage ? impact?.villages.get(selectedVillage.id) : undefined;
+  const evidenceFor = (metric?: MapMetric, area?: string) => indicator.id === "population2024"
+    ? {kind:"source" as const,title:"Penduduk 2024 · " + area,artifacts:[populationSource]}
+    : impactEvidence(metric, [indicator.label,area].filter(Boolean).join(" · "),year?.year ?? 0,snapshot);
   const drilled = Boolean(districtFeature);
 
   useEffect(() => {
@@ -198,9 +214,15 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
 
   const northernEdge = projects.reduce((edge, project) => insideExtent([project.longitude, project.latitude])
     ? Math.max(edge, project.latitude + 0.015) : edge, referenceNorth);
-  const extent = useMemo<Extent>(() => districtFeature ? geometryExtent(districtFeature.geometry)
-    : [west, south, east, northernEdge], [districtFeature, northernEdge]);
-  const frame = useMemo(() => mapFrame(size, extent, !hasImpact), [size, extent, hasImpact]);
+  const extent = useMemo<Extent>(() => {
+    if (portLongitude !== undefined && portLatitude !== undefined) {
+      // Show about seven kilometres around the site, keeping the port at the centre on any screen.
+      const radius = .032;
+      return [portLongitude - radius, portLatitude - radius, portLongitude + radius, portLatitude + radius];
+    }
+    return districtFeature ? geometryExtent(districtFeature.geometry) : [west, south, east, northernEdge];
+  }, [portLongitude, portLatitude, districtFeature, northernEdge]);
+  const frame = useMemo(() => mapFrame(size, extent, !hasImpact && !portFocus), [size, extent, hasImpact, portFocus]);
   const paths = useMemo(() => districts?.features.map((feature, index) => ({
     id: String(feature.id ?? feature.properties.nama), name: feature.properties.nama, color: districtColors[index % districtColors.length],
     d: districtPath(feature.geometry, frame.toScreen),
@@ -212,9 +234,8 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
     }));
   }, [villageBoundaries, villageList, frame]);
   const mapDistricts = useMemo(() => [...paths ?? []].sort((a, b) => a.name.localeCompare(b.name, "id-ID")), [paths]);
-  const boundaries = useMemo(() => districts ? indexBoundaries(districts) : [], [districts]);
   const markers = useMemo(() => positionMarkers(projects, frame, extent), [projects, frame, extent]);
-  const dockedId = impact ? selectedProject?.id : undefined;
+  const dockedId = impact || portFocus ? selectedProject?.id : undefined;
   const activeId = placing ? null : hovered ?? focused ?? selectedId;
   const previewId = activeId !== dockedId ? activeId : null;
   const visibleImpactScale = impactScale((drilled ? villagePaths ?? [] : paths ?? []).map(path =>
@@ -238,7 +259,9 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
 
   function hidePreview() {
     clearTimeout(lastPointerLeave.current);
-    lastPointerLeave.current = setTimeout(() => setHovered(null), 200);
+    lastPointerLeave.current = setTimeout(() => {
+      if (!document.querySelector("dialog[open]")) setHovered(null);
+    }, 200);
   }
 
   function dismiss(id: string, restoreFocus = false) {
@@ -253,8 +276,6 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
     setHovered(null);
     setFocused(null);
     if (!dockedId || id === selectedId) {
-      setDistrictPick(undefined);
-      setVillageId(undefined);
       onSelect(null);
     }
   }
@@ -263,15 +284,14 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
     clearTimeout(lastPointerLeave.current);
     setHovered(null);
     setFocused(null);
-    setDistrictPick(undefined);
-    setVillageId(undefined);
-    onSelect(id === selectedId ? null : id);
+    onSelect(id === selectedId && (id !== portExample.id || portFocus) ? null : id);
   }
 
   function chooseDistrict(id: string | null) {
-    setDistrictPick(selectedId && id ? { projectId: selectedId, id } : undefined);
-    setVillageId(undefined);
+    onView(id ? {kind: "district", id} : {kind: "county"});
   }
+
+  function selectVillage(id: string) { setVillagePick({view, id}); }
 
   function closeDistrict() {
     chooseDistrict(null);
@@ -336,8 +356,13 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
               return <path className="sim-project-map__village" key={path.id} d={path.d} fill={impactFill(metric, visibleImpactScale, patternId)}
                 fillRule="evenodd" data-impact-level="desa" data-region-id={path.id} data-impact-value={impactValue(metric) ?? ""}
                 data-impact-status={metric?.status ?? "unknown"} data-selected={selectedVillage?.id === path.id || undefined}
-                onClick={() => setVillageId(path.id)}><title>{polygonTitle(path.name, metric)}</title></path>;
+                onClick={() => selectVillage(path.id)}><title>{polygonTitle(path.name, metric)}</title></path>;
             })}
+            {portFocus && villageList.filter(village => insideExtent([village.centroidLon, village.centroidLat], extent)).map(village => {
+              const {x, y} = frame.toScreen(village.centroidLon, village.centroidLat);
+              return <text className="sim-project-map__geolabel" key={village.id} x={x} y={y}>{village.nama}</text>;
+            })}
+            {portFocus && <text className="sim-project-map__geolabel sim-project-map__geolabel--sea" x={size.width / 2} y={size.height * .24}>Laut Jawa</text>}
             {paths && !drilled && labels.map(label => {
               const [longitude, latitude] = label.coordinates;
               const { x, y } = frame.toScreen(longitude, latitude);
@@ -350,10 +375,13 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
 
           {!placing && <p className="sim-project-map__guide" id={usageId} aria-live="polite">
             {selectedVillage ? <><strong>{selectedVillage.nama} · {districtFeature?.properties.nama}</strong>
-              <span>{indicator.label} · {formatImpact(villageMetric)}</span></>
-              : impact ? drilled ? "Pilih desa/kelurahan pada peta atau daftar." : "Pilih kecamatan untuk melihat dampak per desa."
+              <span>{indicator.label} · <EvidenceValue evidence={evidenceFor(villageMetric,selectedVillage.nama)}>{formatImpact(villageMetric)}</EvidenceValue></span></>
+              : portFocus ? "Sekitar Pelabuhan Kendal" : impact ? drilled ? "Pilih desa/kelurahan pada peta atau daftar." : "Pilih kecamatan untuk melihat dampak per desa."
                 : "Pilih penanda untuk membuka proyek."}
           </p>}
+          {(portFocus || drilled) && <button type="button" className="sim-project-map__county-view" onClick={closeDistrict}>
+            <Maximize2 size={15} aria-hidden="true"/>Lihat seluruh kabupaten
+          </button>}
           {!paths && <p className="sim-project-map__status" role="status">
             {loadFailed ? "Batas kecamatan belum tersedia." : "Memuat batas kecamatan…"}
           </p>}
@@ -403,7 +431,7 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
             <small className="sim-project-map__source">Badan Informasi Geospasial (BIG), olahan Atlas Kendal</small>
           </div>}
         </div>
-        {impact && snapshot && <ImpactMapLegend basis={impactBasis} district={drilled} scope={indicator.scope}
+        {impact && snapshot && <ImpactMapLegend basis={impactBasis} district={drilled} scope={indicator.scope} evidenceFor={evidenceFor} population={indicator.id === "population2024"}
           unit={"unit" in indicator ? indicator.unit : `Rp miliar ADHK ${snapshot.priceBaseYear}`}
           scale={visibleImpactScale} residual={impact.residual} county={impact.county} unmatchedCount={impact.unmatchedCount}
           versionChanged={Boolean(snapshot.geographyVersion && snapshot.geographyVersion !== geographyVersion)}/>}
@@ -414,9 +442,9 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
         {renderInfo(dockedId)}
       </div>}
     </div>
-    {districtFeature && districtId && impact && <ImpactMapDistrict name={districtFeature.properties.nama}
+    {districtFeature && districtId && impact && <ImpactMapDistrict name={districtFeature.properties.nama} evidenceFor={evidenceFor} population={indicator.id === "population2024"}
       villages={villageList} metric={impact.districts.get(districtId)} values={impact.villages}
-      selectedVillage={selectedVillage?.id} onVillage={setVillageId} onBack={closeDistrict}/>}
+      selectedVillage={selectedVillage?.id} onVillage={selectVillage} onBack={closeDistrict}/>}
   </div>;
 }
 

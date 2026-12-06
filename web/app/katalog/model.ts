@@ -6,10 +6,10 @@ import { polygonFor } from "./spatial";
 export const portExample = {
   id: "pelabuhan-kendal",
   name: "Pelabuhan Kendal",
-  coordinate: [110.282, -6.923] as LonLat,
+  coordinate: [110.2874144, -6.9182483] as LonLat,
   rotationDeg: 22,
   startYear: 2027,
-  sourceUrl: "https://eprints.walisongo.ac.id/id/eprint/20907/1/Tesis_2002048007_Kurniawati.pdf#page=48",
+  sourceUrl: "https://www.openstreetmap.org/way/1154677227",
 };
 
 export type Phase = 1 | 2 | 3;

@@ -16,12 +16,6 @@ export const emptyIndirect: IndirectDraft = {
   sme_share: "", supplier_va_share: "", supplier_wage_share: "", project_wage_share: "", household_local_spend_share: "",
   note: "", recipients: [],
 };
-export const portIndirectTest: IndirectDraft = {
-  sme_share: "50", supplier_va_share: "40", supplier_wage_share: "50", project_wage_share: "40", household_local_spend_share: "60",
-  note: "Ilustrasi uji Pelabuhan Kendal. Porsi transaksi dan domisili belum dikalibrasi dari data lapangan.",
-  recipients: [{id: "33.24.08.2014", supplier: "60", household: "0"},
-    {id: "33.24.08.2015", supplier: "30", household: "40"}, {id: "33.24.09.2010", supplier: "0", household: "40"}],
-};
 const percent = (value: string) => Number(value) / 100;
 const factorKeys = Object.keys(fields) as Factor[];
 const groups = geography.kecamatan.map(district => ({ district, villages: geography.desa.filter(item => item.districtId === district.id) }));
@@ -72,7 +66,7 @@ export function IndirectInputs({enabled, draft, onEnable, onChange, calibrated}:
         <button className="kd-button" type="button" onClick={() => onChange({...draft, recipients: draft.recipients.filter((_, item) => item !== index)})}>Hapus penerima {index + 1}</button>
       </div>)}
       <button className="kd-button" type="button" disabled={draft.recipients.length >= geography.desa.length}
-        onClick={() => onChange({...draft, recipients: [...draft.recipients, {id: "", supplier: "0", household: "0"}]})}>Tambah desa penerima</button>
+        onClick={() => onChange({...draft, recipients: [...draft.recipients, {id: "", supplier: "", household: ""}]})}>Tambah desa penerima</button>
       <p className="km-explain">Bobot pemasok {format.format(supply)}% · Bobot rumah tangga {format.format(household)}%.
         {(supply > 100.00000001 || household > 100.00000001) && " Maksimum 100% untuk masing-masing jalur."}</p>
     </>}

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { EvidenceValue, type SourceArtifact } from "../../komponen/SourceEvidence";
 
 const activities = { without: "Tanpa skenario", with_scenario: "Dengan skenario" } as const;
 const measures = {
@@ -93,9 +94,30 @@ export type MicroResult = {
 
 const formatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 6 });
 const format = (value: number | null) => value === null ? "—" : formatter.format(value);
+const microMethods: Record<Indicator, string> = {
+  output_real_idr_billion: "Volume dikalikan nilai per satuan keluaran operator.",
+  operator_residual_real_idr_billion: "Nilai keluaran operator dikurangi biaya input antara dan upah.",
+  worker_wages_real_idr_billion: "Upah pada isian kegiatan dalam rupiah harga konstan.",
+  worker_fte: "Pekerjaan langsung pada isian kegiatan dalam ekuivalen pekerja penuh.",
+  local_supplier_receipts_real_idr_billion: "Biaya input antara dikalikan porsi pembelian dari pemasok Kendal.",
+  inputs_outside_kendal_real_idr_billion: "Biaya input antara dikurangi pembelian dari pemasok Kendal.",
+  consumer_spend_real_idr_billion: "Volume dikalikan tarif yang dibayar pengguna. Bila tarif kosong, model memakai harga satuan keluaran.",
+  direct_value_added_real_idr_billion: "Nilai keluaran dikurangi biaya input antara. Upah termasuk di dalam nilai tambah.",
+};
 
 export function MicroResults({ result }: { result: MicroResult }) {
   const title = useId();
+  const artifacts: SourceArtifact[] = result.evidence_note ? [{title: "Catatan sumber dari pengusul", note: result.evidence_note}] : [];
+  const value = (key: Indicator, side: ActivitySide | "delta") => {
+    const amount = result[side][key];
+    const context = side === "delta" ? "Perubahan" : activities[side];
+    const method = microMethods[key];
+    const note = amount === null ? "Isian kegiatan yang dibutuhkan untuk indikator ini belum lengkap." :
+      side === "delta" ? `Nilai dengan skenario dikurangi nilai tanpa skenario. ${method}` : method;
+    return <EvidenceValue evidence={{title: `${indicators[key]} · ${context} · ${result.year}`, kind: amount === null ? "missing" :
+      side !== "delta" && (key === "worker_wages_real_idr_billion" || key === "worker_fte") ? "scenario" : "calculation", artifacts, note}}>
+      {format(amount)}</EvidenceValue>;
+  };
   return <section className="sim-micro-results" aria-labelledby={title}>
     <h4 id={title}>Hasil mikro tahunan</h4>
     <p className="km-explain">{result.year} · Simulasi berdasarkan asumsi pengusul · {result.evidence_note || "Sumber angka belum dicatat."}</p>
@@ -104,12 +126,17 @@ export function MicroResults({ result }: { result: MicroResult }) {
         <caption>Dampak mikro {result.year} dalam Rp miliar harga konstan 2010, kecuali FTE.</caption>
         <thead><tr><th scope="col">Indikator</th><th scope="col">Tanpa skenario</th><th scope="col">Dengan skenario</th><th scope="col">Perubahan</th></tr></thead>
         <tbody>{(Object.keys(indicators) as Indicator[]).map(key => <tr key={key}>
-          <th scope="row">{indicators[key]}</th><td>{format(result.without[key])}</td><td>{format(result.with_scenario[key])}</td><td>{format(result.delta[key])}</td>
+          <th scope="row">{indicators[key]}</th><td>{value(key, "without")}</td><td>{value(key, "with_scenario")}</td><td>{value(key, "delta")}</td>
         </tr>)}</tbody>
       </table>
     </div>
-    <p className="km-explain">{result.common_volume_units > 0 ?
-      `Penghematan tarif pada ${format(result.common_volume_units)} ${result.unit} yang sama mencapai ${format(result.common_volume_user_saving_real_idr_billion)} Rp miliar. Angka negatif berarti tarif naik.` :
+    <p className="km-explain">{result.common_volume_units > 0 ? <>Penghematan tarif pada <EvidenceValue evidence={{
+      title: `Volume bersama · ${result.year}`, kind: "calculation", artifacts,
+      note: "Volume yang lebih kecil di antara kondisi tanpa dan dengan skenario.",
+    }}>{format(result.common_volume_units)}</EvidenceValue> {result.unit} yang sama mencapai <EvidenceValue evidence={{
+      title: `Penghematan tarif pada volume bersama · ${result.year}`, kind: "calculation", artifacts,
+      note: "Volume bersama dikalikan tarif tanpa skenario setelah dikurangi tarif dengan skenario.",
+    }}>{format(result.common_volume_user_saving_real_idr_billion)}</EvidenceValue> Rp miliar. Angka negatif berarti tarif naik.</> :
       "Salah satu kondisi memiliki volume nol. Perubahan pengeluaran pengguna mencerminkan perubahan transaksi, tanpa volume bersama untuk menghitung penghematan tarif."}</p>
     <p className="km-explain">Selisih nilai tambah langsung, yaitu nilai keluaran dikurangi input antara, masuk sekali ke PDRB pada {result.year}. Upah termasuk dalam nilai tambah. Pembayaran pemasok mengukur pengadaan, dan penghematan tarif hanya mengukur perubahan harga pada volume bersama. Tanda — berarti asumsi belum cukup.</p>
   </section>;

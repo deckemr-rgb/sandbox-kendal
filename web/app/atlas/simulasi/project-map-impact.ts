@@ -1,4 +1,5 @@
 import geography from "../../../../contracts/county/geography-index.json";
+import calibration from "../../../../contracts/kendal/port-calibration-v1.json";
 import type { ProjectMetric, ProjectSnapshot, ProjectYear } from "./project-calculation";
 
 export const impactIndicators = [
@@ -7,6 +8,7 @@ export const impactIndicators = [
   { id: "operationJobs", label: "Pekerjaan operasi (FTE)", unit: "FTE", scope: "Satu FTE setara satu posisi penuh waktu pada tahun tersebut." },
   { id: "smeSales", label: "Penjualan UMKM", scope: "Omzet UMKM pemasok yang teralokasi ke wilayah." },
   { id: "householdIncome", label: "Pendapatan rumah tangga", scope: "Pendapatan dari upah proyek dan pemasok yang teralokasi ke wilayah." },
+  { id: "population2024", label: "Penduduk tercatat · 2024", unit:"jiwa", scope:"Warna menunjukkan penduduk terdaftar tahun 2024 menurut Atlas Kendal dan Dispendukcapil. Pilih indikator ekonomi untuk melihat dampak proyek." },
 ] as const;
 
 type Indicator = typeof impactIndicators[number];
@@ -83,6 +85,12 @@ export function mapImpact(year: ProjectYear, indicator: Indicator) {
   const buckets = new Map<string, ProjectMetric[]>();
   const districts = new Map<string, MapMetric>();
   let unmatchedCount = 0;
+  if (indicator.id === "population2024") {
+    const observation = (value: number): MapMetric => ({id:indicator.id,label:indicator.label,unit:"jiwa",value,status:"recorded"});
+    for (const [id, count] of Object.entries(calibration.references.population_districts)) districts.set(id, observation(count));
+    for (const [id, count] of Object.entries(calibration.references.population_villages)) villages.set(id, observation(count));
+    return {districts,villages,unmatchedCount,county:undefined,residual:undefined};
+  }
 
   for (const row of year.localEffects) {
     if (row.id === "unallocated") continue;
