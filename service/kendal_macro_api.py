@@ -14,6 +14,7 @@ from kendal.contract import canonical_hash, canonical_json
 from .atlas_macro_series import regional_series
 from .kendal_api import _require_local
 from .kendal_macro import compare_macro, macro_model_version, official_snapshot, parse_input, port_example, snapshot_response
+from .port_calibration import port_calibration
 from .store import ApiError
 
 NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
@@ -109,6 +110,10 @@ def kendal_macro_router(json_body):
     @router.get("/atlas-series")
     def atlas_series():
         return _json(regional_series(official_snapshot()["cutoff"]))
+
+    @router.get("/port-calibration")
+    def port_calibration_reference():
+        return _json(port_calibration())
 
     @local.post("/simulate")
     async def simulate(request: Request):

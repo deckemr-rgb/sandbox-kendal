@@ -45,7 +45,7 @@ def _activity_inputs(activity):
     return local_spend * (1 - va), local_spend * va
 
 
-def _annual_values(config, construction, operation, micro):
+def _annual_values(config, construction, operation, micro, benchmarks=None):
     construction_purchases, construction_va = _activity_inputs(construction)
     direct_income = _multiply(construction_va, config["project_wage_share"])
     if micro is None:
@@ -55,7 +55,11 @@ def _annual_values(config, construction, operation, micro):
         operation_purchases = micro["local_supplier_receipts_real_idr_billion"]
         operation_income = micro["worker_wages_real_idr_billion"]
     purchases = _total(construction_purchases, operation_purchases)
-    supplier_va = _multiply(purchases, config["supplier_va_share"])
+    if benchmarks:
+        supplier_va = _total(_multiply(construction_purchases, benchmarks["construction"]["supplier_va_share"]),
+                             _multiply(operation_purchases, benchmarks["operation"]["supplier_va_share"]))
+    else:
+        supplier_va = _multiply(purchases, config["supplier_va_share"])
     supplier_income = _multiply(supplier_va, config["supplier_wage_share"])
     income = _total(direct_income, operation_income, supplier_income)
     return {"supplier_sales": purchases, "sme_sales": _multiply(purchases, config["sme_share"]),
@@ -96,12 +100,16 @@ def _spread(county, weights):
     return {"county": county, "districts": grouped, "villages": local, "unallocated": remaining}
 
 
-def calculate_indirect(config, years, schedule, micro):
+def calculate_indirect(config, years, schedule, micro, profile=None):
     construction, operation = ({row["year"]: row for row in schedule[phase]} for phase in ("construction", "operation"))
     annual = []
     for year in years:
         delta = micro["delta"] if micro and micro["year"] == year else None
-        amounts = _annual_values(config, construction.get(year), operation.get(year), delta)
+        amounts = _annual_values(config, construction.get(year), operation.get(year), delta, profile["benchmarks"] if profile else None)
         county = {key: _round(value) for key, value in amounts.items()}
-        annual.append({"year": year, **_spread(county, config["distribution"])})
+        row = {"year": year, **_spread(county, config["distribution"])}
+        if profile:
+            for item in [*row["villages"], *row["districts"]]:
+                item["quality"] = "low" if any(value is not None for value in item["values"].values()) else "missing"
+        annual.append(row)
     return {"method": "first_round", "years": annual}

@@ -36,8 +36,9 @@ export function indirectInput(draft: IndirectDraft) {
   };
 }
 
-export function IndirectInputs({enabled, draft, onEnable, onChange}: {
+export function IndirectInputs({enabled, draft, onEnable, onChange, calibrated}: {
   enabled: boolean; draft: IndirectDraft; onEnable: (value: boolean) => void; onChange: (value: IndirectDraft) => void;
+  calibrated?: boolean;
 }) {
   const changeRecipient = (index: number, patch: Partial<Recipient>) => onChange({ ...draft,
     recipients: draft.recipients.map((row, item) => item === index ? {...row, ...patch} : row) });
@@ -49,11 +50,12 @@ export function IndirectInputs({enabled, draft, onEnable, onChange}: {
     {enabled && <>
       <p className="km-explain">Masukkan porsi transaksi dan upah untuk satu putaran. Untuk isian mikro, pengadaan lokal dan upah langsung mengikuti perbandingan mikro.</p>
       <div className="km-controls">
-        {factorKeys.map(key => <label key={key}>{fields[key]}<input type="number" min={0} max={100} step="any" required
+        {factorKeys.filter(key => key !== "supplier_va_share" || !calibrated).map(key => <label key={key}>{fields[key]}<input type="number" min={0} max={100} step="any" required
           value={draft[key]} onChange={event => onChange({...draft, [key]: event.target.value})}/></label>)}
         <label>Dasar asumsi (opsional)<input type="text" maxLength={120} value={draft.note}
           onChange={event => onChange({...draft, note: event.target.value})}/></label>
       </div>
+      {calibrated && <p className="km-explain">Porsi nilai tambah pemasok dihitung terpisah untuk konstruksi dan operasi dari Tabel I-O BPS Jawa Tengah.</p>}
       <h4>Lokasi pemasok dan domisili rumah tangga</h4>
       <p className="km-explain">Isi bobot dari total tiap jalur. Pemasok dan rumah tangga bisa berada di desa yang berbeda. Sisa bobot di bawah 100% tercatat sebagai belum teralokasi.</p>
       {draft.recipients.map((row, index) => <div className="km-controls km-recipients" key={index}>

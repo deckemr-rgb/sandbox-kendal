@@ -8,6 +8,7 @@ import type { RegionalDistribution } from "../katalog/spatial";
 import { LiveMacroImpact, rememberLiveImpact, type LiveImpact } from "./LiveMacroImpact";
 import { emptyIndirect, indirectInput, IndirectInputs, portIndirectTest } from "./IndirectInputs";
 import type { IndirectLayer } from "./IndirectImpact";
+import type { PortCalibration } from "./port-calibration";
 import "./macro-panel.css";
 
 const endpoint = "/api/v3/kendal/macro";
@@ -199,6 +200,9 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   const [resultSignature, setResultSignature] = useState("");
   const [replayMessage, setReplayMessage] = useState("");
   const [testAssumptions, setTestAssumptions] = useState(false);
+  const [calibration, setCalibration] = useState<PortCalibration>();
+  const [calibrationError, setCalibrationError] = useState(false);
+  const [useCalibration, setUseCalibration] = useState(false);
   const [live, setLive] = useState<{ key: string; result?: LiveImpact; error?: string }>();
   const port = portTypes.has(projectType.toLowerCase());
   const scenarioLabel = scenarioKind === "policy" ? "kebijakan" : "proyek";
@@ -213,6 +217,15 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   }, [snapshotAttempt]);
 
   useEffect(() => {
+    if (!port || scenarioKind !== "project") return;
+    const controller = new AbortController();
+    json<PortCalibration>(endpoint + "/port-calibration", {signal: controller.signal}).then(setCalibration).catch(() => {
+      if (!controller.signal.aborted) setCalibrationError(true);
+    });
+    return () => controller.abort();
+  }, [port, scenarioKind]);
+
+  useEffect(() => {
     if (!scenarioKind) return;
     const settings = new URLSearchParams(location.search);
     const reference = settings.get("acuan");
@@ -221,16 +234,20 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     if (end && /^20(2[6-9]|[3-6][0-9]|70)$/.test(end)) setHorizon(end);
   }, [scenarioKind]);
 
-  function loadPortTest() {
+  function loadPortTest(calibrated = false) {
     const dates = snapshot?.example?.schedule;
     if (!dates) return;
     setTestAssumptions(true);
+    setUseCalibration(calibrated);
     setIncludeMicro(false);
     setIncludeIndirect(true);
     setIndirect(portIndirectTest);
     setHorizon(String(Math.max(Number(horizon), dates.operation_year)));
-    setConstruction([{id: nextId.current++, year: String(dates.construction_start_year), spend: "100", local: "60", va: "50", labor: "40"}]);
-    setOperation([{id: nextId.current++, year: String(dates.operation_year), spend: "30", local: "50", va: "40", labor: "20"}]);
+    const assumptions = calibrated ? calibration?.benchmarks : undefined;
+    const share = (phase: "construction" | "operation", fallback: string) => assumptions ?
+      String(Number((assumptions[phase].direct_va_share * 100).toFixed(6))) : fallback;
+    setConstruction([{id: nextId.current++, year: String(dates.construction_start_year), spend: "100", local: "60", va: share("construction", "50"), labor: "40"}]);
+    setOperation([{id: nextId.current++, year: String(dates.operation_year), spend: "30", local: "50", va: share("operation", "40"), labor: "20"}]);
     setCounterfactual([]);
   }
 
@@ -246,6 +263,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     geography_version: placement.geographyVersion, village_id: placement.villageId, start_year: placement.startYear } : undefined;
   const base = { growth_scenario: growth };
   const illustrative = port && testAssumptions && scenarioKind === "project";
+  const calibrated = Boolean(port && useCalibration && includeIndirect && calibration);
   const exampleBody = { ...base, example_id: snapshot?.example?.id ?? "pelabuhan-kendal",
     ...(scenarioKind ? {context, spatial: distribution, end_year: optional(horizon)} : {}) };
   const body = {
@@ -254,6 +272,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
       sector_id: sectorId || undefined,
       micro: includeMicro ? microInput(micro) : undefined,
       indirect: includeIndirect ? indirectInput(indirect) : undefined,
+      calibration_profile: calibrated ? calibration?.id : undefined,
       construction: phase(construction, "direct_fte_years"), operation: phase(operation, "direct_fte"),
       counterfactual: counterfactual.map(row => ({
         year: Number(row.year), displaced_pdrb_real_idr_billion: optional(row.displaced),
@@ -332,7 +351,8 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     {previewTarget && previewActive && createPortal(<LiveMacroImpact
       result={previewBody && live?.key === previewBody ? live.result : undefined}
       message={previewBody && live?.key === previewBody ? live.error : undefined}
-      pending={Boolean(previewBody && live?.key !== previewBody)} onIndirectLayer={onIndirectLayer} showIndirect={includeIndirect}/>, previewTarget)}
+      pending={Boolean(previewBody && live?.key !== previewBody)} onIndirectLayer={onIndirectLayer} showIndirect={includeIndirect}
+      calibration={port ? calibration : undefined}/>, previewTarget)}
     <div className="kd-section-head">
       <div><h2 id={uid}><BarChart3 size={22}/> {scenarioKind ? "Dampak ekonomi" : "Simulasi PDRB dan tenaga kerja"}</h2>
         <p>{projectName || (scenarioKind === "policy" ? "Usulan kebijakan" : "Usulan investasi")}{placement?.villageName ? " · " + placement.villageName : ""}
@@ -363,13 +383,18 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
           </select></label>
           <InputNumber label="Tahun akhir proyeksi (opsional)" value={horizon} onChange={setHorizon} min={2026} max={2070} step={1}/>
           {port && snapshot.example && <button className="kd-button" type="button" onClick={() => void run(null)}><Activity size={16}/> Pakai contoh Pelabuhan Kendal</button>}
-          {port && scenarioKind === "project" && snapshot.example?.schedule && <button className="kd-button" type="button" onClick={loadPortTest}>
-            Isi asumsi uji Pelabuhan Kendal</button>}
+          {port && scenarioKind === "project" && snapshot.example?.schedule && <>
+            <button className="kd-button" type="button" onClick={() => loadPortTest()}>Isi asumsi uji Pelabuhan Kendal</button>
+            {calibration && <button className="kd-button" type="button" onClick={() => loadPortTest(true)}>Uji Pelabuhan Kendal dengan rasio BPS</button>}
+            {calibrationError && <p role="status">Referensi kalibrasi belum dapat dimuat.</p>}
+          </>}
         </fieldset>
-        {illustrative && <p className="km-message">Angka belanja, porsi nilai tambah, dan FTE pada uji ini adalah ilustrasi. Tahun konstruksi awal dan operasi mengikuti kalender PH1 Pelabuhan Kendal.</p>}
+        {illustrative && <p className="km-message">{calibrated ? "Porsi NTB awal berasal dari proksi I-O Jawa Tengah. Belanja, FTE, upah, status UMKM, dan bobot wilayah masih berupa asumsi uji." :
+          "Angka belanja, porsi nilai tambah, dan FTE pada uji ini adalah ilustrasi."} Tahun konstruksi awal dan operasi mengikuti kalender PH1 Pelabuhan Kendal.</p>}
         {scenarioKind && <MicroInputs draft={micro} onChange={setMicro} enabled={includeMicro} onEnable={setIncludeMicro}/>}
         {scenarioKind && <p className="km-explain">Jadwal belanja di bawah dapat melengkapi simulasi. Gunakan metode operasi berbasis belanja hanya pada tahun yang belum dihitung sebagai dampak mikro.</p>}
-        {scenarioKind && <IndirectInputs enabled={includeIndirect} draft={indirect} onEnable={setIncludeIndirect} onChange={setIndirect}/>}
+        {scenarioKind && <IndirectInputs enabled={includeIndirect} draft={indirect} onEnable={setIncludeIndirect} onChange={setIndirect}
+          calibrated={calibrated}/>}
         <PhaseRows title="Konstruksi" rows={construction} onChange={setConstruction} employment="Pekerjaan langsung (FTE-tahun)"
           onAdd={() => { const newRow = { ...initialRow, id: nextId.current++ }; setConstruction(rows => [...rows, newRow]); }}/>
         <PhaseRows title="Operasi" rows={operation} onChange={setOperation} employment="Pekerjaan langsung (FTE)"

@@ -3,13 +3,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import { PMTiles } from "pmtiles";
-import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Geometry, MultiPolygon, Polygon } from "geojson";
 import { terrainProtocol, terrainTiles, tileSize } from "./terrain";
 import { atlasModels, modelLayerId, type ModelStatus } from "./map-model-layer";
 import type { AtlasCatalog } from "./map-model-data";
 import { metrics, type Dimension, type RegionResult } from "./projection";
 import { extentIntersects, countyExtent, type Extent, type LonLat } from "../wilayah-data/map-revc-contract";
+import type { IndirectLayer } from "../komponen/IndirectImpact";
+import { qualityColors, qualityLabels, type EvidenceQuality } from "../komponen/port-calibration";
 import "./map-local.css";
 
 type Boundaries = FeatureCollection<Polygon | MultiPolygon, { nama: string }>;
@@ -41,7 +43,7 @@ type MapExtensions = {
   imagery?: boolean;
   condition?: boolean;
   highlightedIds?: readonly string[];
-  regionLayer?: {title: string; year: number; values: Record<string, number | null>};
+  regionLayer?: Omit<IndirectLayer, "level">;
   maxZoom?: number;
 };
 const zeroColor = "#557483", missingColor = "#263a49", negativeColor = "#ef9d91";
@@ -105,8 +107,9 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
   const [features, setFeatures] = useState<{ level: Level; geo: Boundaries; offline: boolean }>();
   const [modelStatus, setModelStatus] = useState<ModelStatus>();
   const [catalog, setCatalog] = useState<AtlasCatalog>();
+  const [hoveredRegion, setHoveredRegion] = useState<{id: string; name: string}>();
   const help = useId();
-  const spec = regionLayer ? {title: `${regionLayer.title} · ${regionLayer.year}`, unit: "Rp miliar ADHK 2010", color: "#55e6c1"}
+  const spec = regionLayer ? {title: `${regionLayer.title} · ${regionLayer.year}`, unit: regionLayer.unit ?? "Rp miliar ADHK 2010", color: "#55e6c1"}
     : presentation ?? metrics[dimension];
   const data = features?.level === level ? features.geo : undefined;
   const oldBoundaries = features?.level === level && features.offline;
@@ -122,7 +125,8 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       id: String(feature.id),
       properties: {
         ...feature.properties,
-        color: regionLayer && values.has(String(feature.id)) ? scaleColor(values.get(String(feature.id)) ?? null, max, spec.color)
+        color: regionLayer && values.has(String(feature.id)) ?
+          regionLayer.showQuality ? qualityColors[regionLayer.quality?.[String(feature.id)] ?? "missing"] : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color)
           : highlightedIds?.includes(String(feature.id)) ? "#fac865" : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
       },
     })),
@@ -447,6 +451,21 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
     mapRef.current?.setPaintProperty(fillId, "fill-opacity", thematic ? .69 : imagery ? .19 : condition ? .4 : .58);
   }, [ready, offline, imagery, condition, thematic]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || offline || !thematic) return;
+    const inspect = (event: MapLayerMouseEvent) => {
+      const feature = event.features?.[0];
+      if (!feature || feature.id === undefined) { setHoveredRegion(undefined); return; }
+      const id = String(feature.id);
+      setHoveredRegion(previous => previous?.id === id ? previous : {id, name: String(feature.properties?.nama ?? id)});
+    };
+    const clear = () => setHoveredRegion(undefined);
+    map.on("mousemove", fillId, inspect);
+    map.on("mouseleave", fillId, clear);
+    return () => { map.off("mousemove", fillId, inspect); map.off("mouseleave", fillId, clear); };
+  }, [ready, offline, thematic]);
+
   function toggleTerrain() {
     const next = mode === "3d" ? "2d" : "3d";
     mapRef.current?.jumpTo({ pitch: next === "3d" ? 44 : 0, bearing: next === "3d" ? -10 : 0 });
@@ -465,10 +484,13 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
   const draw = activeMode === "3d" ? modelStatus?.draw : undefined;
   const atlasLayers = [draw?.landmarks.length ? "bangunan" : "", draw?.trees ? "vegetasi" : ""].filter(Boolean);
   const sitePoint = site && picturePoint(...site);
+  const hoverValue = hoveredRegion && regionLayer ? regionLayer.values[hoveredRegion.id] : undefined;
+  const hoverQuality = hoveredRegion && regionLayer?.quality ? regionLayer.quality[hoveredRegion.id] ?? "missing" : undefined;
   return <div className="kw-map-frame kc-map-frame" aria-describedby={help}>
     <div className="kw-map" role="region" aria-label={!condition || regionLayer ? "Peta dampak Kabupaten Kendal" : "Peta kondisi Kabupaten Kendal"} ref={container} hidden={offline}
       data-map-mode={activeMode} data-atlas-landmarks={draw?.landmarks.length ? draw.landmarks.join(",") : undefined}
       data-impact-level={regionLayer ? level : undefined}
+      data-impact-mode={regionLayer?.showQuality ? "quality" : regionLayer ? "value" : undefined}
       data-impact-regions={regionLayer ? marked.features.filter(feature => values.has(String(feature.id))).length : undefined}
       data-atlas-building-lods={draw?.buildingLods.length ? draw.buildingLods.join(",") : undefined} data-atlas-vegetation={draw?.trees || undefined} data-atlas-canopy-tiles={draw?.canopyTiles.length ? draw.canopyTiles.join(",") : undefined}/>
     {offline && <svg viewBox="0 0 377 407" role="img" aria-label="Batas wilayah Kendal dua dimensi"
@@ -526,12 +548,19 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
     </div>
     <div className="kc-map-footer">
       {(!condition || regionLayer) && <div className="kc-map-legend" aria-label="Legenda peta">
-        <strong>{spec.title} ({spec.unit})</strong>
+        <strong>{regionLayer?.showQuality ? `Keyakinan bukti · ${spec.title}` : `${spec.title} (${spec.unit})`}</strong>
+        {regionLayer?.showQuality ? <div>{(Object.keys(qualityColors) as EvidenceQuality[]).map(key => <span key={key}>
+          <i style={{background: qualityColors[key]}}/>{qualityLabels[key]} </span>)}</div> :
         <div><i style={{ background: spec.color }}/>{max ? "+" + formatter.format(max) : "Positif"}
           {hasNegative && <><i style={{ background: negativeColor }}/>{formatter.format(-max)}</>}
           <i style={{ background: zeroColor }}/>0 <i style={{ background: missingColor }}/>Data kosong
           {regionLayer && <><i style={{background: "#94c8aa"}}/>Tanpa bobot</>}
-          <i style={{ background: "#fad276" }}/>Tapak</div>
+          <i style={{ background: "#fad276" }}/>Tapak</div>}
+        {regionLayer?.source && <p className="live-macro-map-source">Sumber · {regionLayer.source.publisher} · {regionLayer.source.period}</p>}
+        {regionLayer && hoveredRegion && hoverQuality && <p className="live-macro-map-source" aria-label="Bukti wilayah pada peta">
+          <strong>{hoveredRegion.name}</strong> · Keyakinan {qualityLabels[hoverQuality].toLowerCase()}
+          {hoverValue != null && ` · ${formatter.format(hoverValue)} ${spec.unit}`}
+        </p>}
       </div>
       }
       <details className="kc-map-credits">

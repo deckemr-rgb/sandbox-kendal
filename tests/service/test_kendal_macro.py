@@ -18,6 +18,30 @@ def client(tmp_path):
 URL = "/v3/kendal/macro"
 
 
+def test_port_calibration_pins_sources_and_uses_provincial_supplier_ratios(client):
+    evidence = client.get(URL + "/port-calibration")
+    assert evidence.status_code == 200
+    profile = evidence.json()
+    assert len(profile["references"]["small_industries"]) == 20
+    assert profile["references"]["small_industries"]["33.24.08"] == 196
+    assert profile["references"]["population_villages"]["33.24.08.2014"] == 4730
+    req = request(project_type="pelabuhan", construction=[{"year": 2027, "spend_real_idr_billion": 100,
+        "local_share": .6, "value_added_share": .5, "direct_fte_years": 40}], operation=[], counterfactual=[],
+        calibration_profile=profile["id"], indirect={"sme_share": .5, "supplier_va_share": .4,
+            "supplier_wage_share": .5, "project_wage_share": .4, "household_local_spend_share": .6,
+            "distribution": [{"id": "33.24.08.2014", "supplier_share": 1, "household_share": .5}]})
+    response = client.post(URL + "/preview", json=req)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["port_calibration"]["profile_hash"] == profile["profile_hash"]
+    assert data["indirect"]["years"][1]["county"]["supplier_va"] == 14.475981
+    assert data["indirect"]["years"][1]["villages"][0]["quality"] == "low"
+    assert data["indirect"]["years"][1]["districts"][0]["quality"] == "low"
+    saved = client.post(URL + "/simulate", json=req).json()
+    assert client.post(URL + "/runs/" + saved["run_id"] + "/replay").json() == saved == data
+    assert client.post(URL + "/preview", json=req | {"project_type": "pasar"}).status_code == 422
+
+
 def test_indirect_port_scenario_reconciles_independent_supply_and_residence_weights(client):
     req = request(project_type="pelabuhan", construction=[{"year": 2027, "spend_real_idr_billion": 100,
         "local_share": .6, "value_added_share": .5, "direct_fte_years": 40}], operation=[], counterfactual=[],

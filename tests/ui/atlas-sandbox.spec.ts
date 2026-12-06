@@ -216,6 +216,40 @@ test("Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah tangga pa
   await expect(page.getByRole("region", {name: "Sebaran dampak tidak langsung"}).getByText("15", {exact: true})).toBeVisible({timeout: 15000});
 });
 
+test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan pada peta 3D", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Lapisan bukti 3D diperiksa pada desktop.");
+  test.setTimeout(95000);
+  await page.goto("/atlas/simulasi");
+  await page.getByRole("button", {name: "Uji Pelabuhan Kendal dengan rasio BPS", exact: true}).click({timeout: 23000});
+  const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
+  const map = page.getByRole("region", {name: "Peta dampak Kabupaten Kendal", exact: true});
+  const selectLayer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil", exact: true});
+  const table = panel.getByRole("region", {name: "Tabel dampak tidak langsung", exact: true});
+  await expect(table.getByRole("row", {name: /Wonorejo/})).toContainText("Rendah", {timeout: 17000});
+  await expect(map).toHaveAttribute("data-map-mode", "3d", {timeout: 42000});
+  await panel.getByRole("combobox", {name: "Indikator dampak tidak langsung", exact: true}).selectOption("supplier_va");
+  await selectLayer.selectOption("quality");
+  await expect(map).toHaveAttribute("data-impact-mode", "quality");
+  await expect(map).toHaveAttribute("data-impact-regions", "2");
+  await expect(page.getByLabel("Legenda peta", {exact: true})).toContainText("BPS Provinsi Jawa Tengah");
+  await page.getByRole("button", {name: "Lihat sebaran kabupaten", exact: true}).click();
+  await map.scrollIntoViewIfNeeded();
+  await page.screenshot({path: info.outputPath("pelabuhan-keyakinan-desa-3d.png"), animations: "disabled"});
+  await selectLayer.selectOption("industry");
+  await expect(map).toHaveAttribute("data-impact-level", "kecamatan");
+  await expect(map).toHaveAttribute("data-impact-regions", "20");
+  const official = panel.getByRole("region", {name: "Data resmi per wilayah"});
+  await expect(official.getByRole("row", {name: /Kaliwungu 196 Tinggi/})).toBeVisible();
+  await selectLayer.selectOption("residents");
+  await expect(map).toHaveAttribute("data-impact-level", "desa");
+  await expect(map).toHaveAttribute("data-impact-regions", "286");
+  await panel.getByRole("searchbox", {name: "Cari wilayah pada data resmi"}).fill("33.24.08.2014");
+  await expect(official.getByRole("row", {name: /Wonorejo/})).toContainText("4.730");
+  await panel.getByText("Sumber dan dasar kalibrasi Pelabuhan Kendal", {exact: true}).click();
+  await expect(panel.getByText("Rp3.489.893", {exact: true})).toBeVisible();
+  await expect(panel.getByRole("link", {name: /Tabel I-O Jawa Tengah 2016/}).first()).toBeVisible();
+});
+
 test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", async ({ page, request }, info) => {
   await page.goto("/atlas/simulasi");
   await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();

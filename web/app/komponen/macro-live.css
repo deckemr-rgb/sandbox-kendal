@@ -18,3 +18,7 @@
 .live-macro-select .live-macro-toggle, .km-fieldset .km-indirect-toggle { display: flex; align-items: center; gap: 6px; flex-direction: row; }
 .live-macro .live-macro-toggle input, .km-fieldset .km-indirect-toggle input { width: auto; }
 .km-recipients { margin-bottom: 10px; }
+.live-macro-sources { padding: 8px 0; }
+.live-macro-sources summary { cursor: pointer; font-weight: 650; }
+.live-macro-sources li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.live-macro-map-source { margin: 3px 0 0; font-size: .72rem; }

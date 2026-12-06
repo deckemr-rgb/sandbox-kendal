@@ -11,6 +11,7 @@ from kendal.activity import port_schedule
 from kendal.contract import CONTRACTS, canonical_hash, read_json
 from .kendal_macro_spatial import allocate_impact, validate_distribution
 from .kendal_macro_indirect import calculate_indirect, validate_indirect_distribution
+from .port_calibration import PORT_CALIBRATION_ID, port_calibration
 
 from .kendal_model import port_package, project_cost
 from .store import ApiError
@@ -165,6 +166,7 @@ class MacroInput(StrictInput):
     micro: MicroComparison | None = None
     spatial: RegionalDistribution | None = None
     indirect: IndirectScenario | None = None
+    calibration_profile: Literal[PORT_CALIBRATION_ID] | None = None
 
 
 def parse_input(value):
@@ -191,6 +193,8 @@ def parse_input(value):
                               request.context is not None and request.context.latitude is not None)
     if request.indirect:
         validate_indirect_distribution(request.indirect.distribution)
+    if request.calibration_profile and (request.project_type != "pelabuhan" or not request.indirect or request.scenario_kind == "policy"):
+        raise ApiError(422, "invalid_port_calibration", "Profil BPS ini digunakan pada skenario dampak tidak langsung Pelabuhan Kendal.")
     if request.micro:
         if request.end_year is not None and request.micro.year > request.end_year:
             raise ApiError(422, "invalid_macro_calendar", "Tahun dampak mikro berada di luar horizon simulasi.")
@@ -323,6 +327,8 @@ def _rounded(value):
 
 
 def macro_model_version(request):
+    if "calibration_profile" in request:
+        return "kendal.macro.indirect.port-calibrated.v1"
     if "indirect" in request:
         return "kendal.macro.indirect.v1"
     if "spatial" in request:
@@ -505,11 +511,15 @@ def compare_macro(request, snapshot, example=None):
                            "Efek pemasok, belanja rumah tangga terinduksi, dan asal pekerja memerlukan data tersendiri.")
     if status == "partial":
         limitations.append("Sel kosong menunjukkan input belum cukup atau hasil di luar batas model.")
-    indirect = calculate_indirect(request["indirect"], (row["year"] for row in years), schedule, micro) if "indirect" in request else None
+    profile = port_calibration() if "calibration_profile" in request else None
+    indirect = calculate_indirect(request["indirect"], (row["year"] for row in years), schedule, micro, profile) if "indirect" in request else None
     if indirect:
         limitations.append("Dampak tidak langsung memakai satu putaran transaksi dan bobot penerima. Omzet UMKM termasuk omzet pemasok. "
                            "Pendapatan rumah tangga diukur dari upah terkait skenario. Belanja lanjutan menunjukkan potensi pengeluaran. "
                            "Semua hasil jalur ini disajikan terpisah dari PDRB langsung dan tidak mengestimasi pekerjaan pemasok.")
+    if profile:
+        limitations.append("Rasio NTB pemasok memakai proksi komposisi input BPS Jawa Tengah 2016 per fase. Bobot desa, "
+                           "pangsa UMKM, upah dan belanja lanjutan mengikuti asumsi skenario selama bukti proyek belum tersedia.")
     return {
         "run_id": "macro-" + canonical_hash({"snapshot_id": snapshot["snapshot_id"], "model_version": version,
                                              "input": request, "example": example}),
@@ -520,4 +530,6 @@ def compare_macro(request, snapshot, example=None):
         "input": request, "assumptions": schedule, "sources": sources, "limitations": limitations,
         "capabilities": capabilities, "years": years, "observed_baseline": anchor,
         "employment_benchmark": benchmark,
-    } | ({"micro": micro} if micro else {}) | ({"spatial": distributed} if distributed else {}) | ({"indirect": indirect} if indirect else {})
+    } | ({"micro": micro} if micro else {}) | ({"spatial": distributed} if distributed else {}) | ({"indirect": indirect} if indirect else {}) | (
+        {"port_calibration": {key: value for key, value in profile.items() if key != "references"}} if profile else {}
+    )

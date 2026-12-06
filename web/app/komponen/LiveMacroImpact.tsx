@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IndirectImpact, type IndirectLayer, type IndirectResult } from "./IndirectImpact";
+import type { PortCalibration } from "./port-calibration";
 import "./macro-live.css";
 
 export type ImpactMeasures = { pdrb_delta: number | null; construction_fte_years: number | null; operation_fte: number | null };
@@ -14,6 +15,7 @@ export type LiveImpact = {
   years: { year: number; growth_delta_pp: number | null }[];
   spatial?: { method: "footprint" | "point" | "countywide" | "unlocated"; years: RegionalYear[] };
   indirect?: IndirectResult;
+  port_calibration?: PortCalibration;
 };
 
 const storageKey = "kendal:live-macro-impact:v1";
@@ -31,15 +33,17 @@ export function rememberLiveImpact(result: LiveImpact) {
   try {
     sessionStorage.setItem(storageKey, JSON.stringify({ scenario_origin: result.scenario_origin, status: result.status,
       price_base_year: result.price_base_year, input: result.input,
-      years: result.years.map(({year, growth_delta_pp}) => ({year, growth_delta_pp})), spatial: result.spatial, indirect: result.indirect }));
+      years: result.years.map(({year, growth_delta_pp}) => ({year, growth_delta_pp})), spatial: result.spatial, indirect: result.indirect,
+      port_calibration: result.port_calibration }));
   } catch { /* Preview remains available on the simulation page. */ }
 }
 
 const hasSignal = (row: RegionalYear) => Object.values(row.county).some(value => value !== 0);
 
-export function LiveMacroImpact({ result, pending, message, inCalculator = false, onIndirectLayer, showIndirect }: {
+export function LiveMacroImpact({ result, pending, message, inCalculator = false, onIndirectLayer, showIndirect, calibration }: {
   result?: LiveImpact; pending?: boolean; message?: string; inCalculator?: boolean;
   onIndirectLayer?: (layer?: IndirectLayer) => void; showIndirect?: boolean;
+  calibration?: PortCalibration;
 }) {
   const [selectedYear, setSelectedYear] = useState<number>();
   const [district, setDistrict] = useState("");
@@ -82,8 +86,9 @@ export function LiveMacroImpact({ result, pending, message, inCalculator = false
       </table></div>
       <p className="live-macro-note">Angka per wilayah merupakan estimasi dampak langsung skenario. FTE menunjukkan beban kerja ekuivalen penuh. Angka bertanda — membutuhkan data tambahan.</p>
     </>}
-    {(showIndirect || result?.indirect) && <IndirectImpact row={result?.indirect?.years.find(item => item.year === row?.year)}
-      note={result?.input.indirect?.evidence_note} onLayer={onIndirectLayer}/>}
+    {(showIndirect || result?.indirect || calibration) && <IndirectImpact row={result?.indirect?.years.find(item => item.year === row?.year)}
+      note={result?.input.indirect?.evidence_note} onLayer={onIndirectLayer} calibration={calibration ?? result?.port_calibration}
+      calibrated={Boolean(result?.port_calibration)}/>}
     {row && !inCalculator && <a href="/atlas/kalkulator-makro#simulasi-terakhir">Buka hasil di Kalkulator Makro</a>}
   </section>;
 }
