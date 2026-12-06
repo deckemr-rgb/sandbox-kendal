@@ -320,33 +320,28 @@ export async function calculateProject(input: ProjectInput, signal?: AbortSignal
   return snapshotFromResult(result, name, { year, shares });
 }
 
-export async function calculatePort(signal?: AbortSignal): Promise<ProjectSnapshot> {
-  const [preset, cost] = await Promise.all([
-    readJson<PortPreset>(endpoint + "/snapshot", { signal }),
-    readJson<PortCostReference>(endpoint + "/port-cost-reference", { signal }).catch(error => {
-      if (signal?.aborted) throw error;
-      return undefined;
-    }),
-  ]);
+export async function calculatePort(signal?: AbortSignal, onStudyReady?: (snapshot: ProjectSnapshot) => void): Promise<ProjectSnapshot> {
+  const preset = await readJson<PortPreset>(endpoint + "/snapshot", { signal });
   const example = preset.example;
   if (!example) throw new Error("Contoh Pelabuhan Kendal belum tersedia.");
   const schedule = example.schedule;
-  const phase = cost?.package_id === example.package_id && cost?.phase_id === schedule.phase_id ? cost : undefined;
-  const capexReal = amount(phase?.capex_real_idr);
-  const capexNominal = amount(phase?.capex_nominal_idr);
   const result = await simulate({ example_id: example.id, growth_scenario: "base", end_year: schedule.operation_year }, signal, "preview");
-  return {
-    ...snapshotFromResult(result, example.name),
-    port: {
+  const study = {
+    ...snapshotFromResult(result, example.name), port: {
       phaseId: schedule.phase_id, constructionStartYear: schedule.construction_start_year, operationYear: schedule.operation_year,
       capacityTonnesPerYear: example.capacity_tonnes_per_year, packageId: example.package_id,
       sourceTitle: example.source.title, sourcePublisher: example.source.publisher, sourceCoverage: example.source.coverage,
-      capexBaseYear: phase?.base_year,
-      capexRealIdrBillion: capexReal === null ? undefined : capexReal / 1e9,
-      capexNominalIdrBillion: capexNominal === null ? undefined : capexNominal / 1e9,
-      costSourceId: phase?.source_id,
     },
   };
+  if (!signal?.aborted) onStudyReady?.(study);
+  const cost = await readJson<PortCostReference>(endpoint + "/port-cost-reference", { signal }).catch(error => {
+    if (signal?.aborted) throw error;
+    return undefined;
+  });
+  if (!cost || cost.package_id !== example.package_id || cost.phase_id !== schedule.phase_id) return study;
+  const real = amount(cost.capex_real_idr), nominal = amount(cost.capex_nominal_idr);
+  return {...study, port:{...study.port, capexBaseYear:cost.base_year, costSourceId:cost.source_id,
+    capexRealIdrBillion:real === null ? undefined : real / 1e9, capexNominalIdrBillion:nominal === null ? undefined : nominal / 1e9}};
 }
 
 export async function calculatePortIllustration(signal?: AbortSignal): Promise<ProjectSnapshot> {

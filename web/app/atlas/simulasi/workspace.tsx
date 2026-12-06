@@ -101,7 +101,8 @@ export function SimulatorWorkspace() {
   useEffect(() => {
     const ctrl = new AbortController();
     setPortError("");
-    calculatePort(ctrl.signal).then(result => { if (!ctrl.signal.aborted) setPort(result); }).catch(() => {
+    const display = (result: ProjectSnapshot) => { if (!ctrl.signal.aborted) setPort(result); };
+    calculatePort(ctrl.signal, display).then(display).catch(() => {
       if (!ctrl.signal.aborted) setPortError("Hasil Pelabuhan Kendal belum dapat dimuat.");
     });
     return () => ctrl.abort();
