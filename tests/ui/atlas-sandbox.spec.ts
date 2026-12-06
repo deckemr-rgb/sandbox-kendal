@@ -251,6 +251,32 @@ test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan pada p
   await expect(panel.getByRole("link", {name: /Tabel I-O Jawa Tengah 2016/}).first()).toBeVisible();
 });
 
+test("audit Atlas dan FS menunjukkan cakupan bukti Pelabuhan Kendal per desa dan kecamatan", async ({page}, info) => {
+  test.skip(info.project.name !== "desktop", "Peta audit diperiksa pada desktop.");
+  await page.goto("/atlas/simulasi");
+  const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
+  const layer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil"});
+  await expect(layer).toHaveValue("audit", {timeout: 15000});
+  const angle = page.getByRole("region", {name: "Peta dampak Kabupaten Kendal", exact: true});
+  await expect(angle).toHaveAttribute("data-map-mode", "3d", {timeout: 42000});
+  await expect(angle).toHaveAttribute("data-impact-mode", "quality");
+  await expect(angle).toHaveAttribute("data-impact-regions", "286");
+  const table = panel.getByRole("table", {name: /Ketersediaan bukti per wilayah/});
+  const search = panel.getByRole("searchbox", {name: "Cari wilayah audit"});
+  await search.fill("33.24.08.2014");
+  await expect(table.getByRole("row", {name: /Wonorejo/}).getByRole("cell", {name: "Belum cukup", exact: true})).toHaveCount(3);
+  await panel.getByRole("combobox", {name: "Tingkat wilayah dampak tidak langsung"}).selectOption("kecamatan");
+  await expect(angle).toHaveAttribute("data-impact-regions", "20");
+  await search.fill("Kaliwungu");
+  await expect(table.getByRole("row", {name: /Kaliwungu/}).first().getByRole("cell", {name: "Belum cukup", exact: true})).toHaveCount(3);
+  const reported = panel.getByLabel("Realisasi agregat yang ditemukan");
+  await expect(reported.getByText("Rp481.511.500", {exact: true})).toBeVisible();
+  await expect(reported.getByText("4 orang", {exact: true})).toBeVisible();
+  await panel.getByText("Anggaran historis Pelabuhan Kendal dalam FS", {exact: true}).click();
+  const budget = panel.getByRole("table", {name: /Anggaran operasional 2018–2022/});
+  await expect(budget.getByRole("row", {name: /2021/})).toContainText("2.979.750.000");
+});
+
 test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan pada peta 3D", async ({page, request}, info) => {
   test.skip(info.project.name !== "desktop", "Impor dan peta WebGL diperiksa pada desktop.");
   test.setTimeout(95000);

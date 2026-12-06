@@ -1,0 +1,62 @@
+{
+  "as_of": "2026-12-06",
+  "site_district": "Kaliwungu",
+  "budget": {
+    "url": "https://peta.kendalkab.go.id/uploads/2/2023-01/kajian_kelayakan_investasi_pengembangan_pelabuhan_kendal.pdf#page=51",
+    "locator": "Kajian Kelayakan Investasi Pelabuhan Kendal 2022 · Tabel 3.8, halaman tercetak 46",
+    "publisher": "Dinas Perhubungan Kabupaten Kendal, dikutip Pemkab Kendal",
+    "sha256": "2ab90c91d2102bdcd9dceffa586a877230e60ad5fa360a0912be3438be571d85",
+    "rows": [
+      {"year": 2018, "staff_idr": 145200000, "operations_idr": 22000000, "procurement_idr": 28000000, "total_idr": 195200000},
+      {"year": 2019, "staff_idr": 165000000, "operations_idr": 6534500, "procurement_idr": 213465500, "total_idr": 385000000},
+      {"year": 2020, "staff_idr": 195360000, "operations_idr": 69100000, "procurement_idr": 115900000, "total_idr": 380360000},
+      {"year": 2021, "staff_idr": 210000000, "operations_idr": 258460000, "procurement_idr": 2979750000, "total_idr": 3448210000},
+      {"year": 2022, "staff_idr": 302400000, "operations_idr": 113887000, "procurement_idr": 572616000, "total_idr": 988903000}
+    ]
+  },
+  "reported": {
+    "operations": {
+      "year": 2023,
+      "planned_idr": 517838000,
+      "realized_idr": 481511500,
+      "url": "https://dishub.kendalkab.go.id/docs/ppid/20250318004.pdf#page=19",
+      "locator": "Renja Dishub Kendal 2025 · Evaluasi TA 2023, halaman tercetak 15"
+    },
+    "staff": {
+      "year": 2022,
+      "civil_servants": 4,
+      "url": "https://dishub.kendalkab.go.id/uploads/docs/konten/20230616001.pdf#page=30",
+      "locator": "LKjIP Dishub Kendal 2022 · Daftar jumlah ASN menurut unit, halaman PDF 30"
+    }
+  },
+  "sources": [
+    {
+      "id": "atlas",
+      "title": "Atlas Kendal · basis data indikator dan entitas",
+      "finding": "Memuat statistik wilayah, UMKM, dan upah minimum. Keterkaitan pemasok dan pekerja dengan pembayaran pelabuhan belum tersedia."
+    },
+    {
+      "id": "fs",
+      "title": "Studi kelayakan, workbook pemilik, dan arsip model finansial Atlas",
+      "finding": "Workbook pemilik merangkum angka kajian dan data wilayah. Kompensasi tenaga kerja dalam lembar Makro_DenganTanpa merupakan keluaran simulasi, dengan cakupan regional."
+    },
+    {
+      "id": "rup",
+      "title": "SiRUP Dishub · pembangunan jalan pelabuhan lajur barat",
+      "url": "https://www.kendalkab.go.id/docs/rup/rup_dinas_perhubungan.pdf#page=5",
+      "finding": "Pagu pengadaan Rp8.707.000.000. Paket ini memberi petunjuk penelusuran kontrak dan pembayaran."
+    },
+    {
+      "id": "dprd",
+      "title": "DPRD Kendal · pemeriksaan fasilitas pelabuhan",
+      "url": "https://dprd.kendalkab.go.id/berita/id/20220113001/sidak_pelabuhan_komisi_c_temukan_pembangunan_fasilitas_perlu_perbaikan",
+      "finding": "Memuat lingkup perbaikan sarana dari DAK 2021. Rincian pembayaran dan lokasi usaha penerima belum teridentifikasi."
+    },
+    {
+      "id": "renja-2024",
+      "title": "Perubahan Renja Dishub 2024 · lokasi kegiatan di Mororejo",
+      "url": "https://dishub.kendalkab.go.id/docs/ppid/20240223011.pdf#page=39",
+      "finding": "Lokasi yang dicantumkan adalah lokasi subkegiatan operasi dan pemeliharaan. Lokasi usaha pemasok dan domisili pekerja belum teridentifikasi."
+    }
+  ]
+}
