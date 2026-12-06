@@ -232,6 +232,7 @@ test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan pada p
   await expect(map).toHaveAttribute("data-impact-mode", "quality");
   await expect(map).toHaveAttribute("data-impact-regions", "2");
   await expect(page.getByLabel("Legenda peta", {exact: true})).toContainText("BPS Provinsi Jawa Tengah");
+  await expect(page.getByLabel("Legenda peta", {exact: true})).toContainText("Di luar alokasi");
   await page.getByRole("button", {name: "Lihat sebaran kabupaten", exact: true}).click();
   await map.scrollIntoViewIfNeeded();
   await page.screenshot({path: info.outputPath("pelabuhan-keyakinan-desa-3d.png"), animations: "disabled"});

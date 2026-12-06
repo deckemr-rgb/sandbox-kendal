@@ -47,6 +47,7 @@ type MapExtensions = {
   maxZoom?: number;
 };
 const zeroColor = "#557483", missingColor = "#263a49", negativeColor = "#ef9d91";
+const outsideEvidenceColor = "#c5cdd1";
 const formatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 const terrainListeners = new Set<() => void>();
 let imageryUsers = 0;
@@ -127,7 +128,8 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
         ...feature.properties,
         color: regionLayer && values.has(String(feature.id)) ?
           regionLayer.showQuality ? qualityColors[regionLayer.quality?.[String(feature.id)] ?? "missing"] : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color)
-          : highlightedIds?.includes(String(feature.id)) ? "#fac865" : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
+          : regionLayer?.showQuality ? outsideEvidenceColor : highlightedIds?.includes(String(feature.id)) ? "#fac865"
+            : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
       },
     })),
   }), [data, values, max, spec.color, condition, highlightedIds, regionLayer]);
@@ -550,7 +552,8 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       {(!condition || regionLayer) && <div className="kc-map-legend" aria-label="Legenda peta">
         <strong>{regionLayer?.showQuality ? `Keyakinan bukti · ${spec.title}` : `${spec.title} (${spec.unit})`}</strong>
         {regionLayer?.showQuality ? <div>{(Object.keys(qualityColors) as EvidenceQuality[]).map(key => <span key={key}>
-          <i style={{background: qualityColors[key]}}/>{qualityLabels[key]} </span>)}</div> :
+          <i style={{background: qualityColors[key]}}/>{qualityLabels[key]} </span>)}
+          <span><i style={{background: outsideEvidenceColor}}/>Di luar alokasi</span></div> :
         <div><i style={{ background: spec.color }}/>{max ? "+" + formatter.format(max) : "Positif"}
           {hasNegative && <><i style={{ background: negativeColor }}/>{formatter.format(-max)}</>}
           <i style={{ background: zeroColor }}/>0 <i style={{ background: missingColor }}/>Data kosong
