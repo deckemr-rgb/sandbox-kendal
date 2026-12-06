@@ -37,7 +37,8 @@ const navigationScript = String.raw`
       }
       if (element.textContent !== brand) {
         element.textContent = brand;
-        element.style.fontSize = '0.875rem';
+        element.style.fontSize = '0.75rem';
+        element.style.whiteSpace = 'nowrap';
       }
     }
     for (const navigation of document.querySelectorAll(selector)) {

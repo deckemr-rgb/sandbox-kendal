@@ -1,6 +1,6 @@
 html:has(.atlas-sandbox) { font-size: 16px; }
 
-.atlas-sandbox .merek .merek-nama { font-size: .875rem; }
+.atlas-sandbox .merek .merek-nama { font-size: .75rem; white-space: nowrap; }
 
 .atlas-sandbox {
   --kertas: #f7f4ee;
