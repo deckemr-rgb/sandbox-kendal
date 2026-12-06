@@ -2,7 +2,7 @@ const { defineConfig, devices } = require("../../web/node_modules/@playwright/te
 
 module.exports = defineConfig({
   testDir: __dirname,
-  testMatch: ["atlas-sandbox.spec.ts", "project-points.spec.ts"],
+  testMatch: ["atlas-sandbox.spec.ts", "project-points.spec.ts", "project-impact.spec.ts", "macro-dashboard.spec.ts"],
   outputDir: "../../.evidence/atlas-sandbox-browser",
   workers: 1,
   timeout: 65000,

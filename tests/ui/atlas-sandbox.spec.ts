@@ -121,10 +121,14 @@ test("rincian Pelabuhan Kendal memperbarui dampak dan mengirim pratinjau ke kalk
   await page.goto("/atlas/simulasi#simulasi-makro");
   const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
   const table = panel.getByRole("region", { name: "Tabel dampak kecamatan dan desa" });
-  await expect(panel.getByText(/Pelabuhan Kendal · data kajian · hasil parsial/)).toBeVisible({ timeout: 20000 });
+  const sources = page.getByRole("region", {name: "Data dan asumsi Pelabuhan Kendal PH1"});
+  await expect(sources.getByText("Rp310 miliar", {exact:true})).toBeVisible();
+  await expect(sources.getByText(/Realisasi pengoperasian dan pemeliharaan/)).toContainText("481.511.500");
+  await expect(sources.getByRole("region", {name:"Data wilayah dan bobot presentasi"}).getByRole("row")).toHaveCount(5);
+  await expect(panel.getByText(/Pelabuhan Kendal · skenario presentasi PH1/).first()).toBeVisible({ timeout: 20000 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   await expect(table.getByRole("row", {name: /Kecamatan Kaliwungu/})).toBeVisible();
-  await expect(table.getByRole("row", {name: /Wonorejo/})).toContainText("—");
+  await expect(table.getByRole("row", {name: /Wonorejo/})).toBeVisible();
   await page.getByRole("button", {name: "Isi asumsi uji Pelabuhan Kendal", exact: true}).click();
   const kpis = panel.locator(":scope > dl");
   await expect(kpis.getByText("30", {exact: true})).toBeVisible();
@@ -226,7 +230,7 @@ test("audit Atlas dan FS menunjukkan cakupan bukti Pelabuhan Kendal per desa dan
   await page.goto("/atlas/simulasi#simulasi-makro");
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const layer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil"});
-  await expect(layer).toHaveValue("audit", {timeout: 15000});
+  await layer.selectOption("audit", {timeout: 15000});
   const table = panel.getByRole("table", {name: /Ketersediaan bukti per wilayah/});
   await expect(table.getByRole("caption")).toContainText("286 dari 286 wilayah");
   const search = panel.getByRole("searchbox", {name: "Cari wilayah audit"});

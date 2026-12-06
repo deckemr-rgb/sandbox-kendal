@@ -10,6 +10,14 @@ export function compareValues(base: number, target: number) {
   return { difference, percent: base > 0 ? difference / base * 100 : null };
 }
 
+export function implicitDeflator(row: PdrbYear) {
+  return row.pdrb_real_idr_billion > 0 ? row.pdrb_nominal_idr_billion / row.pdrb_real_idr_billion * 100 : null;
+}
+
+export function pdrbStatus(status?: string) {
+  return status === "very_provisional" ? "sangat sementara" : status === "provisional" ? "sementara" : "resmi";
+}
+
 export function macroProjection(anchor: PdrbYear, baseGrowth: number, scenarioGrowth: number, deflatorGrowth: number, years: number) {
   const rows = [];
   for (let step = 1; step <= years; step++) {

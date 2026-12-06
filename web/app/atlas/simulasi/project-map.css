@@ -1,13 +1,21 @@
 .sim-project-map {
-  position: relative;
-  isolation: isolate;
+  container-type: inline-size;
   min-width: 0;
-  height: clamp(30rem, 57vh, 38rem);
   overflow: hidden;
   border: 1px solid #dae2ec;
   border-radius: 12px;
-  background: #f6f8fb;
+  background: #fff;
   color: #263649;
+}
+
+.sim-project-map__map-column { min-width: 0; }
+
+.sim-project-map__stage {
+  position: relative;
+  isolation: isolate;
+  height: clamp(30rem, 57vh, 38rem);
+  overflow: hidden;
+  background: #f6f8fb;
 }
 
 .sim-project-map__geography {
@@ -24,8 +32,34 @@
   stroke-linejoin: round;
 }
 
+.sim-project-map__district--interactive {
+  stroke: #667c91;
+  stroke-width: .85;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sim-project-map__district--interactive:hover,
+.sim-project-map__village:hover,
+.sim-project-map__village[data-selected] {
+  stroke: #143a54;
+  stroke-width: 2.1;
+}
+
+.sim-project-map__village {
+  stroke: #5d7487;
+  stroke-width: .8;
+  stroke-linejoin: round;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .sim-project-map__geolabel {
   fill: #4c6077;
+  paint-order: stroke;
+  stroke: #f6f8fb;
+  stroke-width: 2.25px;
+  stroke-linejoin: round;
   font: 500 11px var(--font-sans, system-ui, sans-serif);
   text-anchor: middle;
   pointer-events: none;
@@ -55,6 +89,7 @@
 }
 
 .sim-project-map__status { top: 49px; }
+.sim-project-map__guide span { display: block; margin-top: 2px; }
 
 .sim-project-map__leader {
   stroke: #607b9a;
@@ -141,6 +176,165 @@
 .sim-project-map__close:hover { background: #edf2f8; }
 .sim-project-map__close + * { overflow-wrap: anywhere; }
 
+.sim-project-map__docked {
+  position: relative;
+  min-width: 0;
+  overflow: auto;
+  padding: 14px;
+  border-top: 1px solid #dce3ee;
+  background: #fff;
+}
+
+.sim-project-map__docked .sim-project-map__close {
+  width: 40px;
+  height: 40px;
+}
+
+.sim-project-map__impact-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(64px, .55fr) minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #dce3ee;
+  background: #fff;
+  font: 600 .76rem/1.35 var(--font-ui, system-ui, sans-serif);
+}
+
+.sim-project-map__impact-controls label {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  color: #3e566b;
+}
+
+.sim-project-map__impact-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 5px 7px;
+  border: 1px solid #a6b9c6;
+  border-radius: 5px;
+  background: #fff;
+  color: #183c52;
+  font: 500 .8rem/1.25 var(--font-ui, system-ui, sans-serif);
+}
+
+.sim-project-map__impact-legend,
+.sim-project-map__district-detail {
+  min-width: 0;
+  padding: 12px 14px;
+  border-top: 1px solid #dce3ee;
+  font: 400 .78rem/1.4 var(--font-ui, system-ui, sans-serif);
+}
+
+.sim-project-map__scale-heading,
+.sim-project-map__district-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.sim-project-map__scale-heading h3,
+.sim-project-map__district-heading h3 {
+  color: #183c52;
+  font: 650 .92rem/1.2 var(--font-ui, system-ui, sans-serif);
+}
+
+.sim-project-map__scale-heading span,
+.sim-project-map__impact-source { color: #43596d; }
+
+.sim-project-map__scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: .73rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-project-map__scale li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sim-project-map__scale i {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.sim-project-map__scale i:not(.sim-project-map__legend-pin) {
+  border: 1px solid #667c91;
+  background-color: var(--impact-swatch);
+}
+
+.sim-project-map__scale i[data-pattern] {
+  background-image: repeating-linear-gradient(45deg, transparent 0 3px, #a7b1bf 3px 4px);
+}
+
+.sim-project-map__impact-source p,
+.sim-project-map__district-heading p,
+.sim-project-map__value-note { margin: 4px 0 0; }
+
+.sim-project-map__impact-source small { font-size: .69rem; }
+
+.sim-project-map__district-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 1px solid #abbfce;
+  border-radius: 5px;
+  background: #fff;
+  color: #185678;
+  padding: 4px 8px;
+  font: 600 .77rem/1.2 var(--font-ui, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.sim-project-map__village-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 9px;
+  text-align: left;
+}
+
+.sim-project-map__village-table th,
+.sim-project-map__village-table td {
+  width: 50%;
+  padding: 7px 9px;
+  border-bottom: 1px solid #dce3ee;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sim-project-map__village-table thead { background: #edf3f7; }
+.sim-project-map__village-table small { display: block; color: #495d74; font-weight: 400; }
+.sim-project-map__village-table tbody tr[data-selected] { background: #e7f4f2; }
+.sim-project-map__village-table tbody th { padding: 0; }
+.sim-project-map__village-table tbody button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 0;
+  background: transparent;
+  color: #185678;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sim-project-map__village-table tbody button:hover { background: #edf5f8; }
+
 .sim-project-map__legend {
   position: absolute;
   z-index: 2;
@@ -200,8 +394,28 @@
 }
 
 @media (max-width: 620px) {
-  .sim-project-map { height: clamp(24rem, 53vh, 29rem); }
+  .sim-project-map__stage { height: clamp(24rem, 53vh, 29rem); }
   .sim-project-map__geolabel { font-size: 10px; }
   .sim-project-map__legend { right: 9px; bottom: 9px; }
   .sim-project-map__guide { left: 9px; top: 9px; }
+}
+
+@container (max-width: 450px) {
+  .sim-project-map__impact-controls { grid-template-columns: minmax(0, 1fr) 75px; }
+  .sim-project-map__impact-controls label:last-child { grid-column: 1 / -1; }
+}
+
+@container (min-width: 665px) {
+  .sim-project-map__layout--impact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(242px, 30%);
+    align-items: start;
+  }
+
+  .sim-project-map__docked {
+    max-height: clamp(30rem, 63vh, 42rem);
+    border-top: 0;
+    border-left: 1px solid #dce3ee;
+    overscroll-behavior: contain;
+  }
 }

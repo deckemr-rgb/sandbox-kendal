@@ -5,7 +5,11 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import type { MultiPolygon, Polygon } from "geojson";
 import { X } from "lucide-react";
 import { indexBoundaries, pointDistribution, type Boundaries } from "../../katalog/spatial";
-import { countyExtent, type LonLat } from "../../wilayah-data/map-revc-contract";
+import { countyExtent, geographyVersion, geometryExtent, type Extent, type LonLat } from "../../wilayah-data/map-revc-contract";
+import type { ProjectSnapshot } from "./project-calculation";
+import { formatImpact, impactColor, impactIndicator, impactScale, impactStatus, impactValue, impactVillageList,
+  mapImpact, resolveImpactYear, type IndicatorId, type MapMetric } from "./project-map-impact";
+import { ImpactMapControls, ImpactMapDistrict, ImpactMapLegend } from "./project-map-panel";
 import "./project-map.css";
 
 type Project = { id: string; name: string; latitude: number; longitude: number };
@@ -16,6 +20,10 @@ type ProjectMapProps = {
   renderInfo: (id: string) => ReactNode;
   placing: boolean;
   onPlace: (latitude: number, longitude: number) => void;
+  impactSnapshot?: ProjectSnapshot;
+  impactYear?: number;
+  onImpactYear?: (year: number) => void;
+  impactBasis?: string;
 };
 type ScreenPoint = { x: number; y: number };
 type Size = { width: number; height: number };
@@ -39,16 +47,17 @@ const labels = [
 ] as const;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const insideExtent = ([longitude, latitude]: LonLat) => longitude >= west && longitude <= east && latitude >= south && latitude <= north;
+const insideExtent = ([longitude, latitude]: LonLat, [left, bottom, right, top] = countyExtent) =>
+  longitude >= left && longitude <= right && latitude >= bottom && latitude <= top;
 
-function mapFrame(size: Size, northernEdge: number): MapFrame {
+function mapFrame(size: Size, [left, bottom, right, top]: Extent, roomForLegend: boolean): MapFrame {
   const latitudeScale = Math.cos(-7 * Math.PI / 180);
   const padding = size.width < 480 ? 22 : 36;
-  const scale = Math.min((size.width - padding * 2) / ((east - west) * latitudeScale),
-    (size.height - padding * 2 - 26) / (northernEdge - south));
-  const center = { x: size.width / 2, y: (size.height - 19) / 2 };
-  const longitude = (west + east) / 2;
-  const latitude = (south + northernEdge) / 2;
+  const scale = Math.min((size.width - padding * 2) / ((right - left) * latitudeScale),
+    (size.height - padding * 2 - (roomForLegend ? 26 : 0)) / (top - bottom));
+  const center = { x: size.width / 2, y: (size.height - (roomForLegend ? 19 : 0)) / 2 };
+  const longitude = (left + right) / 2;
+  const latitude = (bottom + top) / 2;
   return { size,
     toScreen: (lon, lat) => ({ x: center.x + (lon - longitude) * scale * latitudeScale, y: center.y - (lat - latitude) * scale }),
     toGeography: ({ x, y }) => [longitude + (x - center.x) / (scale * latitudeScale), latitude - (y - center.y) / scale],
@@ -63,11 +72,12 @@ function districtPath(geometry: Polygon | MultiPolygon, toScreen: MapFrame["toSc
   }).join("") + "Z")).join("");
 }
 
-function positionMarkers(projects: Project[], frame: MapFrame) {
+function positionMarkers(projects: Project[], frame: MapFrame, extent: Extent) {
   const markers: Marker[] = [];
   for (const project of projects) {
-    if (!insideExtent([project.longitude, project.latitude])) continue;
-    const location = frame.toScreen(project.longitude, project.latitude);
+    const point: LonLat = [project.longitude, project.latitude];
+    if (!insideExtent(point) || !insideExtent(point, extent)) continue;
+    const location = frame.toScreen(...point);
     let position = location;
     search: for (let ring = 0; ring <= markers.length; ring++) {
       const positions = ring === 0 ? 1 : ring * 8;
@@ -98,12 +108,19 @@ function cardPosition({ x, y }: ScreenPoint, { width, height }: Size, cardHeight
     top: clamp(y - 18, gutter, height - Math.min(cardHeight, maxHeight) - gutter) };
 }
 
-export default function ProjectMap({ projects, selectedId, onSelect, renderInfo, placing, onPlace }: ProjectMapProps) {
+export default function ProjectMap({ projects, selectedId, onSelect, renderInfo, placing, onPlace,
+  impactSnapshot, impactYear, onImpactYear, impactBasis }: ProjectMapProps) {
   const [size, setSize] = useState<Size>({ width: 720, height: 500 });
   const [districts, setDistricts] = useState<Boundaries>();
+  const [villageBoundaries, setVillageBoundaries] = useState<Boundaries>();
   const [loadFailed, setLoadFailed] = useState(false);
+  const [villagesFailed, setVillagesFailed] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  const [indicatorId, setIndicator] = useState<IndicatorId>("pdrbDelta");
+  const [localYear, setLocalYear] = useState<{ runId: string; year: number }>();
+  const [districtPick, setDistrictPick] = useState<{ projectId: string; id: string }>();
+  const [villageId, setVillageId] = useState<string>();
   const [cardHeight, setCardHeight] = useState(0);
   const [aim, setAim] = useState<LonLat>(initialPoint);
   const [placementNote, setPlacementNote] = useState("");
@@ -113,7 +130,20 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
   const lastPointerLeave = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cardId = useId();
   const usageId = useId();
+  const patternId = useId();
   const placementReady = placing && Boolean(districts);
+  const selectedProject = !placing && selectedId ? projects.find(project => project.id === selectedId) : undefined;
+  const snapshot = selectedProject ? impactSnapshot : undefined;
+  const year = resolveImpactYear(snapshot, onImpactYear ? impactYear : localYear?.runId === snapshot?.runId ? localYear?.year : impactYear);
+  const indicator = impactIndicator(indicatorId);
+  const impact = useMemo(() => year ? mapImpact(year, indicator) : null, [year, indicator]);
+  const hasImpact = Boolean(impact);
+  const districtId = impact && districtPick?.projectId === selectedId ? districtPick?.id : undefined;
+  const districtFeature = districtId ? districts?.features.find(feature => String(feature.id) === districtId) : undefined;
+  const villageList = useMemo(() => districtFeature && districtId ? impactVillageList(districtId) : [], [districtFeature, districtId]);
+  const selectedVillage = villageList.find(village => village.id === villageId);
+  const villageMetric = selectedVillage ? impact?.villages.get(selectedVillage.id) : undefined;
+  const drilled = Boolean(districtFeature);
 
   useEffect(() => {
     const element = container.current;
@@ -127,6 +157,21 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!drilled || villageBoundaries) return;
+    const controller = new AbortController();
+    setVillagesFailed(false);
+    fetch("/wilayah-data/desa.geojson", { signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error("Batas desa belum tersedia.");
+      const geometry = await response.json() as Boundaries;
+      if (geometry.type !== "FeatureCollection" || !geometry.features.length) throw new Error("Batas desa kosong.");
+      if (!controller.signal.aborted) setVillageBoundaries(geometry);
+    }).catch(() => {
+      if (!controller.signal.aborted) setVillagesFailed(true);
+    });
+    return () => controller.abort();
+  }, [drilled, villageBoundaries]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -153,14 +198,27 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
 
   const northernEdge = projects.reduce((edge, project) => insideExtent([project.longitude, project.latitude])
     ? Math.max(edge, project.latitude + 0.015) : edge, referenceNorth);
-  const frame = useMemo(() => mapFrame(size, northernEdge), [size, northernEdge]);
+  const extent = useMemo<Extent>(() => districtFeature ? geometryExtent(districtFeature.geometry)
+    : [west, south, east, northernEdge], [districtFeature, northernEdge]);
+  const frame = useMemo(() => mapFrame(size, extent, !hasImpact), [size, extent, hasImpact]);
   const paths = useMemo(() => districts?.features.map((feature, index) => ({
-    id: feature.id ?? feature.properties.nama, name: feature.properties.nama, color: districtColors[index % districtColors.length],
+    id: String(feature.id ?? feature.properties.nama), name: feature.properties.nama, color: districtColors[index % districtColors.length],
     d: districtPath(feature.geometry, frame.toScreen),
   })), [districts, frame]);
+  const villagePaths = useMemo(() => {
+    const members = new Set(villageList.map(village => village.id));
+    return villageBoundaries?.features.filter(feature => members.has(String(feature.id))).map(feature => ({
+      id: String(feature.id), name: feature.properties.nama, d: districtPath(feature.geometry, frame.toScreen),
+    }));
+  }, [villageBoundaries, villageList, frame]);
+  const mapDistricts = useMemo(() => [...paths ?? []].sort((a, b) => a.name.localeCompare(b.name, "id-ID")), [paths]);
   const boundaries = useMemo(() => districts ? indexBoundaries(districts) : [], [districts]);
-  const markers = useMemo(() => positionMarkers(projects, frame), [projects, frame]);
+  const markers = useMemo(() => positionMarkers(projects, frame, extent), [projects, frame, extent]);
+  const dockedId = impact ? selectedProject?.id : undefined;
   const activeId = placing ? null : hovered ?? focused ?? selectedId;
+  const previewId = activeId !== dockedId ? activeId : null;
+  const visibleImpactScale = impactScale((drilled ? villagePaths ?? [] : paths ?? []).map(path =>
+    impactValue((drilled ? impact?.villages : impact?.districts)?.get(path.id))));
   const aimPosition = frame.toScreen(...aim);
 
   useLayoutEffect(() => {
@@ -171,7 +229,7 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [activeId]);
+  }, [previewId]);
 
   function showPreview(id: string) {
     clearTimeout(lastPointerLeave.current);
@@ -183,22 +241,41 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
     lastPointerLeave.current = setTimeout(() => setHovered(null), 200);
   }
 
-  function dismiss(restoreFocus = false) {
-    if (restoreFocus && activeId) {
+  function dismiss(id: string, restoreFocus = false) {
+    if (restoreFocus) {
       const buttons = container.current?.querySelectorAll<HTMLButtonElement>(".sim-project-map__marker");
-      Array.from(buttons ?? []).find(button => button.dataset.projectId === activeId)?.focus();
+      const trigger = Array.from(buttons ?? []).find(button => button.dataset.projectId === id);
+      if (trigger) trigger.focus({ preventScroll: true });
+      else requestAnimationFrame(() => Array.from(container.current?.querySelectorAll<HTMLButtonElement>(".sim-project-map__marker") ?? [])
+        .find(button => button.dataset.projectId === id)?.focus({ preventScroll: true }));
     }
     clearTimeout(lastPointerLeave.current);
     setHovered(null);
     setFocused(null);
-    onSelect(null);
+    if (!dockedId || id === selectedId) {
+      setDistrictPick(undefined);
+      setVillageId(undefined);
+      onSelect(null);
+    }
   }
 
   function select(id: string) {
     clearTimeout(lastPointerLeave.current);
     setHovered(null);
     setFocused(null);
+    setDistrictPick(undefined);
+    setVillageId(undefined);
     onSelect(id === selectedId ? null : id);
+  }
+
+  function chooseDistrict(id: string | null) {
+    setDistrictPick(selectedId && id ? { projectId: selectedId, id } : undefined);
+    setVillageId(undefined);
+  }
+
+  function closeDistrict() {
+    chooseDistrict(null);
+    container.current?.closest(".sim-project-map")?.querySelector<HTMLSelectElement>('select[aria-label="Kecamatan dampak"]')?.focus();
   }
 
   function choosePoint(event: MouseEvent<HTMLButtonElement>) {
@@ -224,69 +301,130 @@ export default function ProjectMap({ projects, selectedId, onSelect, renderInfo,
     setPlacementNote("");
   }
 
-  return <div className="sim-project-map" ref={container} role="region" aria-label="Peta lokasi proyek Kabupaten Kendal"
+  return <div className="sim-project-map" role="region" aria-label="Peta lokasi proyek Kabupaten Kendal"
     aria-describedby={!placing ? usageId : undefined} onKeyDown={event => {
-      if (event.key === "Escape" && activeId) { event.stopPropagation(); dismiss(true); }
+      if (event.key === "Escape" && activeId && (event.target as Element).tagName !== "SELECT") {
+        event.stopPropagation();
+        if (drilled && !previewId) closeDistrict();
+        else dismiss(activeId, true);
+      }
     }}>
-    <svg className="sim-project-map__geography" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true"
-      onClick={() => { if (activeId) dismiss(); }}>
-      {paths?.map(path => <path className="sim-project-map__district" key={path.id} d={path.d} fill={path.color} fillRule="evenodd">
-        <title>{path.name}</title>
-      </path>)}
-      {paths && labels.map(label => {
-        const [longitude, latitude] = label.coordinates;
-        const { x, y } = frame.toScreen(longitude, latitude);
-        return <text className={"sim-project-map__geolabel" + ("sea" in label ? " sim-project-map__geolabel--sea" : "")}
-          key={label.name} x={x} y={y}>{label.name}</text>;
-      })}
-      {markers.map(({ project, location, position }) => location.x !== position.x || location.y !== position.y
-        ? <line className="sim-project-map__leader" key={project.id} x1={location.x} y1={location.y} x2={position.x} y2={position.y}/> : null)}
-    </svg>
+    {snapshot && year && <ImpactMapControls snapshot={snapshot} year={year} indicator={indicatorId}
+      onIndicator={setIndicator} onYear={onImpactYear ?? (value => setLocalYear({ runId: snapshot.runId, year: value }))}
+      districts={mapDistricts} district={districtId ?? null} onDistrict={chooseDistrict}/>}
+    <div className={`sim-project-map__layout${dockedId ? " sim-project-map__layout--impact" : ""}`}>
+      <div className="sim-project-map__map-column">
+        <div className="sim-project-map__stage" ref={container}>
+          <svg className="sim-project-map__geography" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true"
+            onClick={() => { if (!impact && activeId) dismiss(activeId); }}>
+            {impact && <defs><pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill={impactColor(null, visibleImpactScale)}/><path d="M0 0V6" stroke="#a7b1bf" strokeWidth="1.3"/>
+            </pattern></defs>}
+            {paths?.map(path => {
+              const metric = impact?.districts.get(path.id);
+              return <path className={"sim-project-map__district" + (impact ? " sim-project-map__district--interactive" : "")}
+                key={path.id} d={path.d} fill={impact ? drilled ? path.id === districtId ? "#c5d5e1" : "#e8edf3"
+                  : impactFill(metric, visibleImpactScale, patternId) : path.color} fillRule="evenodd"
+                data-impact-level={impact ? "kecamatan" : undefined} data-region-id={path.id}
+                data-impact-value={impact ? impactValue(metric) ?? "" : undefined} data-impact-status={impact ? metric?.status ?? "unknown" : undefined}
+                onClick={impact ? event => { event.stopPropagation(); chooseDistrict(path.id); } : undefined}>
+                <title>{impact ? polygonTitle(path.name, metric) : path.name}</title>
+              </path>;
+            })}
+            {villagePaths?.map(path => {
+              const metric = impact?.villages.get(path.id);
+              return <path className="sim-project-map__village" key={path.id} d={path.d} fill={impactFill(metric, visibleImpactScale, patternId)}
+                fillRule="evenodd" data-impact-level="desa" data-region-id={path.id} data-impact-value={impactValue(metric) ?? ""}
+                data-impact-status={metric?.status ?? "unknown"} data-selected={selectedVillage?.id === path.id || undefined}
+                onClick={() => setVillageId(path.id)}><title>{polygonTitle(path.name, metric)}</title></path>;
+            })}
+            {paths && !drilled && labels.map(label => {
+              const [longitude, latitude] = label.coordinates;
+              const { x, y } = frame.toScreen(longitude, latitude);
+              return <text className={"sim-project-map__geolabel" + ("sea" in label ? " sim-project-map__geolabel--sea" : "")}
+                key={label.name} x={x} y={y}>{label.name}</text>;
+            })}
+            {markers.map(({ project, location, position }) => location.x !== position.x || location.y !== position.y
+              ? <line className="sim-project-map__leader" key={project.id} x1={location.x} y1={location.y} x2={position.x} y2={position.y}/> : null)}
+          </svg>
 
-    {!placing && <p className="sim-project-map__guide" id={usageId}>Pilih penanda untuk membuka proyek.</p>}
-    {!paths && <p className="sim-project-map__status" role="status">
-      {loadFailed ? "Batas kecamatan belum tersedia." : "Memuat batas kecamatan…"}
-    </p>}
+          {!placing && <p className="sim-project-map__guide" id={usageId} aria-live="polite">
+            {selectedVillage ? <><strong>{selectedVillage.nama} · {districtFeature?.properties.nama}</strong>
+              <span>{indicator.label} · {formatImpact(villageMetric)}</span></>
+              : impact ? drilled ? "Pilih desa/kelurahan pada peta atau daftar." : "Pilih kecamatan untuk melihat dampak per desa."
+                : "Pilih penanda untuk membuka proyek."}
+          </p>}
+          {!paths && <p className="sim-project-map__status" role="status">
+            {loadFailed ? "Batas kecamatan belum tersedia." : "Memuat batas kecamatan…"}
+          </p>}
+          {drilled && !villageBoundaries && <p className="sim-project-map__status" role="status">
+            {villagesFailed ? "Batas desa belum tersedia. Rincian nilai tersedia di bawah peta." : "Memuat batas desa…"}
+          </p>}
 
-    {markers.map(({ project, position, color }) => <Fragment key={project.id}>
-      <button type="button" className="sim-project-map__marker" data-project-id={project.id}
-        style={{ left: position.x, top: position.y, "--project-pin": color } as CSSProperties}
-        aria-label={project.name} aria-pressed={!placing && selectedId === project.id} aria-expanded={activeId === project.id}
-        aria-controls={activeId === project.id ? cardId : undefined} disabled={placing}
-        onPointerEnter={event => { if (event.pointerType !== "touch") showPreview(project.id); }}
-        onPointerLeave={hidePreview}
-        onFocus={event => {
-          if (event.currentTarget.matches(":focus-visible")) {
-            clearTimeout(lastPointerLeave.current);
-            setHovered(null);
-            setFocused(project.id);
-          }
-        }}
-        onBlur={event => { if (!card.current?.contains(event.relatedTarget)) setFocused(null); }}
-        onClick={() => select(project.id)}><span aria-hidden="true"/></button>
-      {activeId === project.id && <div className="sim-project-map__popover" id={cardId} ref={card}
-        style={cardPosition(position, size, cardHeight)} role="region" aria-label={`Ringkasan ${project.name}`}
-        onPointerEnter={event => { if (event.pointerType !== "touch") showPreview(project.id); }} onPointerLeave={hidePreview}
-        onFocus={() => setFocused(project.id)} onBlur={event => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
-        }}>
-        <button type="button" className="sim-project-map__close" onClick={() => dismiss(true)} aria-label="Tutup ringkasan proyek"><X size={15} aria-hidden="true"/></button>
-        {renderInfo(project.id)}
+          {markers.map(({ project, position, color }) => <Fragment key={project.id}>
+            <button type="button" className="sim-project-map__marker" data-project-id={project.id}
+              style={{ left: position.x, top: position.y, "--project-pin": color } as CSSProperties}
+              aria-label={project.name} aria-pressed={!placing && selectedId === project.id}
+              aria-expanded={previewId === project.id || dockedId === project.id}
+              aria-controls={previewId === project.id ? cardId : dockedId === project.id ? `${cardId}-selected` : undefined} disabled={placing}
+              onPointerEnter={event => { if (event.pointerType !== "touch") showPreview(project.id); }}
+              onPointerLeave={hidePreview}
+              onFocus={event => {
+                if (event.currentTarget.matches(":focus-visible")) {
+                  clearTimeout(lastPointerLeave.current);
+                  setHovered(null);
+                  setFocused(project.id);
+                }
+              }}
+              onBlur={event => { if (!card.current?.contains(event.relatedTarget)) setFocused(null); }}
+              onClick={() => select(project.id)}><span aria-hidden="true"/></button>
+            {previewId === project.id && <div className="sim-project-map__popover" id={cardId} ref={card}
+              style={cardPosition(position, size, cardHeight)} role="region" aria-label={`Ringkasan ${project.name}`}
+              onPointerEnter={event => { if (event.pointerType !== "touch") showPreview(project.id); }} onPointerLeave={hidePreview}
+              onFocus={() => setFocused(project.id)} onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
+              }}>
+              <button type="button" className="sim-project-map__close" onClick={() => dismiss(project.id, true)} aria-label="Tutup ringkasan proyek"><X size={15} aria-hidden="true"/></button>
+              {renderInfo(project.id)}
+            </div>}
+          </Fragment>)}
+
+          {placementReady && <>
+            <button className="sim-project-map__placement" type="button" ref={placementButton}
+              aria-label="Pilih koordinat tapak. Gunakan tombol panah untuk menggeser penanda, lalu Enter untuk memilih."
+              onClick={choosePoint} onKeyDown={moveAim}/>
+            <span className="sim-project-map__aim" aria-hidden="true" style={{ left: aimPosition.x, top: aimPosition.y }}/>
+            {placementNote && <p className="sim-project-map__status" role="status">{placementNote}</p>}
+          </>}
+
+          {!impact && <div className="sim-project-map__legend" role="group" aria-label="Legenda peta">
+            <span><i className="sim-project-map__legend-pin" aria-hidden="true"/> Lokasi proyek</span>
+            <span><i className="sim-project-map__legend-district" aria-hidden="true"/> Batas kecamatan</span>
+            <small className="sim-project-map__source">Badan Informasi Geospasial (BIG), olahan Atlas Kendal</small>
+          </div>}
+        </div>
+        {impact && snapshot && <ImpactMapLegend basis={impactBasis} district={drilled} scope={indicator.scope}
+          unit={"unit" in indicator ? indicator.unit : `Rp miliar ADHK ${snapshot.priceBaseYear}`}
+          scale={visibleImpactScale} residual={impact.residual} county={impact.county} unmatchedCount={impact.unmatchedCount}
+          versionChanged={Boolean(snapshot.geographyVersion && snapshot.geographyVersion !== geographyVersion)}/>}
+      </div>
+      {dockedId && selectedProject && <div className="sim-project-map__docked" id={`${cardId}-selected`}
+        role="region" aria-label={`Ringkasan ${selectedProject.name}`}>
+        <button type="button" className="sim-project-map__close" onClick={() => dismiss(dockedId, true)} aria-label="Tutup ringkasan proyek"><X size={15} aria-hidden="true"/></button>
+        {renderInfo(dockedId)}
       </div>}
-    </Fragment>)}
-
-    {placementReady && <>
-      <button className="sim-project-map__placement" type="button" ref={placementButton}
-        aria-label="Pilih koordinat tapak. Gunakan tombol panah untuk menggeser penanda, lalu Enter untuk memilih."
-        onClick={choosePoint} onKeyDown={moveAim}/>
-      <span className="sim-project-map__aim" aria-hidden="true" style={{ left: aimPosition.x, top: aimPosition.y }}/>
-      {placementNote && <p className="sim-project-map__status" role="status">{placementNote}</p>}
-    </>}
-
-    <div className="sim-project-map__legend" role="group" aria-label="Legenda peta">
-      <span><i className="sim-project-map__legend-pin" aria-hidden="true"/> Lokasi proyek</span>
-      <span><i className="sim-project-map__legend-district" aria-hidden="true"/> Batas kecamatan</span>
-      <small className="sim-project-map__source">Badan Informasi Geospasial (BIG), olahan Atlas Kendal</small>
     </div>
+    {districtFeature && districtId && impact && <ImpactMapDistrict name={districtFeature.properties.nama}
+      villages={villageList} metric={impact.districts.get(districtId)} values={impact.villages}
+      selectedVillage={selectedVillage?.id} onVillage={setVillageId} onBack={closeDistrict}/>}
   </div>;
+}
+
+function impactFill(metric: MapMetric | undefined, scale: ReturnType<typeof impactScale>, patternId: string) {
+  const value = impactValue(metric);
+  return value === null ? `url(#${patternId})` : impactColor(value, scale);
+}
+
+function polygonTitle(name: string, metric?: MapMetric) {
+  return `${name} · ${formatImpact(metric)}${impactValue(metric) === null ? "" : ` · ${impactStatus(metric)}`}`;
 }

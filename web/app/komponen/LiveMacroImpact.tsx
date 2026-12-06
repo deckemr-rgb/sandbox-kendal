@@ -42,8 +42,8 @@ export function rememberLiveImpact(result: LiveImpact) {
 
 const hasSignal = (row: RegionalYear) => Object.values(row.county).some(value => value !== 0);
 
-export function LiveMacroImpact({ result, pending, message, inCalculator = false, onIndirectLayer, showIndirect, calibration }: {
-  result?: LiveImpact; pending?: boolean; message?: string; inCalculator?: boolean;
+export function LiveMacroImpact({ result, pending, message, inCalculator = false, example = false, onIndirectLayer, showIndirect, calibration }: {
+  result?: LiveImpact; pending?: boolean; message?: string; inCalculator?: boolean; example?: boolean;
   onIndirectLayer?: (layer?: IndirectLayer) => void; showIndirect?: boolean;
   calibration?: PortCalibration;
 }) {
@@ -55,13 +55,15 @@ export function LiveMacroImpact({ result, pending, message, inCalculator = false
   const regions = row?.districts ?? [];
   const filter = regions.some(item => item.id === district) ? district : "";
   const cells = (item: ImpactMeasures) => <><td>{number(item.pdrb_delta)}</td><td>{number(item.construction_fte_years)}</td><td>{number(item.operation_fte)}</td></>;
-  return <section className="live-macro" aria-label={inCalculator ? "Pratinjau simulasi terakhir" : "Dampak makro langsung"}>
-    <h3>{inCalculator ? "Pratinjau simulasi terakhir di tab ini" : "Dampak makro langsung"}</h3>
+  const label = example ? "Contoh bawaan · proyeksi PH1" : inCalculator ? "Pratinjau simulasi terakhir" : "Dampak makro langsung";
+  return <section className="live-macro" aria-label={label}>
+    <h3>{inCalculator && !example ? `${label} di tab ini` : label}</h3>
     {pending && <p role="status">Memperbarui dampak ekonomi…</p>}
     {!row && !pending && <p role="status">{message ?? "Isi asumsi ekonomi untuk melihat perubahan PDRB dan pekerjaan di sini."}</p>}
     {row && result && spatial && <>
       <p>{result.input.scenario_name || (result.scenario_origin === "built_in_example" ? "Pelabuhan Kendal · data kajian" : "Asumsi skenario")}
         {result.status === "partial" && " · hasil parsial"}</p>
+      {example && <p className="live-macro-note">Estimasi skenario dengan kalender FS, acuan statistik BPS, dan asumsi presentasi. <a href="/atlas/simulasi#simulasi-makro">Buka dasar angka dan asumsi</a></p>}
       <div className="live-macro-select">
         <label>Tahun dampak wilayah<select value={row.year} onChange={event => setSelectedYear(Number(event.target.value))}>
           {spatial.years.map(item => <option key={item.year}>{item.year}</option>)}
@@ -95,14 +97,36 @@ export function LiveMacroImpact({ result, pending, message, inCalculator = false
   </section>;
 }
 
-export function LinkedMacroImpact() {
-  const [result, setResult] = useState<LiveImpact>();
+type LinkedImpactState = { kind: "pending" | "unavailable" } | { kind: "example" | "session"; result: LiveImpact };
+
+export function LinkedMacroImpact({ loadExample }: { loadExample: (signal: AbortSignal) => Promise<LiveImpact> }) {
+  const [state, setState] = useState<LinkedImpactState>({ kind: "pending" });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    try { const saved = sessionStorage.getItem(storageKey); if (saved) setResult(JSON.parse(saved) as LiveImpact); }
-    catch { /* The standalone calculator still works. */ }
-  }, []);
-  return <div id="simulasi-terakhir"><LiveMacroImpact result={result} inCalculator
-    message="Jalankan atau ubah skenario untuk menampilkan hasilnya di sini."/>
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      const result = saved ? JSON.parse(saved) as LiveImpact : null;
+      if (result?.input && Array.isArray(result.years) && (result.spatial || result.indirect)) {
+        setState({ kind: "session", result });
+        return;
+      }
+    } catch { /* The built-in preview works without session storage. */ }
+
+    const controller = new AbortController();
+    loadExample(controller.signal).then(result => {
+      if (!controller.signal.aborted) setState({ kind: "example", result });
+    }).catch(() => {
+      if (!controller.signal.aborted) setState({ kind: "unavailable" });
+    });
+    return () => controller.abort();
+  }, [attempt, loadExample]);
+
+  return <div id="simulasi-terakhir"><LiveMacroImpact result={"result" in state ? state.result : undefined}
+    inCalculator example={state.kind !== "session"} pending={state.kind === "pending"}
+    message="Pratinjau PH1 belum tersedia."/>
+    {state.kind === "unavailable" && <button type="button" onClick={() => {
+      setState({ kind: "pending" }); setAttempt(value => value + 1);
+    }}>Muat ulang pratinjau PH1</button>}
     <p><a href="/atlas/simulasi">Buka Simulasi proyek dan kebijakan</a></p>
   </div>;
 }

@@ -3,6 +3,16 @@
 .kd-macro .km-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 24px; padding: 4px 9px;
   background: #e6f3ee; color: #125347; font-weight: 650; font-size: .8rem; }
 .kd-macro .km-context { color: #435e65; font-size: .86rem; display: grid; gap: 4px; }
+.kd-macro .km-port-evidence { min-width: 0; display: grid; gap: 10px; margin-block: 12px; }
+.kd-macro .km-port-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.kd-macro .km-port-header h3 { margin: 0; color: #164d44; }
+.kd-macro .km-port-highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; margin: 0; }
+.kd-macro .km-port-highlights div { min-width: 0; padding: 9px; border: 1px solid #dbe8e4; border-radius: 8px; background: #f5faf8; }
+.kd-macro .km-port-highlights dt, .kd-macro .km-port-highlights small { color: #435e65; font-size: .8rem; }
+.kd-macro .km-port-highlights dd { margin: 3px 0; color: #164d44; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kd-macro .km-port-table { margin-block: 8px; }
+.kd-macro .km-port-notes { color: #374f55; font-size: .86rem; }
+.kd-macro .km-port-notes li + li { margin-top: 7px; }
 .kd-macro .km-fieldset { min-width: 0; border: 1px solid #d4e2de; border-radius: 9px; margin: 0; padding: 10px; }
 .kd-macro .km-fieldset legend, .kd-macro .km-sources summary { color: #164d44; font-weight: 700; }
 .kd-macro .km-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px; align-items: end; }

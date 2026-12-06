@@ -6,7 +6,8 @@ import { MacroPanel } from "../../komponen/MacroPanel";
 import { portExample } from "../../katalog/model";
 import { indexBoundaries, pointDistribution, type Boundaries, type RegionalDistribution } from "../../katalog/spatial";
 import { CountyBaseline } from "./county-baseline";
-import { calculatePort, calculatePortIllustration, snapshotFromResult, type ProjectSnapshot } from "./project-calculation";
+import { calculatePort, calculatePortIllustration, calculatePortPresentation, snapshotFromResult, type ProjectSnapshot } from "./project-calculation";
+import { portPresentationAllocationNote } from "./port-presentation";
 import ProjectForm, { type SavedProject, type ProjectLocation } from "./project-form";
 import ProjectMap from "./project-map";
 import { ProjectInfo } from "./project-info";
@@ -59,7 +60,7 @@ function AdvancedEconomy({ mode, location, onPick, onClear, onClose, onRun }: {
       <span>{location ? latitude?.toFixed(5) + ", " + longitude?.toFixed(5) : "Cakupan seluruh Kabupaten Kendal"}</span></div>}
     <MacroPanel projectType={port ? "pelabuhan" : "kebijakan"} projectName={port ? example.name : name.trim() || undefined}
       scenarioKind={port ? "project" : "policy"} locationInvalid={!distribution} placement={location ?? undefined}
-      distribution={distribution} previewActive previewTarget={target}
+      distribution={distribution} previewActive previewTarget={target} portPresentation={port}
       onCalculated={result => onRun(port ? example.name : name.trim() || "Usulan kebijakan", snapshotFromResult(result, port ? example.name : name.trim() || "Usulan kebijakan"))}/>
     <div ref={setTarget}/>
   </section>;
@@ -71,7 +72,10 @@ export function SimulatorWorkspace() {
   const [portError, setPortError] = useState("");
   const [illustration, setIllustration] = useState<ProjectSnapshot>();
   const [showIllustration, setShowIllustration] = useState(false);
-  const [showStudy, setShowStudy] = useState(false);
+  const [portMode, setPortMode] = useState<"study" | "presentation" | "saved">();
+  const [presentation, setPresentation] = useState<ProjectSnapshot>();
+  const [presentationError, setPresentationError] = useState("");
+  const [yearChoice, setYearChoice] = useState<{pin:string; run:string; year:number}>();
   const [illustrationBusy, setIllustrationBusy] = useState(false);
   const [illustrationError, setIllustrationError] = useState("");
   const illustrationRequest = useRef<AbortController | null>(null);
@@ -128,6 +132,24 @@ export function SimulatorWorkspace() {
 
   const portPin = pins.find(item => item.id === example.id);
   const projects: Pin[] = [{ ...example, snapshot: portPin?.snapshot ?? port }, ...pins.filter(item => item.id !== example.id)];
+  const mode = portMode === "saved" && !portPin ? "presentation" : portMode ?? (portPin ? "saved" : selected === example.id ? "presentation" : "study");
+  const usePresentation = mode === "presentation" && !showIllustration;
+  useEffect(() => {
+    if (!usePresentation || (selected !== example.id && portMode !== "presentation") || presentation) return;
+    const controller = new AbortController();
+    setPresentationError("");
+    calculatePortPresentation(controller.signal).then(result => {
+      if (!controller.signal.aborted) setPresentation(result);
+    }).catch(() => { if (!controller.signal.aborted) setPresentationError("Proyeksi presentasi gagal dimuat."); });
+    return () => controller.abort();
+  }, [selected, portMode, usePresentation, presentation, attempt]);
+
+  const activePort = showIllustration ? illustration : mode === "presentation" ? presentation : mode === "saved" ? portPin?.snapshot : port;
+  const activeSnapshot = selected === example.id ? activePort : projects.find(pin => pin.id === selected)?.snapshot;
+  const impactYear = selected === yearChoice?.pin && activeSnapshot?.runId === yearChoice?.run ? yearChoice?.year : activeSnapshot?.defaultYear;
+  function chooseYear(year: number) {
+    if (selected && activeSnapshot) setYearChoice({pin:selected, run:activeSnapshot.runId, year});
+  }
   const scroll = (el: HTMLDivElement | null) => requestAnimationFrame(() => el?.scrollIntoView({block:"nearest"}));
 
   function startForm(existing?: SavedProject) {
@@ -159,14 +181,23 @@ export function SimulatorWorkspace() {
     if (!pin) return null;
     const isPort = id === example.id;
     const illustrative = isPort && showIllustration && illustration;
-    return <ProjectInfo key={id + (illustrative ? "-uji" : showStudy ? "-fs" : "")} name={pin.name} snapshot={illustrative ? {...illustrative, port:port?.port} : isPort && showStudy ? port : pin.snapshot} isPort={isPort}
-      portScenario={(Boolean(portPin) && !showStudy) || Boolean(illustrative)} investment={pin.input?.investment}
-      illustrationControl={isPort && <div className="sp-illustration"><button type="button" disabled={illustrationBusy} aria-pressed={!!illustrative} onClick={() => void toggleIllustration()}>
+    const portToShow = activePort ? {...activePort, port:activePort.port ?? port?.port} : undefined;
+    return <ProjectInfo key={id + (isPort ? illustrative ? "-uji" : "-" + mode : "")} name={pin.name} snapshot={isPort ? portToShow : pin.snapshot} isPort={isPort}
+      selectedYear={selected === id ? impactYear : undefined} onYear={selected === id ? chooseYear : undefined}
+      presentation={isPort && usePresentation} portScenario={mode !== "study" || !!illustrative} investment={pin.input?.investment}
+      illustrationControl={isPort && <div className="sp-illustration">
+        {!illustrative && <label>Dasar angka Pelabuhan<select value={mode} onChange={e => {
+          setPortMode(e.target.value as typeof mode); setSelected(example.id);
+        }}><option value="presentation">Proyeksi presentasi · FS dan BPS</option><option value="study">Data kajian awal</option>
+          {portPin && <option value="saved">Hasil simulasi tersimpan</option>}</select></label>}
+        <button type="button" disabled={illustrationBusy} aria-pressed={!!illustrative} onClick={() => {
+          if (!selected && !portMode) setPortMode(mode);
+          setSelected(example.id); void toggleIllustration();
+        }}>
         {illustrationBusy ? "Menghitung…" : illustrative ? "Kembali ke hasil sebelumnya" : "Coba asumsi uji"}</button>
-        {!illustrative && portPin && <button type="button" onClick={() => setShowStudy(v => !v)}>{showStudy ? "Lihat hasil simulasi tersimpan" : "Lihat data kajian awal"}</button>}
         {illustrationError && <span role="alert">{illustrationError}</span>}</div>}
       illustrative={Boolean(illustrative)}
-      error={isPort ? portError : undefined} onRetry={() => setAttempt(n => n + 1)}
+      error={isPort ? usePresentation ? presentationError : portError : undefined} onRetry={() => setAttempt(n => n + 1)}
       actionLabel={isPort ? "Buka data dan asumsi" : "Ubah proyek"}
       onOpen={isPort ? () => showAdvanced("port") : pin.input ? () => startForm(pin as SavedProject) : undefined}/>;
   }
@@ -190,6 +221,10 @@ export function SimulatorWorkspace() {
         <div className="sp-map-head"><div><MapPin size={17}/><h2>Peta proyek</h2></div><span>Kabupaten Kendal</span></div>
         {placing && <div className="sp-picking" role="status">Pilih lokasi pada peta Kendal.<button type="button" onClick={() => finishPlacing()}>Batal memilih</button></div>}
         <ProjectMap projects={projects} selectedId={selected} onSelect={setSelected} renderInfo={info} placing={!!placing}
+          impactSnapshot={activeSnapshot} impactYear={impactYear} onImpactYear={chooseYear}
+          impactBasis={selected === example.id ? showIllustration ? "Ilustrasi uji. Bobot desa mengikuti asumsi contoh." : usePresentation
+            ? portPresentationAllocationNote
+            : mode === "study" ? "Data kajian awal Pelabuhan Kendal." : activeSnapshot?.allocationNote ?? "Hasil simulasi tersimpan." : activeSnapshot?.allocationNote ?? "Hasil perhitungan proyek terpilih."}
           onPlace={(latitude, longitude) => finishPlacing({latitude,longitude})}/>
       </div>
     </div>
@@ -203,7 +238,7 @@ export function SimulatorWorkspace() {
       {advanced && <AdvancedEconomy key={advanced} mode={advanced} location={advanced === "port" ? portLocation : policyLocation}
         onPick={() => requestPoint("policy")} onClear={() => setPolicyLocation(null)} onClose={() => {setAdvanced(null); addButton.current?.focus();}}
         onRun={(name, snapshot) => {
-          if (advanced === "port") { setShowStudy(false); setShowIllustration(false); save({...example, snapshot:{...snapshot, port:port?.port}}); }
+          if (advanced === "port") { setPortMode("saved"); setShowIllustration(false); save({...example, snapshot:{...snapshot, port:port?.port}}); }
           else if (policyLocation) { policyId.current ||= crypto.randomUUID(); save({id:policyId.current, name, ...policyLocation, policy:true, snapshot}); }
           else setMessage("Hasil kebijakan skala kabupaten tersedia di rincian tahunan.");
         }}/>}

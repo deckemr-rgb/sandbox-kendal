@@ -1,11 +1,13 @@
 import geography from "../../../../contracts/county/geography-index.json";
 import type { IndirectYear } from "../../komponen/IndirectImpact";
 import { indirectInput, portIndirectTest } from "../../komponen/IndirectInputs";
+import type { EvidenceQuality } from "../../komponen/port-calibration";
 import { rememberLiveImpact, type LiveImpact } from "../../komponen/LiveMacroImpact";
 import { portExample } from "../../katalog/model";
 import { indexBoundaries, pointDistribution, type Boundaries } from "../../katalog/spatial";
 import { countyExtent, geographyVersion, type LonLat } from "../../wilayah-data/map-revc-contract";
 import { portIllustrationActivity, portIllustrationName } from "./port-illustration";
+import { buildPortPresentation, portPresentationName } from "./port-presentation";
 
 const endpoint = "/api/v3/kendal/macro";
 const districtNames = new Map(geography.kecamatan.map(row => [row.id, row.nama]));
@@ -30,12 +32,14 @@ export const defaultProjectInput: ProjectInput = {
 
 export type ProjectMetric = {
   id: string; label: string; value: number | null; unit: string; status: "projected" | "recorded" | "unknown"; note?: string;
+  quality?: EvidenceQuality;
 };
 export type ProjectLocalEffect = {
   id: string; name: string; districtName?: string; allocationShare?: number; metrics: ProjectMetric[];
 };
 export type ProjectYear = {
   year: number; macro: ProjectMetric[]; trickleDown: ProjectMetric[]; localEffects: ProjectLocalEffect[];
+  districtEffects?: ProjectLocalEffect[]; unallocatedMetrics?: ProjectMetric[];
 };
 export type ProjectPort = {
   phaseId: string; constructionStartYear: number; operationYear: number; capacityTonnesPerYear: number;
@@ -44,7 +48,7 @@ export type ProjectPort = {
 };
 export type ProjectSnapshot = {
   name: string; runId: string; snapshotId: string; priceBaseYear: number; geographyVersion?: string;
-  defaultYear: number; years: ProjectYear[]; limitations: string[]; port?: ProjectPort;
+  defaultYear: number; years: ProjectYear[]; limitations: string[]; port?: ProjectPort; allocationNote?: string;
 };
 
 type Numeric = number | string | null;
@@ -186,14 +190,15 @@ function firstRound(row: AnnualInput | undefined, shares: IndirectShares) {
   };
 }
 
-function localFlows(values: Partial<IndirectYear["county"]> | undefined, unit: string, missing: string, coverage?: IndirectYear["import_coverage"]) {
+function localFlows(values: Partial<IndirectYear["county"]> | undefined, unit: string, missing: string,
+  coverage?: IndirectYear["import_coverage"], quality?: IndirectYear["county_quality"]) {
   return localFlowDefinitions.map(([key, id, label, importKind]) => {
     const imported = Boolean(coverage?.[importKind]);
     const recorded = imported && (key === "supplier_sales" || key === "sme_sales" || key === "household_total_income");
     const note = recorded ? "Jumlah tercatat dalam cakupan impor."
       : imported && key === "supplier_va" ? "Estimasi dari transaksi impor dan rasio BPS."
         : imported && key === "household_local_spending" ? "Estimasi dari upah impor dan asumsi porsi belanja." : undefined;
-    return measure(id, label, values?.[key], unit, missing, recorded, note);
+    return {...measure(id, label, values?.[key], unit, missing, recorded, note), quality:quality?.[key]};
   });
 }
 
@@ -229,7 +234,7 @@ export function snapshotFromResult(result: ProjectSimulationResult, fallbackName
     runId: result.run_id, snapshotId: result.snapshot_id, priceBaseYear: result.price_base_year,
     geographyVersion: (result.input.context as { geography_version?: string } | undefined)?.geography_version,
     defaultYear: quick?.year ?? Math.min(...(importYears.length ? importYears : activeYears.length ? activeYears : years)),
-    limitations,
+    limitations, allocationNote:result.input.indirect?.evidence_note,
     years: years.map(year => {
       const row = byMacro.get(year);
       const regional = bySpatial.get(year);
@@ -238,29 +243,33 @@ export function snapshotFromResult(result: ProjectSimulationResult, fallbackName
       const pdrbGap = row ? port ? activePriceGap : amountsGap : "Tahun ini berada di luar periode simulasi makro.";
       const workGap = port ? portJobsGap : "Isi ekuivalen pekerjaan konstruksi pada tahun yang dipilih.";
       const flowGap = port ? portTrickleGap : "Data transaksi, upah, atau asumsi yang diperlukan belum tersedia.";
-      const trickleDown = localFlows(sourceFlows, unit, flowGap, indirect?.import_coverage);
-      const localEffects = new Map<string, ProjectLocalEffect>();
-      for (const item of regional?.villages ?? []) {
-        const metrics = directLocal(item, unit, pdrbGap, workGap);
-        localEffects.set(item.id, { id: item.id, name: item.name, allocationShare: item.weight,
-          districtName: item.district_id ? districtNames.get(item.district_id) : undefined, metrics: quick ? metrics.slice(0, 2) : metrics });
+      const trickleDown = localFlows(sourceFlows, unit, flowGap, indirect?.import_coverage, indirect?.county_quality);
+      function regionResults(level: "villages" | "districts") {
+        const rows = new Map<string, ProjectLocalEffect>();
+        for (const item of regional?.[level] ?? []) {
+          const metrics = directLocal(item, unit, pdrbGap, workGap);
+          rows.set(item.id, {id:item.id, name:item.name, allocationShare:item.weight,
+            districtName:item.district_id ? districtNames.get(item.district_id) : undefined, metrics:quick ? metrics.slice(0, 2) : metrics});
+        }
+        for (const item of indirect?.[level] ?? []) {
+          const existing = rows.get(item.id);
+          const flows = localFlows(item.values, unit, flowGap, indirect?.import_coverage, item.quality_by_metric);
+          rows.set(item.id, {id:item.id, name:item.name, allocationShare:existing?.allocationShare,
+            districtName:item.district_id ? districtNames.get(item.district_id) : undefined, metrics:[...existing?.metrics ?? [], ...flows]});
+        }
+        return [...rows.values()];
       }
-      for (const item of indirect?.villages ?? []) {
-        const metrics = localFlows(item.values, unit, flowGap, indirect?.import_coverage);
-        const existing = localEffects.get(item.id);
-        localEffects.set(item.id, { id: item.id, name: item.name, allocationShare: existing?.allocationShare,
-          districtName: item.district_id ? districtNames.get(item.district_id) : undefined, metrics: [...existing?.metrics ?? [], ...metrics] });
-      }
+      const localEffects = regionResults("villages");
       const residual = [
         ...(regional ? directLocal(regional.unallocated, unit, pdrbGap, workGap).slice(0, quick ? 2 : 3) : []),
         ...((indirect || quick) ? localFlows(indirect?.unallocated ?? sourceFlows, unit, flowGap) : []),
       ];
       if (residual.some(metric => metric.value !== null && metric.value !== 0)) {
-        localEffects.set("unallocated", { id: "unallocated", name: "Belum teralokasi", metrics: residual });
+        localEffects.push({ id: "unallocated", name: "Belum teralokasi", metrics: residual });
       }
 
       return {
-        year, localEffects: [...localEffects.values()],
+        year, localEffects, districtEffects:regionResults("districts"), unallocatedMetrics:residual,
         macro: [
           measure("pdrbWithout", "PDRB tanpa proyek", row?.pdrb_without_real_idr_billion, unit, pdrbGap),
           measure("pdrbWith", "PDRB dengan proyek", row?.pdrb_with_real_idr_billion, unit, pdrbGap),
@@ -361,4 +370,20 @@ export async function calculatePortIllustration(signal?: AbortSignal): Promise<P
     indirect: indirectInput(portIndirectTest), ...location,
   }, signal, "preview");
   return snapshotFromResult(result, portIllustrationName);
+}
+
+let fixedPortLocation: Awaited<ReturnType<typeof locate>> | undefined;
+
+export async function previewPortPresentation(signal?: AbortSignal) {
+  const {payload} = buildPortPresentation();
+  const location = fixedPortLocation ?? await locate(portExample.coordinate, portExample.startYear, signal);
+  if (location.spatial.method === "point") fixedPortLocation = location;
+  const result = await simulate({...payload, ...location}, signal, "preview");
+  return {...result, years:result.years.map(row => ({...row, growth_delta_pp:amount(row.growth_delta_pp)}))};
+}
+
+export async function calculatePortPresentation(signal?: AbortSignal): Promise<ProjectSnapshot> {
+  const result = await previewPortPresentation(signal);
+  if (!signal?.aborted) rememberLiveImpact(result);
+  return snapshotFromResult(result, portPresentationName);
 }

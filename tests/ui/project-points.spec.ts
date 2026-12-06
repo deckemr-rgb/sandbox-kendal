@@ -11,6 +11,7 @@ test("peta proyek menampilkan contoh, menyimpan titik, dan memperbarui hasil", a
   if (info.project.name === "desktop") await example.hover();
   else await example.tap();
   const exampleCard = map.getByRole("region", {name:"Ringkasan Pelabuhan Kendal", exact:true});
+  if (info.project.name !== "desktop") await exampleCard.getByLabel("Dasar angka Pelabuhan").selectOption("study");
   await expect(exampleCard.getByText(/750.000 ton/)).toBeVisible({timeout:20000});
   await expect(exampleCard.getByText("Belum tersedia").first()).toBeVisible();
   await exampleCard.getByRole("button", {name:"Coba asumsi uji"}).click();
