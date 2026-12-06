@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IndirectImpact, type IndirectLayer, type IndirectResult } from "./IndirectImpact";
 import "./macro-live.css";
 
 export type ImpactMeasures = { pdrb_delta: number | null; construction_fte_years: number | null; operation_fte: number | null };
@@ -8,9 +9,11 @@ type Region = ImpactMeasures & { id: string; name: string; district_id?: string;
 type RegionalYear = { year: number; county: ImpactMeasures; unallocated: ImpactMeasures; districts: Region[]; villages: Region[] };
 export type LiveImpact = {
   scenario_origin: string; status: string; price_base_year: number;
-  input: { scenario_name?: string; scenario_kind?: "project" | "policy"; context?: { longitude: number; latitude: number } };
+  input: { scenario_name?: string; scenario_kind?: "project" | "policy"; context?: { longitude: number; latitude: number };
+    indirect?: {evidence_note?: string} };
   years: { year: number; growth_delta_pp: number | null }[];
   spatial?: { method: "footprint" | "point" | "countywide" | "unlocated"; years: RegionalYear[] };
+  indirect?: IndirectResult;
 };
 
 const storageKey = "kendal:live-macro-impact:v1";
@@ -28,14 +31,15 @@ export function rememberLiveImpact(result: LiveImpact) {
   try {
     sessionStorage.setItem(storageKey, JSON.stringify({ scenario_origin: result.scenario_origin, status: result.status,
       price_base_year: result.price_base_year, input: result.input,
-      years: result.years.map(({year, growth_delta_pp}) => ({year, growth_delta_pp})), spatial: result.spatial }));
+      years: result.years.map(({year, growth_delta_pp}) => ({year, growth_delta_pp})), spatial: result.spatial, indirect: result.indirect }));
   } catch { /* Preview remains available on the simulation page. */ }
 }
 
 const hasSignal = (row: RegionalYear) => Object.values(row.county).some(value => value !== 0);
 
-export function LiveMacroImpact({ result, pending, message, inCalculator = false, illustrative = false }: {
-  result?: LiveImpact; pending?: boolean; message?: string; inCalculator?: boolean; illustrative?: boolean;
+export function LiveMacroImpact({ result, pending, message, inCalculator = false, onIndirectLayer, showIndirect }: {
+  result?: LiveImpact; pending?: boolean; message?: string; inCalculator?: boolean;
+  onIndirectLayer?: (layer?: IndirectLayer) => void; showIndirect?: boolean;
 }) {
   const [selectedYear, setSelectedYear] = useState<number>();
   const [district, setDistrict] = useState("");
@@ -51,8 +55,7 @@ export function LiveMacroImpact({ result, pending, message, inCalculator = false
     {!row && !pending && <p role="status">{message ?? "Isi asumsi ekonomi untuk melihat perubahan PDRB dan pekerjaan di sini."}</p>}
     {row && result && spatial && <>
       <p>{result.input.scenario_name || (result.scenario_origin === "built_in_example" ? "Pelabuhan Kendal · data kajian" : "Asumsi skenario")}
-        {result.status === "partial" && " · hasil parsial"}
-        {illustrative && " · ilustrasi uji, angka ekonomi adalah asumsi"}</p>
+        {result.status === "partial" && " · hasil parsial"}</p>
       <div className="live-macro-select">
         <label>Tahun dampak wilayah<select value={row.year} onChange={event => setSelectedYear(Number(event.target.value))}>
           {spatial.years.map(item => <option key={item.year}>{item.year}</option>)}
@@ -78,8 +81,10 @@ export function LiveMacroImpact({ result, pending, message, inCalculator = false
         <tr><th scope="row">Belum teralokasi</th><td>—</td>{cells(row.unallocated)}</tr></tbody>
       </table></div>
       <p className="live-macro-note">Angka per wilayah merupakan estimasi dampak langsung skenario. FTE menunjukkan beban kerja ekuivalen penuh. Angka bertanda — membutuhkan data tambahan.</p>
-      {!inCalculator && <a href="/atlas/kalkulator-makro#simulasi-terakhir">Buka hasil di Kalkulator Makro</a>}
     </>}
+    {(showIndirect || result?.indirect) && <IndirectImpact row={result?.indirect?.years.find(item => item.year === row?.year)}
+      note={result?.input.indirect?.evidence_note} onLayer={onIndirectLayer}/>}
+    {row && !inCalculator && <a href="/atlas/kalkulator-makro#simulasi-terakhir">Buka hasil di Kalkulator Makro</a>}
   </section>;
 }
 

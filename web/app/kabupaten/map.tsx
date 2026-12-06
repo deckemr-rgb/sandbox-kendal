@@ -41,6 +41,7 @@ type MapExtensions = {
   imagery?: boolean;
   condition?: boolean;
   highlightedIds?: readonly string[];
+  regionLayer?: {title: string; year: number; values: Record<string, number | null>};
   maxZoom?: number;
 };
 const zeroColor = "#557483", missingColor = "#263a49", negativeColor = "#ef9d91";
@@ -83,7 +84,7 @@ function fallbackShape(geometry: Geometry) {
 }
 
 export function WilayahMap({level, rows, dimension, chosen, site, onSelect, presentation, overlay = emptyOverlay,
-  onObjectSelect, onPoint, onSiteDrag, onViewport, focus, atlasBuildings = false, imagery = false, condition = false, highlightedIds, maxZoom = 17}: {
+  onObjectSelect, onPoint, onSiteDrag, onViewport, focus, atlasBuildings = false, imagery = false, condition = false, highlightedIds, regionLayer, maxZoom = 17}: {
   level: Level; rows: MapRow[]; dimension: Dimension; chosen: string;
   site?: [number, number]; onSelect: (id: string) => void; presentation?: Presentation;
 } & MapExtensions) {
@@ -105,14 +106,15 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
   const [modelStatus, setModelStatus] = useState<ModelStatus>();
   const [catalog, setCatalog] = useState<AtlasCatalog>();
   const help = useId();
-  const spec = presentation ?? metrics[dimension];
+  const spec = regionLayer ? {title: `${regionLayer.title} · ${regionLayer.year}`, unit: "Rp miliar ADHK 2010", color: "#55e6c1"}
+    : presentation ?? metrics[dimension];
   const data = features?.level === level ? features.geo : undefined;
   const oldBoundaries = features?.level === level && features.offline;
   const { values, max, hasNegative } = useMemo(() => {
-    const values = new Map(rows.map(row => [row.id, row.values[dimension]]));
+    const values = new Map(regionLayer ? Object.entries(regionLayer.values) : rows.map(row => [row.id, row.values[dimension]]));
     const valid = [...values.values()].filter((value): value is number => value !== null && Number.isFinite(value));
     return { values, max: Math.max(0, ...valid.map(Math.abs)), hasNegative: valid.some(value => value < 0) };
-  }, [rows, dimension]);
+  }, [rows, dimension, regionLayer]);
   const marked = useMemo<Boundaries>(() => ({
     type: "FeatureCollection",
     features: (data?.features ?? []).map(feature => ({
@@ -120,10 +122,11 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       id: String(feature.id),
       properties: {
         ...feature.properties,
-        color: highlightedIds?.includes(String(feature.id)) ? "#fac865" : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
+        color: regionLayer && values.has(String(feature.id)) ? scaleColor(values.get(String(feature.id)) ?? null, max, spec.color)
+          : highlightedIds?.includes(String(feature.id)) ? "#fac865" : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
       },
     })),
-  }), [data, values, max, spec.color, condition, highlightedIds]);
+  }), [data, values, max, spec.color, condition, highlightedIds, regionLayer]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -428,17 +431,21 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       tileSize: 256, minzoom: 8, maxzoom: 17, bounds: countyExtent});
     map.addLayer({id: imagerySource, type: "raster", source: imagerySource,
       paint: {"raster-opacity": .85, "raster-fade-duration": 0}}, fillId);
-    map.setPaintProperty(fillId, "fill-opacity", .19);
     return () => {
       map.off("error", error);
       if (mapRef.current === map && map.getLayer(imagerySource)) {
         map.removeLayer(imagerySource);
         map.removeSource(imagerySource);
-        map.setPaintProperty(fillId, "fill-opacity", .58);
       }
       if (--imageryUsers === 0) maplibregl.removeProtocol(imageryProtocol);
     };
   }, [ready, offline, imagery]);
+
+  const thematic = Boolean(regionLayer);
+  useEffect(() => {
+    if (!ready || offline) return;
+    mapRef.current?.setPaintProperty(fillId, "fill-opacity", thematic ? .69 : imagery ? .19 : condition ? .4 : .58);
+  }, [ready, offline, imagery, condition, thematic]);
 
   function toggleTerrain() {
     const next = mode === "3d" ? "2d" : "3d";
@@ -459,8 +466,10 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
   const atlasLayers = [draw?.landmarks.length ? "bangunan" : "", draw?.trees ? "vegetasi" : ""].filter(Boolean);
   const sitePoint = site && picturePoint(...site);
   return <div className="kw-map-frame kc-map-frame" aria-describedby={help}>
-    <div className="kw-map" role="region" aria-label={condition ? "Peta kondisi Kabupaten Kendal" : "Peta dampak Kabupaten Kendal"} ref={container} hidden={offline}
+    <div className="kw-map" role="region" aria-label={!condition || regionLayer ? "Peta dampak Kabupaten Kendal" : "Peta kondisi Kabupaten Kendal"} ref={container} hidden={offline}
       data-map-mode={activeMode} data-atlas-landmarks={draw?.landmarks.length ? draw.landmarks.join(",") : undefined}
+      data-impact-level={regionLayer ? level : undefined}
+      data-impact-regions={regionLayer ? marked.features.filter(feature => values.has(String(feature.id))).length : undefined}
       data-atlas-building-lods={draw?.buildingLods.length ? draw.buildingLods.join(",") : undefined} data-atlas-vegetation={draw?.trees || undefined} data-atlas-canopy-tiles={draw?.canopyTiles.length ? draw.canopyTiles.join(",") : undefined}/>
     {offline && <svg viewBox="0 0 377 407" role="img" aria-label="Batas wilayah Kendal dua dimensi"
       onClick={onPoint ? event => {
@@ -516,11 +525,12 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       {activeMode === "3d" && modelStatus?.issue && <p role="status">Sebagian model Atlas gagal dimuat.</p>}
     </div>
     <div className="kc-map-footer">
-      {!condition && <div className="kc-map-legend" aria-label="Legenda peta">
+      {(!condition || regionLayer) && <div className="kc-map-legend" aria-label="Legenda peta">
         <strong>{spec.title} ({spec.unit})</strong>
         <div><i style={{ background: spec.color }}/>{max ? "+" + formatter.format(max) : "Positif"}
           {hasNegative && <><i style={{ background: negativeColor }}/>{formatter.format(-max)}</>}
           <i style={{ background: zeroColor }}/>0 <i style={{ background: missingColor }}/>Data kosong
+          {regionLayer && <><i style={{background: "#94c8aa"}}/>Tanpa bobot</>}
           <i style={{ background: "#fad276" }}/>Tapak</div>
       </div>
       }

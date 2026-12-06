@@ -18,6 +18,51 @@ def client(tmp_path):
 URL = "/v3/kendal/macro"
 
 
+def test_indirect_port_scenario_reconciles_independent_supply_and_residence_weights(client):
+    req = request(project_type="pelabuhan", construction=[{"year": 2027, "spend_real_idr_billion": 100,
+        "local_share": .6, "value_added_share": .5, "direct_fte_years": 40}], operation=[], counterfactual=[],
+        indirect={"sme_share": .5, "supplier_va_share": .4, "supplier_wage_share": .5,
+                  "project_wage_share": .4, "household_local_spend_share": .6,
+                  "distribution": [{"id": "33.24.08.2014", "supplier_share": .6, "household_share": 0},
+                                   {"id": "33.24.09.2010", "supplier_share": 0, "household_share": .8}]})
+    res = client.post(URL + "/preview", json=req)
+    assert res.status_code == 200, res.text
+    result = res.json()
+    y = result["indirect"]["years"][1]
+    assert result["years"][1]["pdrb_delta_real_idr_billion"] == 30
+    assert y["county"] == {"supplier_sales": 30, "sme_sales": 15, "supplier_va": 12,
+                            "household_supplier_income": 6, "household_total_income": 18,
+                            "household_local_spending": 10.8}
+    assert y["villages"][0]["values"]["supplier_sales"] == 18
+    assert y["districts"][1]["values"]["household_total_income"] == 14.4
+    assert y["unallocated"]["household_total_income"] == 3.6
+    saved = client.post(URL + "/simulate", json=req).json()
+    assert saved == result
+    assert client.post(URL + "/runs/" + saved["run_id"] + "/replay").json() == saved
+
+    invalid = deepcopy(req)
+    invalid["indirect"]["distribution"][1]["supplier_share"] = .5
+    assert client.post(URL + "/preview", json=invalid).json()["code"] == "invalid_indirect_distribution"
+
+
+def test_indirect_policy_micro_keeps_signed_losses_and_missing_supplier_data(client):
+    before = {"volume_units": 100_000, "unit_price_real_idr": 20_000, "inputs_real_idr_billion": 1,
+              "wages_real_idr_billion": .6, "local_input_share": .7}
+    after = before | {"inputs_real_idr_billion": .5, "wages_real_idr_billion": .4}
+    req = request(project_type="kebijakan", scenario_kind="policy", sector_id="P", construction=[], operation=[], counterfactual=[],
+        micro={"year": 2027, "unit": "layanan", "without": before, "with_scenario": after},
+        indirect={"sme_share": .5, "supplier_va_share": .4, "supplier_wage_share": .5,
+                  "project_wage_share": .4, "household_local_spend_share": .6, "distribution": []})
+    result = client.post(URL + "/preview", json=req).json()["indirect"]["years"][1]
+    assert result["county"]["supplier_sales"] == -.35
+    assert result["county"]["household_total_income"] == -.27
+    assert result["unallocated"] == result["county"]
+    del after["local_input_share"]
+    result = client.post(URL + "/preview", json=req).json()["indirect"]["years"][1]
+    assert result["county"]["supplier_sales"] is None
+    assert result["county"]["household_total_income"] is None
+
+
 def test_preview_reallocates_direct_effects_without_archiving_or_changing_county_total(client):
     spatial = {"method": "footprint", "villages": [{"id": "33.24.04.2009", "weight": .75}]}
     body = request(spatial=spatial, context={"longitude": 110.061, "latitude": -7.0683})

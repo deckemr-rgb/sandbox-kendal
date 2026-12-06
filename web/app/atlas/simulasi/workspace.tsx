@@ -8,6 +8,7 @@ import { makePlacement, placementGeometry } from "../../katalog/model";
 import { allocationAt, footprintDistribution, indexBoundaries, pointDistribution, type Boundaries } from "../../katalog/spatial";
 import { WilayahMap, type MapFocus } from "../../kabupaten/map";
 import { MacroPanel, type MacroPlacement } from "../../komponen/MacroPanel";
+import type { IndirectLayer } from "../../komponen/IndirectImpact";
 import { coordinate, countyExtent, type LonLat, type MapSnapshot } from "../../wilayah-data/map-revc-contract";
 
 const policyStock = (Object.keys(projectTypes) as ProjectType[]).flatMap(templatesFor);
@@ -55,6 +56,7 @@ function PolicyScenario({ mapActive }: { mapActive: boolean }) {
   const [geographyVersion, setGeographyVersion] = useState<string>();
   const [boundaries, setBoundaries] = useState<ReturnType<typeof indexBoundaries>>([]);
   const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
+  const [indirectLayer, setIndirectLayer] = useState<IndirectLayer>();
   const point = useMemo(() => policyCoordinate(longitude, latitude), [longitude, latitude]);
   const invalidPoint = !point && (longitude !== "" || latitude !== "");
   const template = policyStock.find(item => item.id === stock);
@@ -133,7 +135,8 @@ function PolicyScenario({ mapActive }: { mapActive: boolean }) {
         {placedModel?.error && <p className="katalog-error" role="status">{placedModel.error}</p>}
         {placedModel?.geometry && <p className="katalog-muted">Luas tapak {areaFormat.format(placedModel.geometry.areaM2)} m².</p>}
       </fieldset>}
-      {mapActive && <WilayahMap level="desa" rows={[]} dimension="social" chosen="" condition imagery={imagery} atlasBuildings maxZoom={21}
+      {mapActive && <WilayahMap level={indirectLayer?.level ?? "desa"} rows={[]} dimension="social" chosen="" condition imagery={imagery} atlasBuildings maxZoom={21}
+        regionLayer={indirectLayer}
         onSelect={() => {}} onPoint={move} onSiteDrag={move} site={point} focus={focus} highlightedIds={highlightedIds}
         overlay={showModel ? placedModel?.geometry?.overlay : undefined}/>}
       <div className="sim-policy-fields">
@@ -153,13 +156,14 @@ function PolicyScenario({ mapActive }: { mapActive: boolean }) {
         <label className="sim-imagery"><input type="checkbox" checked={imagery} onChange={event => setImagery(event.target.checked)}/> Citra Atlas</label>
         {placedModel?.geometry && <label className="sim-imagery"><input type="checkbox" checked={showModel}
           onChange={event => setShowModel(event.target.checked)}/> Tampilkan model kebijakan</label>}
+        {indirectLayer && <button className="kd-button" type="button" onClick={() => setFocus({key: Date.now(), center: [110.141, -6.974], zoom: 10.1, pitch: 35})}>Lihat sebaran kabupaten</button>}
       </div>
       <p className="katalog-muted">Lokasi menentukan sebaran langsung dampak. Asumsi kegiatan menentukan nilai total untuk Kabupaten Kendal.</p>
       <a href="#simulasi-makro-kebijakan">Ubah asumsi ekonomi kebijakan</a><div ref={setPreviewTarget}/>
     </section>
     <MacroPanel projectType="kebijakan" projectName={name.trim() || undefined} scenarioKind="policy"
       locationInvalid={invalidPoint} placementRequired={Boolean(template)} placement={template ? placedModel?.context : pointContext}
-      distribution={distribution} previewTarget={previewTarget} previewActive={mapActive}/>
+      distribution={distribution} previewTarget={previewTarget} previewActive={mapActive} onIndirectLayer={setIndirectLayer}/>
   </div>;
 }
 

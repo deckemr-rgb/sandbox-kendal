@@ -6,6 +6,8 @@ import { Activity, ArrowDownToLine, BarChart3, Database, Plus, RotateCw, Trash2 
 import { emptyMicro, microInput, MicroInputs, MicroResults, type MicroResult } from "../atlas/simulasi/micro";
 import type { RegionalDistribution } from "../katalog/spatial";
 import { LiveMacroImpact, rememberLiveImpact, type LiveImpact } from "./LiveMacroImpact";
+import { emptyIndirect, indirectInput, IndirectInputs, portIndirectTest } from "./IndirectInputs";
+import type { IndirectLayer } from "./IndirectImpact";
 import "./macro-panel.css";
 
 const endpoint = "/api/v3/kendal/macro";
@@ -169,10 +171,11 @@ function Sources({ rows }: { rows: Source[] }) {
 }
 
 export function MacroPanel({ projectType, projectName, placement, placementRequired = false, scenarioKind, locationInvalid,
-  distribution, previewTarget, previewActive }: {
+  distribution, previewTarget, previewActive, onIndirectLayer }: {
   projectType: string; projectName?: string; placement?: MacroPlacement; placementRequired?: boolean;
   scenarioKind?: "project" | "policy"; locationInvalid?: boolean;
   distribution?: RegionalDistribution; previewTarget?: HTMLElement | null; previewActive?: boolean;
+  onIndirectLayer?: (layer?: IndirectLayer) => void;
 }) {
   const uid = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -188,6 +191,8 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   const [counterfactual, setCounterfactual] = useState<CounterRow[]>([]);
   const [includeMicro, setIncludeMicro] = useState(Boolean(scenarioKind));
   const [micro, setMicro] = useState(emptyMicro);
+  const [includeIndirect, setIncludeIndirect] = useState(false);
+  const [indirect, setIndirect] = useState(emptyIndirect);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Simulation>();
@@ -221,6 +226,8 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     if (!dates) return;
     setTestAssumptions(true);
     setIncludeMicro(false);
+    setIncludeIndirect(true);
+    setIndirect(portIndirectTest);
     setHorizon(String(Math.max(Number(horizon), dates.operation_year)));
     setConstruction([{id: nextId.current++, year: String(dates.construction_start_year), spend: "100", local: "60", va: "50", labor: "40"}]);
     setOperation([{id: nextId.current++, year: String(dates.operation_year), spend: "30", local: "50", va: "40", labor: "20"}]);
@@ -246,6 +253,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
       scenario_name: illustrative ? "Pelabuhan Kendal · asumsi uji ilustratif" : scenarioKind ? projectName?.trim() || undefined : undefined,
       sector_id: sectorId || undefined,
       micro: includeMicro ? microInput(micro) : undefined,
+      indirect: includeIndirect ? indirectInput(indirect) : undefined,
       construction: phase(construction, "direct_fte_years"), operation: phase(operation, "direct_fte"),
       counterfactual: counterfactual.map(row => ({
         year: Number(row.year), displaced_pdrb_real_idr_billion: optional(row.displaced),
@@ -324,7 +332,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     {previewTarget && previewActive && createPortal(<LiveMacroImpact
       result={previewBody && live?.key === previewBody ? live.result : undefined}
       message={previewBody && live?.key === previewBody ? live.error : undefined}
-      pending={Boolean(previewBody && live?.key !== previewBody)} illustrative={illustrative}/>, previewTarget)}
+      pending={Boolean(previewBody && live?.key !== previewBody)} onIndirectLayer={onIndirectLayer} showIndirect={includeIndirect}/>, previewTarget)}
     <div className="kd-section-head">
       <div><h2 id={uid}><BarChart3 size={22}/> {scenarioKind ? "Dampak ekonomi" : "Simulasi PDRB dan tenaga kerja"}</h2>
         <p>{projectName || (scenarioKind === "policy" ? "Usulan kebijakan" : "Usulan investasi")}{placement?.villageName ? " · " + placement.villageName : ""}
@@ -361,6 +369,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
         {illustrative && <p className="km-message">Angka belanja, porsi nilai tambah, dan FTE pada uji ini adalah ilustrasi. Tahun konstruksi awal dan operasi mengikuti kalender PH1 Pelabuhan Kendal.</p>}
         {scenarioKind && <MicroInputs draft={micro} onChange={setMicro} enabled={includeMicro} onEnable={setIncludeMicro}/>}
         {scenarioKind && <p className="km-explain">Jadwal belanja di bawah dapat melengkapi simulasi. Gunakan metode operasi berbasis belanja hanya pada tahun yang belum dihitung sebagai dampak mikro.</p>}
+        {scenarioKind && <IndirectInputs enabled={includeIndirect} draft={indirect} onEnable={setIncludeIndirect} onChange={setIndirect}/>}
         <PhaseRows title="Konstruksi" rows={construction} onChange={setConstruction} employment="Pekerjaan langsung (FTE-tahun)"
           onAdd={() => { const newRow = { ...initialRow, id: nextId.current++ }; setConstruction(rows => [...rows, newRow]); }}/>
         <PhaseRows title="Operasi" rows={operation} onChange={setOperation} employment="Pekerjaan langsung (FTE)"

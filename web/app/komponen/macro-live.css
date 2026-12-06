@@ -13,3 +13,8 @@
 .live-macro-scroll :is(th,td) { padding: 6px 8px; border-bottom: 1px solid var(--garis, #d7e7de); text-align: right; }
 .live-macro-scroll th:first-child { text-align: left; }
 .live-macro-district { background: var(--kertas, #eff4f0); font-weight: 650; }
+.live-macro-indirect { border-top: 1px solid var(--garis, #d7e7de); margin-top: 14px; padding-top: 12px; }
+.live-macro-indirect h4 { margin: 0 0 8px; font-size: 1.05rem; }
+.live-macro-select .live-macro-toggle, .km-fieldset .km-indirect-toggle { display: flex; align-items: center; gap: 6px; flex-direction: row; }
+.live-macro .live-macro-toggle input, .km-fieldset .km-indirect-toggle input { width: auto; }
+.km-recipients { margin-bottom: 10px; }

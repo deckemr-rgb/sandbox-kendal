@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from kendal.activity import port_schedule
 from kendal.contract import CONTRACTS, canonical_hash, read_json
 from .kendal_macro_spatial import allocate_impact, validate_distribution
+from .kendal_macro_indirect import calculate_indirect, validate_indirect_distribution
 
 from .kendal_model import port_package, project_cost
 from .store import ApiError
@@ -132,6 +133,22 @@ class RegionalDistribution(StrictInput):
     villages: Annotated[list[VillageWeight], Field(max_length=64)]
 
 
+class IndirectWeight(StrictInput):
+    id: Identifier
+    supplier_share: Fraction
+    household_share: Fraction
+
+
+class IndirectScenario(StrictInput):
+    sme_share: Fraction
+    supplier_va_share: Fraction
+    supplier_wage_share: Fraction
+    project_wage_share: Fraction
+    household_local_spend_share: Fraction
+    distribution: Annotated[list[IndirectWeight], Field(max_length=286)]
+    evidence_note: Text | None = None
+
+
 class MacroInput(StrictInput):
     example_id: Literal["pelabuhan-kendal"] | None = None
     project_type: ProjectType | None = None
@@ -147,6 +164,7 @@ class MacroInput(StrictInput):
     sector_id: Sector | None = None
     micro: MicroComparison | None = None
     spatial: RegionalDistribution | None = None
+    indirect: IndirectScenario | None = None
 
 
 def parse_input(value):
@@ -157,7 +175,7 @@ def parse_input(value):
                   for item in error.errors(include_input=False, include_context=False, include_url=False)[:40]}
         raise ApiError(422, "invalid_macro_input", "Periksa isian simulasi ekonomi.", fields) from None
     if request.example_id and (request.project_type or request.construction or request.operation or request.counterfactual
-                               or request.scenario_kind or request.scenario_name or request.sector_id or request.micro):
+                               or request.scenario_kind or request.scenario_name or request.sector_id or request.micro or request.indirect):
         raise ApiError(422, "example_input_conflict", "Pilih contoh aktif atau isi asumsi proyek sendiri.")
     if not request.example_id and request.project_type is None:
         raise ApiError(422, "missing_macro_project_type", "Isi jenis proyek untuk simulasi usulan.")
@@ -171,6 +189,8 @@ def parse_input(value):
     if request.spatial:
         validate_distribution(request.spatial.method, request.spatial.villages,
                               request.context is not None and request.context.latitude is not None)
+    if request.indirect:
+        validate_indirect_distribution(request.indirect.distribution)
     if request.micro:
         if request.end_year is not None and request.micro.year > request.end_year:
             raise ApiError(422, "invalid_macro_calendar", "Tahun dampak mikro berada di luar horizon simulasi.")
@@ -181,6 +201,8 @@ def parse_input(value):
         result[key].sort(key=lambda row: row["year"])
     if request.spatial:
         result["spatial"]["villages"].sort(key=lambda row: row["id"])
+    if request.indirect:
+        result["indirect"]["distribution"].sort(key=lambda row: row["id"])
     return result
 
 
@@ -301,6 +323,8 @@ def _rounded(value):
 
 
 def macro_model_version(request):
+    if "indirect" in request:
+        return "kendal.macro.indirect.v1"
     if "spatial" in request:
         return "kendal.macro.direct.spatial.v1"
     fields = ("scenario_kind", "scenario_name", "sector_id", "micro")
@@ -481,6 +505,11 @@ def compare_macro(request, snapshot, example=None):
                            "Efek pemasok, belanja rumah tangga terinduksi, dan asal pekerja memerlukan data tersendiri.")
     if status == "partial":
         limitations.append("Sel kosong menunjukkan input belum cukup atau hasil di luar batas model.")
+    indirect = calculate_indirect(request["indirect"], (row["year"] for row in years), schedule, micro) if "indirect" in request else None
+    if indirect:
+        limitations.append("Dampak tidak langsung memakai satu putaran transaksi dan bobot penerima. Omzet UMKM termasuk omzet pemasok. "
+                           "Pendapatan rumah tangga diukur dari upah terkait skenario. Belanja lanjutan menunjukkan potensi pengeluaran. "
+                           "Semua hasil jalur ini disajikan terpisah dari PDRB langsung dan tidak mengestimasi pekerjaan pemasok.")
     return {
         "run_id": "macro-" + canonical_hash({"snapshot_id": snapshot["snapshot_id"], "model_version": version,
                                              "input": request, "example": example}),
@@ -491,4 +520,4 @@ def compare_macro(request, snapshot, example=None):
         "input": request, "assumptions": schedule, "sources": sources, "limitations": limitations,
         "capabilities": capabilities, "years": years, "observed_baseline": anchor,
         "employment_benchmark": benchmark,
-    } | ({"micro": micro} if micro else {}) | ({"spatial": distributed} if distributed else {})
+    } | ({"micro": micro} if micro else {}) | ({"spatial": distributed} if distributed else {}) | ({"indirect": indirect} if indirect else {})

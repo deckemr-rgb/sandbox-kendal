@@ -6,6 +6,7 @@ import type { FeatureCollection } from "geojson";
 import { WilayahMap, type MapFocus } from "../kabupaten/map";
 import { validatePatch } from "../kabupaten/site-editor-model";
 import { MacroPanel } from "../komponen/MacroPanel";
+import type { IndirectLayer } from "../komponen/IndirectImpact";
 import { geographyVersion, type LonLat, type MapSnapshot, type SpatialFeature } from "../wilayah-data/map-revc-contract";
 import { projectTypes, templateAt, templateHashes, templatesFor, type BuildingTemplate, type Dimensions, type ProjectType } from "./catalogue";
 import { readRevisions, saveRevision, type DraftRevision, type SpatialReview } from "./drafts";
@@ -76,6 +77,7 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
   const [notice, setNotice] = useState("");
   const [draftError, setDraftError] = useState("");
   const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
+  const [indirectLayer, setIndirectLayer] = useState<IndirectLayer>();
 
   const {placement, geometry, error} = useMemo(() => numericPlacement(template, edit), [template, edit]);
   const allocation = useMemo(() => placement && boundaries?.features.length ? allocationAt(placement, boundaries.features) : null,
@@ -275,10 +277,12 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
             <button type="button" aria-pressed={showBuilding} onClick={() => setShowBuilding(true)}>Dengan usulan</button>
           </div>
         </div>
-        {mapActive && <WilayahMap level="desa" rows={[]} dimension="social" chosen={allocation?.anchor?.id ?? ""} condition imagery={imagery}
+        {mapActive && <WilayahMap level={indirectLayer?.level ?? "desa"} rows={[]} dimension="social" chosen={allocation?.anchor?.id ?? ""} condition imagery={imagery}
+          regionLayer={indirectLayer}
           atlasBuildings maxZoom={21} onSelect={() => {}} onPoint={moveSite} onSiteDrag={moveSite} highlightedIds={simulator && showBuilding ? highlightedIds : undefined}
           overlay={showBuilding && geometry ? geometry.overlay : emptyOverlay} site={placement?.coordinate} focus={focus} />}
         <div className="katalog-map-footer"><label><input type="checkbox" checked={imagery} onChange={event => setImagery(event.target.checked)} /> Citra Atlas</label>
+          {indirectLayer && <button type="button" onClick={() => setFocus({key: Date.now(), center: [110.141, -6.974], zoom: 10.1, pitch: 35})}>Lihat sebaran kabupaten</button>}
           <span>Skala horizontal dan vertikal dalam meter</span></div>
         <div className="katalog-fields katalog-coordinates">
           <NumberInput label="Bujur (longitude)" value={edit.longitude} onChange={value => field("longitude", value)} />
@@ -293,7 +297,7 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
         {outOfBounds && <p className="katalog-error" role="status">{template.type === "pelabuhan" ?
           "Tapak berada di luar poligon administrasi darat. Alokasi desa belum tersedia untuk tapak ini." :
           "Tapak berada di luar batas desa dan kelurahan Kabupaten Kendal."}</p>}
-        {simulator && <>{showBuilding && highlightedIds.length > 0 && <p className="katalog-muted">Poligon kuning menunjukkan desa yang menerima bobot tapak.</p>}
+        {simulator && <>{!indirectLayer && showBuilding && highlightedIds.length > 0 && <p className="katalog-muted">Poligon kuning menunjukkan desa yang menerima bobot tapak.</p>}
           <a href="#simulasi-makro">Ubah asumsi ekonomi proyek</a><div ref={setPreviewTarget}/></>}
       </section>
     </div>
@@ -345,7 +349,7 @@ export function BuildingEditor({ simulator = false, mapActive = true }: { simula
       </section>
     </div>
     <MacroPanel projectType={template.type} projectName={name.trim() || undefined} placementRequired scenarioKind={simulator ? "project" : undefined}
-      distribution={simulator ? distribution : undefined} previewTarget={previewTarget} previewActive={simulator && mapActive}
+      distribution={simulator ? distribution : undefined} previewTarget={previewTarget} previewActive={simulator && mapActive} onIndirectLayer={setIndirectLayer}
       placement={validPlacement && placement && geometry ? {longitude: placement.coordinate[0], latitude: placement.coordinate[1], areaM2: geometry.areaM2,
         villageName: scenarioAllocation?.anchor?.name, villageId: scenarioAllocation?.anchor?.id,
         templateId: template.id, templateVersion: template.version,
