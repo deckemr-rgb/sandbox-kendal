@@ -162,8 +162,10 @@ test("Pelabuhan Kendal memperbarui dampak lintas desa dan kalkulator secara lang
   await page.getByRole("combobox", {name: "Pertumbuhan riil acuan", exact: true}).selectOption("high");
   await page.getByLabel("Horizon proyeksi (tahun)", {exact: true}).fill("3");
   await page.getByRole("link", {name: "Pakai acuan dan horizon ini di Simulasi"}).click();
-  await expect(page.getByRole("combobox", {name: "Pertumbuhan tanpa proyek", exact: true})).toHaveValue("high");
+  await expect(page).toHaveURL(/\/atlas\/simulasi\?acuan=high&akhir=2028#simulasi-makro$/);
+  await expect(page.getByRole("combobox", {name: "Pertumbuhan tanpa proyek", exact: true})).toHaveValue("high", {timeout: 20000});
   await expect(page.getByLabel("Tahun akhir proyeksi (opsional)", {exact: true})).toHaveValue("2028");
+  await expect(page.getByRole("combobox", {name: "Tahun dampak wilayah", exact: true}).locator("option").last()).toHaveText("2028", {timeout: 15000});
 });
 
 test("kebijakan titik menghitung ulang sebaran tanpa menyimpan simulasi", async ({ page }) => {

@@ -240,7 +240,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   const base = { growth_scenario: growth };
   const illustrative = port && testAssumptions && scenarioKind === "project";
   const exampleBody = { ...base, example_id: snapshot?.example?.id ?? "pelabuhan-kendal",
-    ...(scenarioKind ? {context, spatial: distribution} : {}) };
+    ...(scenarioKind ? {context, spatial: distribution, end_year: optional(horizon)} : {}) };
   const body = {
       ...base, project_type: projectType, end_year: optional(horizon), scenario_kind: scenarioKind,
       scenario_name: illustrative ? "Pelabuhan Kendal · asumsi uji ilustratif" : scenarioKind ? projectName?.trim() || undefined : undefined,
