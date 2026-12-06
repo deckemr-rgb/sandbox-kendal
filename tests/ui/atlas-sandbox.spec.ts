@@ -251,6 +251,65 @@ test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan pada p
   await expect(panel.getByRole("link", {name: /Tabel I-O Jawa Tengah 2016/}).first()).toBeVisible();
 });
 
+test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan pada peta 3D", async ({page, request}, info) => {
+  test.skip(info.project.name !== "desktop", "Impor dan peta WebGL diperiksa pada desktop.");
+  test.setTimeout(95000);
+  await page.goto("/atlas/simulasi");
+  const form = page.getByRole("group", {name: "Impor bukti Pelabuhan Kendal"});
+  const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
+  const map = page.getByRole("region", {name: "Peta dampak Kabupaten Kendal", exact: true});
+  const table = panel.getByRole("region", {name: "Tabel dampak tidak langsung"});
+  const prefix = "/api/v3/kendal/macro/port-import/";
+  async function csv(label: string, kind: string, rows: string, valid = true) {
+    const template = await request.get(prefix + kind + "/template");
+    expect(template.ok()).toBe(true);
+    const completed = page.waitForResponse(response => response.url().includes(prefix + kind + "/csv"));
+    await form.getByLabel(label, {exact: true}).setInputFiles({
+      name: kind + ".csv", mimeType: "text/csv", buffer: Buffer.from(await template.text() + rows),
+    });
+    const uploaded = await completed;
+    expect(uploaded.status(), await uploaded.text()).toBe(valid ? 200 : 422);
+  }
+  await csv("Transaksi pemasok", "suppliers", "INV-1,2027,KONSTRUKSI,SUP-A,33.24.08.2014,,15000000000,NOMINAL,150,DOC-1\n" +
+    "INV-2,2027,KONSTRUKSI,SUP-B,33.24.09.2010,TIDAK,3000000000,ADHK2010,,DOC-2\n" +
+    "INV-3,2027,KONSTRUKSI,SUP-C,TIDAK_DIKETAHUI,YA,4000000000,ADHK2010,,DOC-3\n");
+  const wonorejo = table.getByRole("row", {name: /Wonorejo/});
+  await expect(wonorejo.getByRole("cell", {name: "10", exact: true})).toBeVisible({timeout: 24000});
+  await expect(wonorejo).toContainText("Terbatas");
+  await expect(panel.getByText(/lokasi tidak diketahui Rp4 miliar/)).toBeVisible();
+  const indicator = panel.getByRole("combobox", {name: "Indikator dampak tidak langsung"});
+  await indicator.selectOption("sme_sales");
+  await expect(wonorejo).toContainText("Belum cukup");
+  await csv("Register status UMKM", "sme", "SUP-A,2027,YA,RUJ-1\n");
+  await expect(wonorejo.getByRole("cell", {name: "10", exact: true})).toBeVisible();
+  await expect(wonorejo).toContainText("Terbatas");
+  await csv("Upah dan domisili", "payroll", "PAY-1,2027,PROYEK,33.24.08.2015,2500000000,ADHK2010,,DOC-1\n" +
+    "PAY-2,2027,PEMASOK,33.24.09.2010,1500000000,ADHK2010,,DOC-2\n");
+  await csv("Upah dan domisili", "payroll", "INVALID,2027,PROYEK,BAD,999,ADHK2010,,DOC-X\n", false);
+  await expect(form.getByRole("alert")).toContainText("Kode desa tidak dikenal");
+  await indicator.selectOption("household_total_income");
+  await panel.getByRole("combobox", {name: "Tingkat wilayah dampak tidak langsung"}).selectOption("kecamatan");
+  await panel.getByRole("combobox", {name: "Lapisan bukti dan hasil"}).selectOption("quality");
+  await expect(map).toHaveAttribute("data-map-mode", "3d", {timeout: 42000});
+  await expect(map).toHaveAttribute("data-impact-level", "kecamatan");
+  await expect(map).toHaveAttribute("data-impact-regions", "2");
+  await expect(map).toHaveAttribute("data-impact-mode", "quality");
+  const kaliwungu = table.getByRole("row", {name: /Kecamatan Kaliwungu/});
+  const brangsong = table.getByRole("row", {name: /Kecamatan Brangsong/});
+  await expect(kaliwungu.getByRole("cell", {name: "2,5", exact: true})).toBeVisible();
+  await expect(kaliwungu).toContainText("Terbatas");
+  await expect(brangsong.getByRole("cell", {name: "1,5", exact: true})).toBeVisible();
+  await expect(brangsong).toContainText("Terbatas");
+  await expect(page.getByLabel("Legenda peta", {exact: true})).toContainText("Upah dan domisili");
+  const run = page.waitForResponse(response => response.url().endsWith("/macro/simulate"));
+  await page.getByRole("button", {name: "Jalankan simulasi", exact: true}).click();
+  const response = await run;
+  expect(response.ok(), await response.text()).toBe(true);
+  const saved = await response.json();
+  expect(saved.port_import).toHaveLength(3);
+  expect(saved.indirect.years.find((row: {year: number}) => row.year === 2027).county.household_total_income).toBe(4);
+});
+
 test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", async ({ page, request }, info) => {
   await page.goto("/atlas/simulasi");
   await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();

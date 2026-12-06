@@ -1,7 +1,9 @@
 from copy import deepcopy
+from io import BytesIO
 import sqlite3
 
 from fastapi.testclient import TestClient
+from openpyxl import Workbook
 import pytest
 
 from service.app import create_app
@@ -16,6 +18,86 @@ def client(tmp_path):
 
 
 URL = "/v3/kendal/macro"
+
+
+def test_imported_supplier_payroll_and_registry_reconcile_by_village_and_replay(client):
+    def upload(kind, text):
+        response = client.post(f"{URL}/port-import/{kind}/csv", content=text.encode(), headers={"Content-Type": "text/csv"})
+        assert response.status_code == 200, response.text
+        assert "DOC-1" not in response.text
+        return response.json()
+
+    suppliers = upload("suppliers", "id_baris,tahun,fase,kode_pemasok,kode_desa,status_umkm,nilai_rp,basis_harga,deflator_2010,rujukan_bukti\n"
+        "INV-1,2027,KONSTRUKSI,SUP-A,33.24.08.2014,TIDAK_DIKETAHUI,15000000000,NOMINAL,150,DOC-1\n"
+        "INV-2,2027,KONSTRUKSI,SUP-B,33.24.09.2010,TIDAK,3000000000,ADHK2010,,DOC-2\n"
+        "INV-3,2027,KONSTRUKSI,SUP-C,TIDAK_DIKETAHUI,YA,4000000000,ADHK2010,,DOC-3\n")
+    sme = upload("sme", "kode_pemasok,tahun,status_umkm,rujukan_bukti\nSUP-A,2027,YA,DOC-1\n")
+    payroll = upload("payroll", "id_baris,tahun,jenis_pemberi_upah,kode_desa,nilai_rp,basis_harga,deflator_2010,rujukan_bukti\n"
+        "PAY-1,2027,PROYEK,33.24.08.2015,2500000000,ADHK2010,,DOC-1\n"
+        "PAY-2,2027,PEMASOK,33.24.09.2010,1500000000,ADHK2010,,DOC-2\n")
+    req = {"project_type": "pelabuhan", "scenario_kind": "project", "port_evidence": {
+        "suppliers": suppliers["id"], "sme": sme["id"], "payroll": payroll["id"],
+    }}
+    response = client.post(URL + "/preview", json=req)
+    assert response.status_code == 200, response.text
+    view = response.json()
+    y = next(row for row in view["indirect"]["years"] if row["year"] == 2027)
+    assert y["county"]["supplier_sales"] == 13
+    assert y["county"]["sme_sales"] == 10
+    assert y["county"]["household_total_income"] == 4
+    wonorejo = next(row for row in y["villages"] if row["id"] == "33.24.08.2014")
+    assert wonorejo["values"]["supplier_sales"] == 10
+    assert wonorejo["quality_by_metric"]["sme_sales"] == "limited"
+    assert y["import_coverage"]["suppliers"]["unknown_location"] == 4
+    archived = client.post(URL + "/simulate", json=req)
+    assert archived.status_code == 200
+    assert client.post(URL + "/runs/" + archived.json()["run_id"] + "/replay").json() == view
+    example = {"example_id": "pelabuhan-kendal"}
+    before = client.post(URL + "/preview", json=example).json()
+    after = client.post(URL + "/preview", json=example | {"port_evidence": req["port_evidence"]}).json()
+    assert after["years"] == before["years"]
+    assert after["scenario_origin"] == "built_in_example"
+    assert after["indirect"]["years"][1]["county"]["sme_sales"] == 10
+
+
+def test_payroll_xlsx_template_validation_and_historical_coverage(client):
+    mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    template = client.get(URL + "/port-import/payroll/template")
+    assert "attachment" in template.headers["Content-Disposition"]
+    header = template.content.decode("utf-8-sig").strip().split(",")
+    workbook = Workbook()
+    workbook.active.title = "Catatan"
+    sheet = workbook.create_sheet("Upah")
+    sheet.append(header)
+    sheet.append(["PAY-1", 2025, "PROYEK", "33.24.08.2014", 3000000000, "ADHK2010", 100, "PRIVATE-REFERENCE"])
+    sheet.append(["PAY-2", 2025, "PROYEK", "LUAR_KENDAL", 2000000000, "ADHK2010", None, None])
+
+    def upload():
+        data = BytesIO()
+        workbook.save(data)
+        return client.post(URL + "/port-import/payroll/xlsx", content=data.getvalue(), headers={"Content-Type": mime})
+
+    response = upload()
+    assert response.status_code == 200, response.text
+    batch = response.json()
+    assert batch["documented"] == 1 and batch["years"] == [2025]
+    result = client.post(URL + "/preview", json={"example_id": "pelabuhan-kendal", "port_evidence": {"payroll": batch["id"]}})
+    assert result.status_code == 200, result.text
+    assert "PRIVATE-REFERENCE" not in result.text
+    row = result.json()["indirect"]["years"][0]
+    assert row["year"] == 2025 and row["county"]["household_total_income"] == 3
+    assert row["import_coverage"]["payroll"]["outside_kendal"] == 2
+    assert row["county"]["household_local_spending"] is None
+    sheet["E2"] = "=300*10000000"
+    invalid = upload()
+    assert invalid.status_code == 422 and "Salin hasil rumus" in invalid.json()["message"]
+    sheet["E2"] = 3000000000
+    sheet["A3"] = "PAY-1"
+    duplicate = upload()
+    assert duplicate.status_code == 422 and "baris 3" in duplicate.json()["fields"]
+
+    remote = TestClient(client.app, base_url="http://localhost", client=("203.0.113.10", 39483))
+    assert remote.post(URL + "/port-import/payroll/xlsx", content=b"x", headers={"Content-Type": mime}).status_code == 403
 
 
 def test_port_calibration_pins_sources_and_uses_provincial_supplier_ratios(client):

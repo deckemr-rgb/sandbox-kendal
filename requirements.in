@@ -8,3 +8,5 @@ shapely==2.1.2
 pyproj==3.7.2
 ijson==3.4.0.post0
 jsonschema-rs==0.64.1
+openpyxl==3.1.5
+defusedxml==0.7.1

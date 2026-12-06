@@ -12,6 +12,8 @@ from kendal.contract import CONTRACTS, canonical_hash, read_json
 from .kendal_macro_spatial import allocate_impact, validate_distribution
 from .kendal_macro_indirect import calculate_indirect, validate_indirect_distribution
 from .port_calibration import PORT_CALIBRATION_ID, port_calibration
+from .port_evidence import summary as evidence_summary
+from .port_evidence_impact import apply_port_evidence
 
 from .kendal_model import port_package, project_cost
 from .store import ApiError
@@ -150,6 +152,15 @@ class IndirectScenario(StrictInput):
     evidence_note: Text | None = None
 
 
+ImportedId = Annotated[str, Field(pattern=r"^port-evidence-[0-9a-f]{64}$")]
+
+
+class PortEvidenceReferences(StrictInput):
+    suppliers: ImportedId | None = None
+    sme: ImportedId | None = None
+    payroll: ImportedId | None = None
+
+
 class MacroInput(StrictInput):
     example_id: Literal["pelabuhan-kendal"] | None = None
     project_type: ProjectType | None = None
@@ -167,6 +178,7 @@ class MacroInput(StrictInput):
     spatial: RegionalDistribution | None = None
     indirect: IndirectScenario | None = None
     calibration_profile: Literal[PORT_CALIBRATION_ID] | None = None
+    port_evidence: PortEvidenceReferences | None = None
 
 
 def parse_input(value):
@@ -195,6 +207,9 @@ def parse_input(value):
         validate_indirect_distribution(request.indirect.distribution)
     if request.calibration_profile and (request.project_type != "pelabuhan" or not request.indirect or request.scenario_kind == "policy"):
         raise ApiError(422, "invalid_port_calibration", "Profil BPS ini digunakan pada skenario dampak tidak langsung Pelabuhan Kendal.")
+    if request.port_evidence and (not (request.example_id or request.project_type == "pelabuhan") or request.scenario_kind == "policy"
+                                  or not (request.port_evidence.suppliers or request.port_evidence.payroll)):
+        raise ApiError(422, "invalid_port_evidence_scope", "Gunakan berkas transaksi atau upah pada skenario proyek Pelabuhan Kendal. Register UMKM melengkapi transaksi.")
     if request.micro:
         if request.end_year is not None and request.micro.year > request.end_year:
             raise ApiError(422, "invalid_macro_calendar", "Tahun dampak mikro berada di luar horizon simulasi.")
@@ -327,6 +342,8 @@ def _rounded(value):
 
 
 def macro_model_version(request):
+    if "port_evidence" in request:
+        return "kendal.macro.indirect.port-import.v1"
     if "calibration_profile" in request:
         return "kendal.macro.indirect.port-calibrated.v1"
     if "indirect" in request:
@@ -418,7 +435,7 @@ def _sector_projection(baseline, scale, sector, construction_va, operation_va, d
                     "with_real_idr_billion": _rounded(other)}]
 
 
-def compare_macro(request, snapshot, example=None):
+def compare_macro(request, snapshot, example=None, evidence=None):
     scenario = request["growth_scenario"]
     version = macro_model_version(request)
     schedule = _schedule(request, example)
@@ -520,6 +537,11 @@ def compare_macro(request, snapshot, example=None):
     if profile:
         limitations.append("Rasio NTB pemasok memakai proksi komposisi input BPS Jawa Tengah 2016 per fase. Bobot desa, "
                            "pangsa UMKM, upah dan belanja lanjutan mengikuti asumsi skenario selama bukti proyek belum tersedia.")
+    if evidence:
+        indirect = apply_port_evidence(evidence, indirect, request.get("indirect"), (row["year"] for row in years))
+        profile = profile or port_calibration()
+        limitations.append("Transaksi dan upah impor disajikan sebagai jumlah tercatat dalam cakupan berkas pada tahun dan jalur terkait. "
+                           "Nilai lokasi tidak diketahui dan di luar Kendal tampil terpisah. NTB pemasok memakai rasio BPS, sementara PDRB langsung tetap mengikuti asumsi kegiatan.")
     return {
         "run_id": "macro-" + canonical_hash({"snapshot_id": snapshot["snapshot_id"], "model_version": version,
                                              "input": request, "example": example}),
@@ -532,4 +554,4 @@ def compare_macro(request, snapshot, example=None):
         "employment_benchmark": benchmark,
     } | ({"micro": micro} if micro else {}) | ({"spatial": distributed} if distributed else {}) | ({"indirect": indirect} if indirect else {}) | (
         {"port_calibration": {key: value for key, value in profile.items() if key != "references"}} if profile else {}
-    )
+    ) | ({"port_import": [evidence_summary(request["port_evidence"][kind], item) for kind, item in evidence.items()]} if evidence else {})

@@ -9,9 +9,11 @@ import { LiveMacroImpact, rememberLiveImpact, type LiveImpact } from "./LiveMacr
 import { emptyIndirect, indirectInput, IndirectInputs, portIndirectTest } from "./IndirectInputs";
 import type { IndirectLayer } from "./IndirectImpact";
 import type { PortCalibration } from "./port-calibration";
+import { PortEvidenceImport, type ImportKind, type PortImports, type PortImportSummary } from "./PortEvidenceImport";
 import "./macro-panel.css";
 
 const endpoint = "/api/v3/kendal/macro";
+const importStorageKey = "kendal:port-evidence-imports:v1";
 const formatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
 type Numeric = number | string | null;
 type Source = { id: string; title: string; publisher: string; url?: string; status?: string;
@@ -203,8 +205,10 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   const [calibration, setCalibration] = useState<PortCalibration>();
   const [calibrationError, setCalibrationError] = useState(false);
   const [useCalibration, setUseCalibration] = useState(false);
+  const [imports, setImports] = useState<PortImports>({});
   const [live, setLive] = useState<{ key: string; result?: LiveImpact; error?: string }>();
   const port = portTypes.has(projectType.toLowerCase());
+  const acceptsPortImport = projectType === "pelabuhan" && scenarioKind === "project";
   const scenarioLabel = scenarioKind === "policy" ? "kebijakan" : "proyek";
 
   useEffect(() => {
@@ -224,6 +228,30 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     });
     return () => controller.abort();
   }, [port, scenarioKind]);
+
+  useEffect(() => {
+    if (!acceptsPortImport) return;
+    try {
+      const saved = sessionStorage.getItem(importStorageKey);
+      if (!saved) return;
+      const previous = JSON.parse(saved) as PortImports;
+      setImports(previous);
+      if ((previous.suppliers || previous.payroll) && !micro.unit.trim()) setIncludeMicro(false);
+    } catch { /* Select the evidence again when session storage is unavailable. */ }
+    // Restore import selections when opening the port form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acceptsPortImport]);
+
+  function changeImport(kind: ImportKind, data?: PortImportSummary) {
+    setImports(previous => ({...previous, [kind]: data}));
+    if (kind !== "sme" && data && !micro.unit.trim()) setIncludeMicro(false);
+  }
+
+  useEffect(() => {
+    if (!acceptsPortImport || !Object.keys(imports).length) return;
+    try { sessionStorage.setItem(importStorageKey, JSON.stringify(imports)); }
+    catch { /* Imports are still available in the current form. */ }
+  }, [acceptsPortImport, imports]);
 
   useEffect(() => {
     if (!scenarioKind) return;
@@ -264,8 +292,11 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   const base = { growth_scenario: growth };
   const illustrative = port && testAssumptions && scenarioKind === "project";
   const calibrated = Boolean(port && useCalibration && includeIndirect && calibration);
+  const portEvidence = acceptsPortImport && (imports.suppliers || imports.payroll) ? {
+    suppliers: imports.suppliers?.id, sme: imports.sme?.id, payroll: imports.payroll?.id,
+  } : undefined;
   const exampleBody = { ...base, example_id: snapshot?.example?.id ?? "pelabuhan-kendal",
-    ...(scenarioKind ? {context, spatial: distribution, end_year: optional(horizon)} : {}) };
+    ...(scenarioKind ? {context, spatial: distribution, end_year: optional(horizon), port_evidence: portEvidence} : {}) };
   const body = {
       ...base, project_type: projectType, end_year: optional(horizon), scenario_kind: scenarioKind,
       scenario_name: illustrative ? "Pelabuhan Kendal · asumsi uji ilustratif" : scenarioKind ? projectName?.trim() || undefined : undefined,
@@ -273,6 +304,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
       micro: includeMicro ? microInput(micro) : undefined,
       indirect: includeIndirect ? indirectInput(indirect) : undefined,
       calibration_profile: calibrated ? calibration?.id : undefined,
+      port_evidence: portEvidence,
       construction: phase(construction, "direct_fte_years"), operation: phase(operation, "direct_fte"),
       counterfactual: counterfactual.map(row => ({
         year: Number(row.year), displaced_pdrb_real_idr_billion: optional(row.displaced),
@@ -283,9 +315,11 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
   };
   const signature = JSON.stringify(body);
   const resultIsStale = result && signature !== resultSignature;
-  const hasInputs = construction.length > 0 || operation.length > 0 || counterfactual.length > 0 || (includeMicro && Boolean(micro.unit.trim()));
+  const hasAssumptions = Boolean(construction.length || operation.length || counterfactual.length ||
+    (includeMicro && micro.unit.trim()) || (portEvidence && includeIndirect));
+  const hasInputs = Boolean(portEvidence || hasAssumptions);
   const readyToPreview = Boolean(previewActive && previewTarget && snapshot && !locationInvalid && (!placementRequired || placement));
-  const useOfficialExample = port && projectName === snapshot?.example?.name && !hasInputs;
+  const useOfficialExample = port && projectName === snapshot?.example?.name && !hasAssumptions;
   const previewBody = readyToPreview && (hasInputs || useOfficialExample) ? (useOfficialExample ? JSON.stringify(exampleBody) : signature) : "";
 
   useEffect(() => {
@@ -312,8 +346,8 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     event?.preventDefault();
     if (running || !snapshot || ((placementRequired && !placement || locationInvalid) && event !== null)) return;
     setError("");
-    const example = event === null;
-    if (!example && !construction.length && !operation.length && !includeMicro && (!scenarioKind || !counterfactual.length)) {
+    const example = event === null || Boolean(portEvidence && useOfficialExample);
+    if (!example && !portEvidence && !construction.length && !operation.length && !includeMicro && (!scenarioKind || !counterfactual.length)) {
       setError(scenarioKind ? "Isi dampak mikro, atau tambahkan tahun kegiatan maupun pembanding." : "Tambahkan setidaknya satu tahun konstruksi atau operasi.");
       return;
     }
@@ -368,6 +402,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
         {snapshot.employment && <p>Baseline tenaga kerja BPS {snapshot.employment.year} · {format(snapshot.employment.employed)} orang bekerja.</p>}
       </div>
       {placementRequired && !placement && <p className="km-message" role="status">Tempatkan bangunan pada lokasi yang valid sebelum menjalankan simulasi usulan.</p>}
+      {acceptsPortImport && <PortEvidenceImport imports={imports} onChange={changeImport}/>}
       <form onSubmit={run} className="km-form" ref={form}>
         <fieldset className="km-controls km-fieldset" disabled={running}>
           <legend>Skenario pembanding</legend>

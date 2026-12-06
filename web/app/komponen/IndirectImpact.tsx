@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import geography from "../../../contracts/county/geography-index.json";
 import { qualityLabels, type CalibrationSource, type EvidenceQuality, type PortCalibration } from "./port-calibration";
+import type { PortImportSummary } from "./PortEvidenceImport";
 
 const labels = {
   supplier_sales: "Omzet pemasok lokal",
@@ -14,9 +15,12 @@ const labels = {
 } as const;
 type Metric = keyof typeof labels;
 type Values = Record<Metric, number | null>;
-type Region = {id: string; name: string; district_id?: string; values: Values; supplier_share: number; household_share: number};
-export type IndirectYear = {year: number; county: Values; districts: Region[]; villages: Region[]; unallocated: Values};
-export type IndirectResult = {method: "first_round"; years: IndirectYear[]};
+type MetricQuality = Partial<Record<Metric, EvidenceQuality>>;
+type Region = {id: string; name: string; district_id?: string; values: Values; supplier_share: number; household_share: number; quality_by_metric?: MetricQuality};
+type Coverage = {outside_kendal: number; unknown_location: number; unknown_sme: number; records: number};
+export type IndirectYear = {year: number; county: Values; districts: Region[]; villages: Region[]; unallocated: Values;
+  import_coverage?: Partial<Record<"suppliers" | "payroll", Coverage>>; county_quality?: MetricQuality};
+export type IndirectResult = {method: "first_round" | "observed_overlay"; years: IndirectYear[]};
 type Level = "desa" | "kecamatan";
 type View = "impact" | "quality" | "industry" | "residents";
 export type IndirectLayer = {level: Level; title: string; year: number; values: Record<string, number | null>;
@@ -27,6 +31,11 @@ const keys = Object.keys(labels) as Metric[];
 const supplierMetrics = new Set<Metric>(["supplier_sales", "sme_sales", "supplier_va"]);
 const regionNames = new Map([...geography.kecamatan, ...geography.desa].map(row => [row.id, row.nama]));
 const unverified = "Bobot wilayah berasal dari asumsi. Bukti transaksi pemasok dan domisili penerima upah belum tersedia.";
+const importTitles = {suppliers: "Transaksi pemasok", sme: "Register status UMKM", payroll: "Upah dan domisili"};
+const incomeNotes: Partial<Record<Metric, string>> = {
+  supplier_va: "Estimasi menggunakan transaksi impor dan rasio NTB per fase dari I-O BPS Jawa Tengah.",
+  household_local_spending: "Potensi belanja dihitung dari upah impor dan asumsi porsi belanja lokal.",
+};
 
 function SourceLink({source}: {source?: CalibrationSource}) {
   if (!source) return null;
@@ -51,30 +60,48 @@ function CalibrationSources({profile}: {profile: PortCalibration}) {
   </details>;
 }
 
-export function IndirectImpact({row, onLayer, note, calibration, calibrated}: {
-  row?: IndirectYear; onLayer?: (layer?: IndirectLayer) => void; note?: string; calibration?: PortCalibration; calibrated?: boolean;
+export function IndirectImpact({years, activeYear, imports, onLayer, note, calibration, calibrated}: {
+  years?: IndirectYear[]; activeYear?: number; imports?: PortImportSummary[];
+  onLayer?: (layer?: IndirectLayer) => void; note?: string; calibration?: PortCalibration; calibrated?: boolean;
 }) {
   const [metric, setMetric] = useState<Metric>("supplier_sales");
   const [level, setLevel] = useState<Level>("desa");
   const [showMap, setShowMap] = useState(true);
   const [view, setView] = useState<View>("impact");
   const [search, setSearch] = useState("");
+  const [selectedYear, setSelectedYear] = useState<number>();
   const activeLevel = view === "industry" ? "kecamatan" : level;
+  const kind = supplierMetrics.has(metric) ? "suppliers" : "payroll";
+  const imported = Boolean(imports?.length);
+  const row = years?.find(item => item.year === selectedYear) ??
+    (imported ? years?.findLast(item => item.import_coverage?.[kind]) ?? years?.findLast(item => item.import_coverage) : undefined) ??
+    years?.find(item => item.year === activeYear) ?? years?.[0];
+  const coverage = row?.import_coverage?.[kind];
+  const importSource = imports?.find(item => item.kind === kind);
+  const register = metric === "sme_sales" ? imports?.find(item => item.kind === "sme" && row && item.years.includes(row.year)) : undefined;
   const sourceId = view === "industry" ? "dinas-small-industry-2019" : view === "residents" ? "dkb-2024" : calibrated && metric === "supplier_va" ? "bps-io-jateng-2016" : "fs-port-gaps";
-  const source = calibration?.sources.find(item => item.id === sourceId);
+  const officialSource = calibration?.sources.find(item => item.id === sourceId);
+  const benchmark = metric === "supplier_va" ? calibration?.sources.find(item => item.id === "bps-io-jateng-2016") : undefined;
   const reference = view === "industry" ? calibration?.references?.small_industries : view === "residents" ?
     (activeLevel === "desa" ? calibration?.references?.population_villages : calibration?.references?.population_districts) : undefined;
+  const source = useMemo<CalibrationSource | undefined>(() => {
+    if (reference || !coverage || !importSource) return officialSource;
+    return {id: importSource.id, title: importTitles[kind] + (register ? " dan register status UMKM" : ""), publisher: "Impor Pelabuhan Kendal",
+      period: String(row?.year), scope: kind === "suppliers" ? "lokasi usaha pemasok" : "domisili pekerja", use: "Agregat dari berkas pengguna", sha256: importSource.sha256};
+  }, [reference, coverage, importSource, officialSource, kind, register, row?.year]);
+  const evidence = coverage ? incomeNotes[metric] ?? "Agregat impor berdasarkan kode desa dan rujukan bukti. Keyakinan menilai kelengkapan berkas." : unverified;
   const resultLayer = useMemo<IndirectLayer | undefined>(() => {
     if (reference) return {level: activeLevel, title: view === "industry" ? "Industri kecil Dinas" : "Penduduk administrasi",
       year: view === "industry" ? 2019 : 2024, values: reference, unit: view === "industry" ? "unit usaha" : "jiwa", source,
       quality: Object.fromEntries(Object.keys(reference).map(id => [id, "high"])), evidence: "Observasi resmi pada periode dan cakupan yang tercantum."};
     if (!row) return undefined;
     const selected = (activeLevel === "desa" ? row.villages : row.districts)
-      .filter(item => supplierMetrics.has(metric) ? item.supplier_share > 0 : item.household_share > 0);
+      .filter(item => coverage ? item.values[metric] !== null || (kind === "suppliers" ? item.values.supplier_sales : item.values.household_total_income) !== null
+        : kind === "suppliers" ? item.supplier_share > 0 : item.household_share > 0);
     return {level: activeLevel, title: labels[metric], year: row.year, values: Object.fromEntries(selected.map(item => [item.id, item.values[metric]])),
-      quality: Object.fromEntries(selected.map(item => [item.id, item.values[metric] === null ? "missing" : "low"])),
-      showQuality: view === "quality", source, evidence: unverified};
-  }, [row, activeLevel, metric, view, source, reference]);
+      quality: Object.fromEntries(selected.map(item => [item.id, item.quality_by_metric?.[metric] ?? (item.values[metric] === null ? "missing" : "low")])),
+      showQuality: view === "quality", source, evidence};
+  }, [row, activeLevel, metric, view, source, reference, evidence, coverage, kind]);
   useEffect(() => {
     onLayer?.(showMap ? resultLayer : undefined);
   }, [resultLayer, showMap, onLayer]);
@@ -85,11 +112,14 @@ export function IndirectImpact({row, onLayer, note, calibration, calibrated}: {
     <h4>Dampak tidak langsung</h4>
     {row && note && <p className="live-macro-note">{note}</p>}
     {calibration && <CalibrationSources profile={calibration}/>}
-    {calibrated && <p className="live-macro-note">NTB pemasok memakai proksi BPS per fase. Keyakinan sebaran masih rendah karena bobot penerima berbasis asumsi.</p>}
+    {calibrated && !imported && <p className="live-macro-note">NTB pemasok memakai proksi BPS per fase. Keyakinan sebaran masih rendah karena bobot penerima berbasis asumsi.</p>}
     <div className="live-macro-select">
-      {calibration && <label>Lapisan bukti dan hasil<select value={view} onChange={event => {setView(event.target.value as View); setSearch("");}}>
+      {(calibration || imported) && <label>Lapisan bukti dan hasil<select value={view} onChange={event => {setView(event.target.value as View); setSearch("");}}>
         <option value="impact">Nilai dampak simulasi</option><option value="quality">Keyakinan bukti dampak</option>
-        {calibration.references && <><option value="industry">Industri kecil Dinas · 2019</option><option value="residents">Penduduk administrasi · 2024</option></>}
+        {calibration?.references && <><option value="industry">Industri kecil Dinas · 2019</option><option value="residents">Penduduk administrasi · 2024</option></>}
+      </select></label>}
+      {!reference && imported && row && <label>Tahun dampak tidak langsung<select value={row.year} onChange={event => setSelectedYear(Number(event.target.value))}>
+        {years?.map(item => <option key={item.year} value={item.year}>{item.year}{item.import_coverage ? " · impor" : ""}</option>)}
       </select></label>}
       {!reference && row && <label>Indikator dampak tidak langsung<select value={metric} onChange={event => setMetric(event.target.value as Metric)}>
         {keys.map(key => <option value={key} key={key}>{labels[key]}</option>)}
@@ -110,9 +140,19 @@ export function IndirectImpact({row, onLayer, note, calibration, calibrated}: {
       <p><SourceLink source={source}/></p>
     </>}
     {!reference && !row && <p className="live-macro-note">Isi asumsi ekonomi dan aktifkan dampak tidak langsung untuk membuat hasil. Data resmi wilayah tersedia pada pilihan lapisan.</p>}
-    {!reference && row && <><dl className="live-macro-kpis">{keys.map(key => <div key={key}><dt>{labels[key]}</dt><dd>{format(row.county[key])}</dd></div>)}</dl>
+    {!reference && row && <><dl className="live-macro-kpis">{keys.map(key => <div key={key}><dt>{labels[key]}</dt><dd>{format(row.county[key])}
+      {row.county_quality?.[key] && <small> · {qualityLabels[row.county_quality[key]]}</small>}</dd></div>)}</dl>
+    {coverage && <div className="live-macro-sources">
+      <strong>Cakupan impor {row.year}</strong>
+      <p>{format(coverage.records)} baris · di luar Kendal Rp{format(coverage.outside_kendal)} miliar · lokasi tidak diketahui Rp{format(coverage.unknown_location)} miliar
+        {kind === "suppliers" && <> · status UMKM belum diketahui di Kendal Rp{format(coverage.unknown_sme)} miliar</>}</p>
+      <p><SourceLink source={source}/>{benchmark && <> · <SourceLink source={benchmark}/></>}</p>
+      <details><summary>Sidik SHA-256 berkas impor</summary>
+        <ul>{[importSource, register].map(item => item && <li key={item.id}>{importTitles[item.kind]} · <code>{item.sha256}</code></li>)}</ul>
+      </details>
+    </div>}
     <div className="live-macro-scroll" role="region" aria-label="Tabel dampak tidak langsung" tabIndex={0}><table>
-      <caption>Estimasi {row.year} · Rp miliar harga konstan 2010</caption>
+      <caption>{coverage ? "Data impor" : "Estimasi"} {row.year} · Rp miliar harga konstan 2010</caption>
       <thead><tr><th scope="col">Wilayah</th><th scope="col">{labels[metric]}</th><th scope="col">Keyakinan</th></tr></thead>
       <tbody>{(level === "desa" ? row.villages : row.districts).map(entry => <tr key={entry.id}>
         <th scope="row">{level === "kecamatan" ? `Kecamatan ${entry.name}` : entry.name}</th><td>{format(entry.values[metric])}</td>
@@ -120,7 +160,7 @@ export function IndirectImpact({row, onLayer, note, calibration, calibrated}: {
         <tr><th scope="row">Belum teralokasi</th><td>{format(row.unallocated[metric])}</td><td>Belum cukup</td></tr>
       </tbody>
     </table></div>
-    <p className="live-macro-note">{unverified} <SourceLink source={source}/></p>
+    <p className="live-macro-note">{evidence} {!coverage && <SourceLink source={source}/>}</p>
     <p className="live-macro-note">Omzet UMKM termasuk omzet pemasok. Pendapatan rumah tangga diukur dari upah, sedangkan belanja lanjutan menunjukkan potensi pengeluaran. PDRB langsung dihitung terpisah.</p></>}
   </section>;
 }

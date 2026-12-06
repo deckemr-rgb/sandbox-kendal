@@ -559,7 +559,7 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
           <i style={{ background: zeroColor }}/>0 <i style={{ background: missingColor }}/>Data kosong
           {regionLayer && <><i style={{background: "#94c8aa"}}/>Tanpa bobot</>}
           <i style={{ background: "#fad276" }}/>Tapak</div>}
-        {regionLayer?.source && <p className="live-macro-map-source">Sumber · {regionLayer.source.publisher} · {regionLayer.source.period}</p>}
+        {regionLayer?.source && <p className="live-macro-map-source">Sumber · {regionLayer.source.title} · {regionLayer.source.publisher} · {regionLayer.source.period}</p>}
         {regionLayer && hoveredRegion && hoverQuality && <p className="live-macro-map-source" aria-label="Bukti wilayah pada peta">
           <strong>{hoveredRegion.name}</strong> · Keyakinan {qualityLabels[hoverQuality].toLowerCase()}
           {hoverValue != null && ` · ${formatter.format(hoverValue)} ${spec.unit}`}

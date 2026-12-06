@@ -14,6 +14,11 @@
   background: white; padding: 7px 8px; font-weight: 500; color: #172e32; font-variant-numeric: tabular-nums; }
 .kd-macro .km-icon-button { justify-self: start; padding-inline: 9px; }
 .kd-macro .km-submit { justify-self: start; }
+.kd-macro .km-import { margin-block: 10px; }
+.kd-macro .km-import-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; margin: 10px 0; }
+.kd-macro .km-import-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 9px; background: #f5faf8; border-radius: 7px; overflow-wrap: anywhere; font-size: .83rem; }
+.kd-macro .km-import-item input[type=file] { padding: 7px; background: #fff; }
+.kd-macro .km-import-item button { margin-top: 5px; }
 .kd-macro .km-message { color: #704311; background: #fff3df; padding: 7px 9px; border-radius: 7px; overflow-wrap: anywhere; }
 .kd-macro .km-sources { border: 1px solid #d8e5e1; border-radius: 8px; padding: 8px 10px; }
 .kd-macro .km-sources ul { margin: 7px 0; padding-left: 22px; }
