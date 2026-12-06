@@ -1,0 +1,122 @@
+.sim-project-form {
+  --form-muted: var(--kd-muted, #56616f);
+  --form-line: var(--kd-line, #d8e4de);
+  --form-tint: var(--kd-tint, #edf5f1);
+  --form-accent: var(--kd-deep, #0b5a5a);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: clamp(14px, 2.1vw, 25px);
+}
+
+.sim-project-form :is(form, .sim-project-form-fields) {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sim-project-form h3 { font-size: 1rem; font-weight: 700; }
+.sim-project-form p { margin: 0; color: var(--form-muted); font-size: .82rem; line-height: 1.5; }
+.sim-project-form header p { margin-top: 3px; }
+
+.sim-project-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.sim-project-field {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.sim-project-field > label { font-size: .88rem; font-weight: 650; }
+.sim-project-field > input { display: block; width: 100%; min-width: 0; min-height: 44px; margin: 0; }
+.sim-project-field > input[aria-invalid="true"] { border-color: #a33c31; }
+
+.sim-project-location,
+.sim-project-economy {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding-top: 13px;
+  border-top: 1px solid var(--form-line);
+}
+
+.sim-project-location-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px 12px;
+}
+
+.sim-project-location-head .kd-button { flex-shrink: 0; min-height: 44px; }
+
+.sim-project-assumption {
+  min-width: 0;
+  padding: 10px;
+  background: var(--form-tint);
+  border-radius: 8px;
+}
+
+.sim-project-assumption > span {
+  display: block;
+  color: var(--form-accent);
+  font-size: .74rem;
+  font-weight: 650;
+  margin-bottom: 3px;
+}
+
+.sim-project-advanced {
+  min-width: 0;
+  border: 1px solid var(--form-line);
+  border-radius: 8px;
+  padding-inline: 10px;
+}
+
+.sim-project-advanced > summary {
+  align-content: center;
+  min-height: 43px;
+  color: var(--form-accent);
+  font-size: .87rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sim-project-advanced[open] { padding-bottom: 12px; }
+.sim-project-advanced p + .sim-project-form-grid { margin-top: 8px; }
+
+.sim-project-household {
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid var(--form-line);
+}
+
+.sim-project-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sim-project-form-actions > button { min-height: 44px; }
+.sim-project-form-actions > button:disabled { opacity: .68; cursor: progress; }
+.sim-project-form .sim-project-error {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #fff1ee;
+  color: #8a2d24;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 570px) {
+  .sim-project-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .sim-project-location .sim-project-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sim-project-form-actions > button { flex: 1 1 auto; }
+}

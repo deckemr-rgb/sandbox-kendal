@@ -1,191 +1,211 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Building2, FileSliders, LocateFixed } from "lucide-react";
-import { projectTypes, templateHashes, templatesFor, type BuildingTemplate, type Dimensions, type ProjectType } from "../../katalog/catalogue";
-import { BuildingEditor } from "../../katalog/editor";
-import { makePlacement, placementGeometry } from "../../katalog/model";
-import { allocationAt, footprintDistribution, indexBoundaries, pointDistribution, type Boundaries } from "../../katalog/spatial";
-import { WilayahMap, type MapFocus } from "../../kabupaten/map";
-import { MacroPanel, type MacroPlacement } from "../../komponen/MacroPanel";
-import type { IndirectLayer } from "../../komponen/IndirectImpact";
-import { coordinate, countyExtent, type LonLat, type MapSnapshot } from "../../wilayah-data/map-revc-contract";
+import { useEffect, useRef, useState } from "react";
+import { Anchor, ArrowRight, ChevronRight, FileSliders, MapPin, Plus, X } from "lucide-react";
+import { MacroPanel } from "../../komponen/MacroPanel";
+import { portExample } from "../../katalog/model";
+import { indexBoundaries, pointDistribution, type Boundaries, type RegionalDistribution } from "../../katalog/spatial";
+import { CountyBaseline } from "./county-baseline";
+import { calculatePort, calculatePortIllustration, snapshotFromResult, type ProjectSnapshot } from "./project-calculation";
+import ProjectForm, { type SavedProject, type ProjectLocation } from "./project-form";
+import ProjectMap from "./project-map";
+import { ProjectInfo } from "./project-info";
 
-const policyStock = (Object.keys(projectTypes) as ProjectType[]).flatMap(templatesFor);
-const dimensionLabels = { length: "Panjang", width: "Lebar", height: "Tinggi" } as const;
-const dimensionKeys = Object.keys(dimensionLabels) as (keyof Dimensions)[];
-const areaFormat = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
-const emptyModel = { length: "", width: "", height: "", rotation: "0", phase: "1", year: "2026" };
-const numeric = (value: string) => value === "" ? NaN : Number(value);
+const portLocation = { latitude: portExample.coordinate[1], longitude: portExample.coordinate[0] };
+const example = { id: portExample.id, name: portExample.name, ...portLocation };
+const storagePrefix = "kendal:simulation-project:v1:";
+type Pin = ProjectLocation & { id: string; name: string; snapshot?: ProjectSnapshot; input?: SavedProject["input"]; policy?: boolean };
+type AdvancedMode = "port" | "policy";
 
-function policyCoordinate(longitude: string, latitude: string): LonLat | undefined {
-  if (longitude === "" || latitude === "") return undefined;
-  const point = [Number(longitude), Number(latitude)];
-  const [west, south, east, north] = countyExtent;
-  return coordinate(point) && point[0] >= west && point[0] <= east && point[1] >= south && point[1] <= north ? point : undefined;
-}
-
-function policyPlacement(template: BuildingTemplate | undefined, point: LonLat | undefined,
-  model: typeof emptyModel, geographyVersion?: string) {
-  if (!template || !point) return undefined;
-  try {
-    const value = makePlacement(template, point, { length: numeric(model.length), width: numeric(model.width),
-      height: numeric(model.height) }, numeric(model.rotation), numeric(model.phase), numeric(model.year));
-    const geometry = placementGeometry(value);
-    const context: MacroPlacement = {
-      longitude: point[0], latitude: point[1], geographyVersion, areaM2: geometry.areaM2,
-      templateId: template.id, templateVersion: template.version, templateHash: templateHashes[template.shapeId],
-      assetHash: template.assetHash, lengthM: value.dimensions.length, widthM: value.dimensions.width,
-      heightM: value.dimensions.height, rotationDeg: value.rotationDeg, phase: value.phase, startYear: value.startYear,
-    };
-    return { geometry, context, value };
-  } catch (cause) {
-    return { error: cause instanceof Error ? cause.message : "Periksa ukuran dan koordinat model kebijakan." };
+function loadPins(): Pin[] {
+  const pins: Pin[] = [];
+  for (const key of Object.keys(localStorage).filter(item => item.startsWith(storagePrefix))) {
+    try {
+      const value: Pin = JSON.parse(localStorage.getItem(key)!);
+      if (value.id === key.slice(storagePrefix.length) && typeof value.name === "string" &&
+        Number.isFinite(value.latitude) && Number.isFinite(value.longitude) && Array.isArray(value.snapshot?.years)) pins.push(value);
+    } catch { /* Other valid projects can still be displayed. */ }
   }
+  return pins;
 }
 
-function PolicyScenario({ mapActive }: { mapActive: boolean }) {
+function AdvancedEconomy({ mode, location, onPick, onClear, onClose, onRun }: {
+  mode: AdvancedMode; location: ProjectLocation | null; onPick: () => void; onClear: () => void; onClose: () => void;
+  onRun: (name: string, snapshot: ProjectSnapshot) => void;
+}) {
+  const port = mode === "port";
   const [name, setName] = useState("");
-  const [longitude, setLongitude] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [stock, setStock] = useState("");
-  const [model, setModel] = useState(emptyModel);
-  const [showModel, setShowModel] = useState(true);
-  const [focus, setFocus] = useState<MapFocus>();
-  const [imagery, setImagery] = useState(true);
-  const [geographyVersion, setGeographyVersion] = useState<string>();
-  const [boundaries, setBoundaries] = useState<ReturnType<typeof indexBoundaries>>([]);
-  const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
-  const [indirectLayer, setIndirectLayer] = useState<IndirectLayer>();
-  const point = useMemo(() => policyCoordinate(longitude, latitude), [longitude, latitude]);
-  const invalidPoint = !point && (longitude !== "" || latitude !== "");
-  const template = policyStock.find(item => item.id === stock);
-  const placedModel = useMemo(() => policyPlacement(template, point, model, geographyVersion), [template, point, model, geographyVersion]);
-  const pointContext = point && { longitude: point[0], latitude: point[1], geographyVersion };
-  const distribution = useMemo(() => placedModel?.value ? footprintDistribution(allocationAt(placedModel.value, boundaries))
-    : pointDistribution(point, boundaries), [placedModel, point, boundaries]);
-  const highlightedIds = useMemo(() => distribution.villages.map(row => row.id), [distribution]);
-  const [west, south, east, north] = countyExtent;
-
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  const [distribution, setDistribution] = useState<RegionalDistribution>();
+  const longitude = location?.longitude, latitude = location?.latitude;
   useEffect(() => {
+    if (longitude == null || latitude == null) { setDistribution({method:"countywide",villages:[]}); return; }
     const controller = new AbortController();
-    void fetch("/wilayah-data/snapshot", { signal: controller.signal }).then(async response => {
-      if (response.ok) {
-        const snapshot = await response.json() as MapSnapshot;
-        if (!controller.signal.aborted) setGeographyVersion(snapshot.geographyVersion);
-      }
-    }).catch(() => {});
-    void fetch("/wilayah-data/desa.geojson", { signal: controller.signal }).then(async response => {
-      if (response.ok) {
-        const geometry = await response.json() as Boundaries;
-        if (!controller.signal.aborted) setBoundaries(indexBoundaries(geometry));
-      }
-    }).catch(() => {});
+    setDistribution(undefined);
+    fetch("/wilayah-data/desa.geojson", {signal: controller.signal}).then(async res => {
+      if (!res.ok) throw Error();
+      const bounds: Boundaries = await res.json();
+      if (!controller.signal.aborted) setDistribution(pointDistribution([longitude, latitude], indexBoundaries(bounds)));
+    }).catch(() => { if (!controller.signal.aborted) setDistribution({method:"unlocated", villages:[]}); });
     return () => controller.abort();
-  }, []);
+  }, [longitude, latitude]);
 
-  function move([x, y]: LonLat) {
-    setLongitude(x.toFixed(7));
-    setLatitude(y.toFixed(7));
-  }
-
-  function chooseModel(id: string) {
-    setStock(id);
-    const selected = policyStock.find(item => item.id === id);
-    if (!selected) return;
-    setModel(previous => ({ ...previous, length: String(selected.defaults.length),
-      width: String(selected.defaults.width), height: String(selected.defaults.height) }));
-    setShowModel(true);
-  }
-
-  function modelField(field: keyof typeof emptyModel, value: string) {
-    setModel(previous => ({ ...previous, [field]: value }));
-  }
-
-  return <div className="sim-policy">
-    <section className="kd-card kd-padded sim-policy-map" aria-labelledby="lokasi-kebijakan">
-      <div className="kd-section-head">
-        <div><h2 id="lokasi-kebijakan"><LocateFixed size={21} aria-hidden="true"/> Lokasi kebijakan</h2>
-          <p>Pilih titik di peta, geser penanda, atau isi koordinat. Kosongkan koordinat untuk kebijakan skala kabupaten.</p></div>
-        <label>Nama kebijakan<input maxLength={120} value={name} onChange={event => setName(event.target.value)}/></label>
-      </div>
-      <label className="sim-policy-stock">Model 3D kebijakan (opsional)<select value={stock} onChange={event => chooseModel(event.target.value)}>
-        <option value="">Tanpa model 3D</option>
-        {(Object.entries(projectTypes) as [ProjectType, string][]).map(([type, title]) => <optgroup label={title} key={type}>
-          {templatesFor(type).map(item => <option value={item.id} key={item.shapeId}>{item.title}</option>)}
-        </optgroup>)}
-      </select></label>
-      {template && <fieldset className="sim-policy-model">
-        <legend>Ukuran model 1:1</legend>
-        <div className="sim-policy-fields">
-          {dimensionKeys.map(key => <label key={key}>{dimensionLabels[key]} model kebijakan (m)
-            <input type="number" step="any" min={template.bounds[key][0]} max={template.bounds[key][1]} value={model[key]}
-              onChange={event => modelField(key, event.target.value)}/>
-          </label>)}
-          <label>Rotasi model kebijakan (°)<input type="number" step="any" min={0} max={360} value={model.rotation}
-            onChange={event => modelField("rotation", event.target.value)}/></label>
-          <label>Fase model kebijakan<select value={model.phase} onChange={event => modelField("phase", event.target.value)}>
-            {[1, 2, 3].map(phase => <option value={phase} key={phase}>Fase {phase}</option>)}
-          </select></label>
-          <label>Tahun mulai model kebijakan<input type="number" step={1} min={2026} max={2100} value={model.year}
-            onChange={event => modelField("year", event.target.value)}/></label>
-        </div>
-        <p className="katalog-muted">Stok konseptual versi {template.version}. <a href={`/katalog/stok?id=${encodeURIComponent(template.id)}&versi=${template.version}`}>Buka spesifikasi model</a>.</p>
-        {!point && <p className="katalog-muted">Pilih lokasi untuk menempatkan model.</p>}
-        {placedModel?.error && <p className="katalog-error" role="status">{placedModel.error}</p>}
-        {placedModel?.geometry && <p className="katalog-muted">Luas tapak {areaFormat.format(placedModel.geometry.areaM2)} m².</p>}
-      </fieldset>}
-      {mapActive && <WilayahMap level={indirectLayer?.level ?? "desa"} rows={[]} dimension="social" chosen="" condition imagery={imagery} atlasBuildings maxZoom={21}
-        regionLayer={indirectLayer}
-        onSelect={() => {}} onPoint={move} onSiteDrag={move} site={point} focus={focus} highlightedIds={highlightedIds}
-        overlay={showModel ? placedModel?.geometry?.overlay : undefined}/>}
-      <div className="sim-policy-fields">
-        <label>Bujur kebijakan (longitude)<input type="number" step="any" min={west} max={east} value={longitude}
-          aria-invalid={invalidPoint || undefined} onChange={event => setLongitude(event.target.value)}/></label>
-        <label>Lintang kebijakan (latitude)<input type="number" step="any" min={south} max={north} value={latitude}
-          aria-invalid={invalidPoint || undefined} onChange={event => setLatitude(event.target.value)}/></label>
-        <div className="sim-policy-actions">
-          <button className="kd-button" type="button" disabled={!point} onClick={() => point &&
-            setFocus({ key: Date.now(), center: point, zoom: template ? 17.8 : 17, pitch: 54 })}>Lihat lokasi</button>
-          <button className="kd-button" type="button" disabled={!point && !invalidPoint && !template}
-            onClick={() => { setLongitude(""); setLatitude(""); setStock(""); }}>{template ? "Hapus lokasi dan model" : "Hapus lokasi"}</button>
-        </div>
-      </div>
-      {invalidPoint && <p className="katalog-error" role="status">Isi kedua koordinat dalam area kerja peta Kendal, atau kosongkan keduanya.</p>}
-      <div className="sim-policy-actions">
-        <label className="sim-imagery"><input type="checkbox" checked={imagery} onChange={event => setImagery(event.target.checked)}/> Citra Atlas</label>
-        {placedModel?.geometry && <label className="sim-imagery"><input type="checkbox" checked={showModel}
-          onChange={event => setShowModel(event.target.checked)}/> Tampilkan model kebijakan</label>}
-        {indirectLayer && <button className="kd-button" type="button" onClick={() => setFocus({key: Date.now(), center: [110.141, -6.974], zoom: 10.1, pitch: 35})}>Lihat sebaran kabupaten</button>}
-      </div>
-      <p className="katalog-muted">Lokasi menentukan sebaran langsung dampak. Asumsi kegiatan menentukan nilai total untuk Kabupaten Kendal.</p>
-      <a href="#simulasi-makro-kebijakan">Ubah asumsi ekonomi kebijakan</a><div ref={setPreviewTarget}/>
-    </section>
-    <MacroPanel projectType="kebijakan" projectName={name.trim() || undefined} scenarioKind="policy"
-      locationInvalid={invalidPoint} placementRequired={Boolean(template)} placement={template ? placedModel?.context : pointContext}
-      distribution={distribution} previewTarget={previewTarget} previewActive={mapActive} onIndirectLayer={setIndirectLayer}/>
-  </div>;
+  return <section className="sp-advanced sp-box" aria-label={port ? "Rincian Pelabuhan Kendal" : "Simulasi kebijakan"}>
+    <div className="sp-row"><h2>{port ? "Rincian Pelabuhan Kendal" : "Simulasi kebijakan"}</h2>
+      <button className="sp-icon" type="button" aria-label="Tutup rincian" onClick={onClose}><X size={18}/></button></div>
+    {!port && <div className="sp-policy-input"><label>Nama kebijakan<input value={name} maxLength={120} placeholder="Masukkan nama kebijakan" onChange={e => setName(e.target.value)}/></label>
+      <div><button type="button" className="sp-subbutton" onClick={onPick}><MapPin size={15}/>{location ? "Ubah lokasi kebijakan" : "Pilih lokasi kebijakan"}</button>
+      {location && <button type="button" className="sp-subbutton" onClick={onClear}>Gunakan seluruh kabupaten</button>}</div>
+      <span>{location ? latitude?.toFixed(5) + ", " + longitude?.toFixed(5) : "Cakupan seluruh Kabupaten Kendal"}</span></div>}
+    <MacroPanel projectType={port ? "pelabuhan" : "kebijakan"} projectName={port ? example.name : name.trim() || undefined}
+      scenarioKind={port ? "project" : "policy"} locationInvalid={!distribution} placement={location ?? undefined}
+      distribution={distribution} previewActive previewTarget={target}
+      onCalculated={result => onRun(port ? example.name : name.trim() || "Usulan kebijakan", snapshotFromResult(result, port ? example.name : name.trim() || "Usulan kebijakan"))}/>
+    <div ref={setTarget}/>
+  </section>;
 }
 
 export function SimulatorWorkspace() {
-  const [mode, setMode] = useState<"project" | "policy">("project");
-  const [policyOpened, setPolicyOpened] = useState(false);
-  return <div className="sim-workspace">
-    <header className="sim-heading">
-      <h1>Simulasi Kendal</h1>
-      <p>Uji usulan proyek dan kebijakan pada geografi Kendal. Bandingkan dampak bagi pelaku ekonomi, PDRB, dan tenaga kerja.</p>
-    </header>
-    <fieldset className="sim-modes">
-      <legend>Jenis skenario</legend>
-      <label><input type="radio" name="sim-kendal-mode" checked={mode === "project"} onChange={() => setMode("project")}/>
-        <Building2 size={19} aria-hidden="true"/> Proyek</label>
-      <label><input type="radio" name="sim-kendal-mode" checked={mode === "policy"} onChange={() => {
-        setMode("policy");
-        setPolicyOpened(true);
-      }}/>
-        <FileSliders size={19} aria-hidden="true"/> Kebijakan</label>
-    </fieldset>
-    <div hidden={mode !== "project"}><BuildingEditor simulator mapActive={mode === "project"}/></div>
-    {policyOpened && <div hidden={mode !== "policy"}><PolicyScenario mapActive={mode === "policy"}/></div>}
+  const [pins, setPins] = useState<Pin[]>([]);
+  const [port, setPort] = useState<ProjectSnapshot>();
+  const [portError, setPortError] = useState("");
+  const [illustration, setIllustration] = useState<ProjectSnapshot>();
+  const [showIllustration, setShowIllustration] = useState(false);
+  const [showStudy, setShowStudy] = useState(false);
+  const [illustrationBusy, setIllustrationBusy] = useState(false);
+  const [illustrationError, setIllustrationError] = useState("");
+  const illustrationRequest = useRef<AbortController | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [form, setForm] = useState<"add" | SavedProject | null>(null);
+  const [placing, setPlacing] = useState<"form" | "policy" | null>(null);
+  const [place, setPlace] = useState<ProjectLocation | null>(null);
+  const [policyLocation, setPolicyLocation] = useState<ProjectLocation | null>(null);
+  const [advanced, setAdvanced] = useState<AdvancedMode | null>(null);
+  const policyId = useRef("");
+  const [message, setMessage] = useState("");
+  const mapArea = useRef<HTMLDivElement>(null);
+  const formArea = useRef<HTMLDivElement>(null);
+  const advancedArea = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const restore = () => { try { setPins(loadPins()); } catch { setMessage("Penyimpanan peramban belum dapat dibaca."); } };
+    restore();
+    function sync(event: StorageEvent) { if (!event.key || event.key.startsWith(storagePrefix)) restore(); }
+    window.addEventListener("storage", sync);
+    if (window.location.hash === "#simulasi-makro") setAdvanced("port");
+    if (window.location.hash === "#simulasi-makro-kebijakan") setAdvanced("policy");
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setPortError("");
+    calculatePort(ctrl.signal).then(result => { if (!ctrl.signal.aborted) setPort(result); }).catch(() => {
+      if (!ctrl.signal.aborted) setPortError("Hasil Pelabuhan Kendal belum dapat dimuat.");
+    });
+    return () => ctrl.abort();
+  }, [attempt]);
+  useEffect(() => () => illustrationRequest.current?.abort(), []);
+
+  async function toggleIllustration() {
+    if (illustration) { setShowIllustration(value => !value); return; }
+    if (illustrationRequest.current) return;
+    const controller = new AbortController();
+    illustrationRequest.current = controller;
+    setIllustrationBusy(true); setIllustrationError("");
+    try {
+      const result = await calculatePortIllustration(controller.signal);
+      if (!controller.signal.aborted) { setIllustration(result); setShowIllustration(true); }
+    } catch {
+      if (!controller.signal.aborted) setIllustrationError("Perhitungan uji gagal. Coba kembali.");
+    } finally {
+      illustrationRequest.current = null;
+      if (!controller.signal.aborted) setIllustrationBusy(false);
+    }
+  }
+
+  const portPin = pins.find(item => item.id === example.id);
+  const projects: Pin[] = [{ ...example, snapshot: portPin?.snapshot ?? port }, ...pins.filter(item => item.id !== example.id)];
+  const scroll = (el: HTMLDivElement | null) => requestAnimationFrame(() => el?.scrollIntoView({block:"nearest"}));
+
+  function startForm(existing?: SavedProject) {
+    setForm(existing ?? "add"); setPlace(existing ? {latitude:existing.latitude, longitude:existing.longitude} : null);
+    setSelected(null); setPlacing(null); setAdvanced(null); setMessage(""); scroll(formArea.current);
+  }
+  function save(pin: Pin) {
+    setPins(previous => [...previous.filter(item => item.id !== pin.id), pin]);
+    let notice = pin.name + " tersimpan di peramban ini dan sudah ditampilkan di peta.";
+    try { localStorage.setItem(storagePrefix + pin.id, JSON.stringify(pin)); }
+    catch { notice = pin.name + " sudah ditampilkan di peta untuk sesi ini. Penyimpanan peramban penuh atau dibatasi."; }
+    setMessage(notice); setSelected(pin.id); setForm(null); setPlacing(null); scroll(mapArea.current);
+  }
+  function showAdvanced(mode: AdvancedMode) {
+    if (mode === "policy" && advanced !== "policy") policyId.current = crypto.randomUUID();
+    setAdvanced(mode); setForm(null); setPlacing(null); setSelected(null); setMessage("");
+    scroll(advancedArea.current);
+  }
+  function requestPoint(kind: "form" | "policy") {
+    setPlacing(kind); setSelected(null); scroll(mapArea.current);
+  }
+  function finishPlacing(point?: ProjectLocation) {
+    if (placing === "form") { if (point) setPlace(point); scroll(formArea.current); }
+    if (placing === "policy") { if (point) setPolicyLocation(point); scroll(advancedArea.current); }
+    setPlacing(null);
+  }
+  function info(id: string) {
+    const pin = projects.find(item => item.id === id);
+    if (!pin) return null;
+    const isPort = id === example.id;
+    const illustrative = isPort && showIllustration && illustration;
+    return <ProjectInfo key={id + (illustrative ? "-uji" : showStudy ? "-fs" : "")} name={pin.name} snapshot={illustrative ? {...illustrative, port:port?.port} : isPort && showStudy ? port : pin.snapshot} isPort={isPort}
+      portScenario={(Boolean(portPin) && !showStudy) || Boolean(illustrative)} investment={pin.input?.investment}
+      illustrationControl={isPort && <div className="sp-illustration"><button type="button" disabled={illustrationBusy} aria-pressed={!!illustrative} onClick={() => void toggleIllustration()}>
+        {illustrationBusy ? "Menghitung…" : illustrative ? "Kembali ke hasil sebelumnya" : "Coba asumsi uji"}</button>
+        {!illustrative && portPin && <button type="button" onClick={() => setShowStudy(v => !v)}>{showStudy ? "Lihat hasil simulasi tersimpan" : "Lihat data kajian awal"}</button>}
+        {illustrationError && <span role="alert">{illustrationError}</span>}</div>}
+      illustrative={Boolean(illustrative)}
+      error={isPort ? portError : undefined} onRetry={() => setAttempt(n => n + 1)}
+      actionLabel={isPort ? "Buka data dan asumsi" : "Ubah proyek"}
+      onOpen={isPort ? () => showAdvanced("port") : pin.input ? () => startForm(pin as SavedProject) : undefined}/>;
+  }
+
+  return <div className="sim-workspace sp-dashboard">
+    <header className="sp-header"><div><h1>Simulasi dampak proyek</h1>
+      <p>Bandingkan ekonomi Kendal dengan dan tanpa proyek pada tahun yang sama.</p></div>
+      <button type="button" className="sp-primary" ref={addButton} onClick={() => startForm()}><Plus size={18}/>Tambah proyek</button></header>
+    <div className="sp-layout">
+      <aside className="sp-rail" aria-label="Ringkasan Kabupaten Kendal">
+        <section className="sp-box sp-projects"><div className="sp-row"><h2>Daftar proyek</h2><span className="sp-count">{projects.length}</span></div>
+          <div className="sp-project-list">{projects.map(item => <button type="button" key={item.id} aria-pressed={selected === item.id}
+            onClick={() => { setSelected(item.id); setPlacing(null); scroll(mapArea.current); }}>
+            <i>{item.id === example.id ? <Anchor size={17}/> : <MapPin size={17}/>}</i><span><strong>{item.name}</strong>
+            <small>{item.id === example.id ? "Contoh bawaan" : item.policy ? "Usulan kebijakan" : "Usulan proyek"}</small></span><ChevronRight size={15}/></button>)}</div>
+        </section>
+        <CountyBaseline/>
+        <button type="button" className="sp-policy-link" onClick={() => showAdvanced("policy")}><FileSliders size={17}/>Simulasi kebijakan<ArrowRight size={15}/></button>
+      </aside>
+      <div className="sp-map-wrap sp-box" ref={mapArea}>
+        <div className="sp-map-head"><div><MapPin size={17}/><h2>Peta proyek</h2></div><span>Kabupaten Kendal</span></div>
+        {placing && <div className="sp-picking" role="status">Pilih lokasi pada peta Kendal.<button type="button" onClick={() => finishPlacing()}>Batal memilih</button></div>}
+        <ProjectMap projects={projects} selectedId={selected} onSelect={setSelected} renderInfo={info} placing={!!placing}
+          onPlace={(latitude, longitude) => finishPlacing({latitude,longitude})}/>
+      </div>
+    </div>
+    {message && <p role="status" className="sp-notice">{message}</p>}
+    <div ref={formArea} hidden={!form || placing === "form"}>
+      {form && <ProjectForm key={typeof form === "string" ? form : form.id} location={place}
+        initialProject={typeof form === "object" ? form : undefined} onRequestLocation={() => requestPoint("form")}
+        onCancel={() => { setForm(null); setPlacing(null); addButton.current?.focus(); }} onSaved={save}/>}
+    </div>
+    <div ref={advancedArea} hidden={!advanced || placing === "policy"}>
+      {advanced && <AdvancedEconomy key={advanced} mode={advanced} location={advanced === "port" ? portLocation : policyLocation}
+        onPick={() => requestPoint("policy")} onClear={() => setPolicyLocation(null)} onClose={() => {setAdvanced(null); addButton.current?.focus();}}
+        onRun={(name, snapshot) => {
+          if (advanced === "port") { setShowStudy(false); setShowIllustration(false); save({...example, snapshot:{...snapshot, port:port?.port}}); }
+          else if (policyLocation) { policyId.current ||= crypto.randomUUID(); save({id:policyId.current, name, ...policyLocation, policy:true, snapshot}); }
+          else setMessage("Hasil kebijakan skala kabupaten tersedia di rincian tahunan.");
+        }}/>}
+    </div>
   </div>;
 }

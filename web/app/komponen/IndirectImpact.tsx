@@ -85,7 +85,7 @@ function PortAudit({level, search, setSearch}: {level: Level; search: string; se
       </tr>)}</tbody>
     </table></div>
     {!rows.length && <p role="status">Wilayah tidak ditemukan.</p>}
-    {rows.length > 20 && <p className="live-macro-note">20 wilayah pertama. Cari nama atau kode BIG untuk melihat wilayah lain. Peta menampilkan seluruh wilayah.</p>}
+    {rows.length > 20 && <p className="live-macro-note">20 wilayah pertama. Cari nama atau kode BIG untuk melihat wilayah lain.</p>}
     <dl className="live-macro-kpis" aria-label="Realisasi agregat yang ditemukan">
       <div><dt>Realisasi operasi dan pemeliharaan · {operations.year}</dt><dd>Rp{format(operations.realized_idr)}</dd>
         <small>Anggaran Rp{format(operations.planned_idr)}. <a href={operations.url}>{operations.locator}</a></small></div>
@@ -200,7 +200,7 @@ export function IndirectImpact({years, activeYear, imports, onLayer, note, calib
         <thead><tr><th scope="col">Wilayah</th><th scope="col">{resultLayer?.title}</th><th scope="col">Keyakinan data</th></tr></thead>
         <tbody>{referenceRows.slice(0, 20).map(([id, value]) => <tr key={id}><th scope="row">{regionNames.get(id)}</th><td>{format(value)}</td><td>Tinggi · data resmi historis</td></tr>)}</tbody>
       </table></div>
-      {referenceRows.length > 20 && <p className="live-macro-note">20 wilayah pertama. Gunakan pencarian untuk memilih desa. Peta menampilkan seluruh data.</p>}
+      {referenceRows.length > 20 && <p className="live-macro-note">20 wilayah pertama. Gunakan pencarian untuk memilih desa.</p>}
       <p><SourceLink source={source}/></p>
     </>}
     {!isAudit && !reference && !row && <p className="live-macro-note">Isi asumsi ekonomi dan aktifkan dampak tidak langsung untuk membuat hasil. Data resmi wilayah tersedia pada pilihan lapisan.</p>}

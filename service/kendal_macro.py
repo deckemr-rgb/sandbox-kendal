@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from kendal.activity import port_schedule
 from kendal.contract import CONTRACTS, canonical_hash, read_json
+from kendal.finance import run_project_finance
 from .kendal_macro_spatial import allocate_impact, validate_distribution
 from .kendal_macro_indirect import calculate_indirect, validate_indirect_distribution
 from .port_calibration import PORT_CALIBRATION_ID, port_calibration
@@ -294,6 +295,24 @@ def port_example():
 
 def snapshot_response():
     return official_snapshot() | {"example": port_example()}
+
+
+@lru_cache(maxsize=1)
+def port_cost_reference():
+    try:
+        costs = project_cost()
+        example = port_example()
+        if costs.package_id != example["package_id"]:
+            return None
+        reference = run_project_finance(costs)
+        phase = next((item for item in reference["phases"] if item["phase_id"] == example["schedule"]["phase_id"]), None)
+    except (OSError, ValueError, KeyError):
+        return None
+    if phase is None:
+        return None
+    return {"package_id": costs.package_id, "phase_id": phase["phase_id"], "base_year": reference["base_year"],
+            "capex_real_idr": phase["capex_real_idr"], "capex_nominal_idr": phase["capex_nominal_idr"],
+            "source_id": "fs_canonical"}
 
 
 def _schedule(request, example):

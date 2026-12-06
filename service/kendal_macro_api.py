@@ -13,7 +13,9 @@ from kendal.contract import canonical_hash, canonical_json
 
 from .atlas_macro_series import regional_series
 from .kendal_api import _require_local
-from .kendal_macro import compare_macro, macro_model_version, official_snapshot, parse_input, port_example, snapshot_response
+from .kendal_macro import (
+    compare_macro, macro_model_version, official_snapshot, parse_input, port_cost_reference, port_example, snapshot_response,
+)
 from .port_calibration import port_calibration
 from .port_evidence import HEADERS, MAX_FILE, csv_template, read_port_evidence, save_port_evidence
 from .store import ApiError
@@ -122,6 +124,13 @@ def kendal_macro_router(json_body):
     @router.get("/port-calibration")
     def port_calibration_reference():
         return _json(port_calibration())
+
+    @local.get("/port-cost-reference")
+    def phase_cost():
+        reference = port_cost_reference()
+        if reference is None:
+            raise ApiError(404, "port_cost_reference_unavailable", "Data biaya tahap pertama belum tersedia.")
+        return _json(reference)
 
     @local.get("/port-import/{kind}/template")
     def import_template(kind: str):

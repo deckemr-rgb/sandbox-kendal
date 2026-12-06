@@ -6,7 +6,7 @@ import "./simulasi.css";
 
 export const metadata: Metadata = {
   title: "Simulasi · Simulator Ekonomi Daerah Kabupaten Kendal",
-  description: "Tempatkan model proyek di peta Kendal dan bandingkan dampak ekonomi proyek atau kebijakan.",
+  description: "Petakan usulan di Kendal dan lihat proyeksi dampaknya pada PDRB, pekerjaan, UMKM, dan pendapatan rumah tangga.",
 };
 
 export default function SimulatorPage() {

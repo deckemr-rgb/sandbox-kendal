@@ -1,0 +1,207 @@
+.sim-project-map {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  height: clamp(30rem, 57vh, 38rem);
+  overflow: hidden;
+  border: 1px solid #dae2ec;
+  border-radius: 12px;
+  background: #f6f8fb;
+  color: #263649;
+}
+
+.sim-project-map__geography {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sim-project-map__district {
+  stroke: #fafbfe;
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+}
+
+.sim-project-map__geolabel {
+  fill: #4c6077;
+  font: 500 11px var(--font-sans, system-ui, sans-serif);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.sim-project-map__geolabel--sea {
+  fill: #586b80;
+  font-style: italic;
+  letter-spacing: .05em;
+}
+
+.sim-project-map__guide, .sim-project-map__status {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  top: 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid #e1e7ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #43556a;
+  font-size: .75rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.sim-project-map__status { top: 49px; }
+
+.sim-project-map__leader {
+  stroke: #607b9a;
+  stroke-width: 1.15;
+  stroke-dasharray: 3 2;
+  pointer-events: none;
+}
+
+.sim-project-map__marker {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sim-project-map__marker span,
+.sim-project-map__legend-pin {
+  display: block;
+  width: 13px;
+  height: 13px;
+  transform: rotate(45deg);
+  border: 1.5px solid #fff;
+  border-radius: 2px;
+  background: var(--project-pin, #1460a1);
+  box-shadow: 0 1px 4px #17355644;
+}
+
+.sim-project-map__marker:not(:disabled):hover span,
+.sim-project-map__marker[aria-pressed="true"] span,
+.sim-project-map__marker:focus-visible span {
+  box-shadow: 0 0 0 2px #ffffffcc, 0 0 0 4px #27547f66, 0 2px 5px #17355655;
+}
+
+.sim-project-map__marker:focus-visible,
+.sim-project-map__placement:focus-visible,
+.sim-project-map__close:focus-visible {
+  outline: 2px solid #155b97;
+  outline-offset: -2px;
+}
+
+.sim-project-map__marker:disabled { opacity: .55; pointer-events: none; }
+
+.sim-project-map__popover {
+  position: absolute;
+  z-index: 4;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 13px;
+  border: 1px solid #dce3ee;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 6px 18px #213a5826;
+}
+
+.sim-project-map__close {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #fff;
+  color: #3c526b;
+  cursor: pointer;
+}
+
+.sim-project-map__close:hover { background: #edf2f8; }
+.sim-project-map__close + * { overflow-wrap: anywhere; }
+
+.sim-project-map__legend {
+  position: absolute;
+  z-index: 2;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+  max-width: calc(100% - 24px);
+  padding: 7px 10px;
+  border: 1px solid #e1e7ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #43556a;
+  font-size: .71rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.sim-project-map__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sim-project-map__legend-pin { width: 10px; height: 10px; box-shadow: none; }
+.sim-project-map__source { flex-basis: 100%; color: #495d74; font-size: .66rem; }
+
+.sim-project-map__legend-district {
+  width: 12px;
+  height: 11px;
+  border: 1px solid #9caec5;
+  border-radius: 2px;
+  background: #dce4ee;
+}
+
+.sim-project-map__placement {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.sim-project-map__aim {
+  position: absolute;
+  z-index: 4;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #1460a1, 0 0 0 2px #1460a1;
+  pointer-events: none;
+}
+
+@media (max-width: 620px) {
+  .sim-project-map { height: clamp(24rem, 53vh, 29rem); }
+  .sim-project-map__geolabel { font-size: 10px; }
+  .sim-project-map__legend { right: 9px; bottom: 9px; }
+  .sim-project-map__guide { left: 9px; top: 9px; }
+}

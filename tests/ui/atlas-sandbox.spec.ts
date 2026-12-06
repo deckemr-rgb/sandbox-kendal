@@ -116,10 +116,9 @@ async function simulate(page: import("../../web/node_modules/@playwright/test").
   return data;
 }
 
-test("Pelabuhan Kendal memperbarui dampak lintas desa dan kalkulator secara langsung", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "Geser titik 3D diuji dengan tetikus desktop.");
+test("rincian Pelabuhan Kendal memperbarui dampak dan mengirim pratinjau ke kalkulator", async ({ page }, info) => {
   test.setTimeout(100000);
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi#simulasi-makro");
   const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
   const table = panel.getByRole("region", { name: "Tabel dampak kecamatan dan desa" });
   await expect(panel.getByText(/Pelabuhan Kendal · data kajian · hasil parsial/)).toBeVisible({ timeout: 20000 });
@@ -132,33 +131,14 @@ test("Pelabuhan Kendal memperbarui dampak lintas desa dan kalkulator secara lang
   await page.getByLabel("Belanja riil konstruksi 1 (Rp miliar)", {exact: true}).fill("120");
   await expect(kpis.getByText("36", {exact: true})).toBeVisible();
 
-  await page.getByLabel("Lintang (latitude)", {exact: true}).fill("-6.9267");
-  await page.getByRole("button", {name: "Lihat tapak", exact: true}).click();
-  const map = page.getByRole("region", {name: "Penempatan di peta"});
-  await expect(map.locator("[data-map-mode='3d']")).toBeVisible({ timeout: 45000 });
-  const marker = map.getByLabel("Geser titik tapak", {exact: true});
-  await marker.scrollIntoViewIfNeeded();
-  await expect(table.getByRole("row", {name: /Wonorejo/})).toBeVisible();
-  const markerBox = (await marker.boundingBox())!;
-  const x = markerBox.x + markerBox.width / 2;
-  const y = markerBox.y + markerBox.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y + 125, {steps: 14});
-  await page.mouse.up();
-  await expect.poll(async () => Number(await page.getByLabel("Lintang (latitude)", {exact: true}).inputValue())).toBeLessThan(-6.927);
-  await expect(table.getByRole("row", {name: /Mororejo/})).toBeVisible({ timeout: 15000 });
-  await expect(kpis.getByText("36", {exact: true})).toBeVisible();
-
-  await page.getByLabel("Bujur (longitude)", {exact: true}).fill("110.247");
-  await page.getByLabel("Lintang (latitude)", {exact: true}).fill("-6.9204");
-  await expect(table.getByRole("row", {name: /Kecamatan Brangsong/})).toBeVisible({ timeout: 12000 });
-  await expect(kpis.getByText("36", {exact: true})).toBeVisible();
+  await expect(table.getByRole("row", {name: /Wonorejo/}).getByRole("cell", {name: "36", exact: true})).toBeVisible();
   await table.scrollIntoViewIfNeeded();
   await page.screenshot({path: info.outputPath("pelabuhan-dampak-wilayah.png"), animations: "disabled"});
 
   await panel.getByRole("link", {name: "Buka hasil di Kalkulator Makro"}).click();
-  await expect(page.getByRole("region", {name: "Pratinjau simulasi terakhir"}).getByRole("row", {name: /Brangsong/})).toBeVisible();
+  const linked = page.getByRole("region", {name: "Pratinjau simulasi terakhir"});
+  await expect(linked.getByRole("region", {name: "Tabel dampak kecamatan dan desa"})
+    .getByRole("row", {name: /Wonorejo/}).getByRole("cell", {name: "36", exact: true})).toBeVisible();
   await page.getByRole("combobox", {name: "Pertumbuhan riil acuan", exact: true}).selectOption("high");
   await page.getByLabel("Horizon proyeksi (tahun)", {exact: true}).fill("3");
   await page.getByRole("link", {name: "Pakai acuan dan horizon ini di Simulasi"}).click();
@@ -170,23 +150,27 @@ test("Pelabuhan Kendal memperbarui dampak lintas desa dan kalkulator secara lang
 
 test("kebijakan titik menghitung ulang sebaran tanpa menyimpan simulasi", async ({ page }) => {
   await page.goto("/atlas/simulasi");
-  await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();
+  await page.getByRole("button", { name: "Simulasi kebijakan", exact: true }).click();
   await page.getByLabel("Nama kebijakan", { exact: true }).fill("Skenario layanan uji");
   await page.getByRole("combobox", { name: "Lapangan usaha terdampak", exact: true }).selectOption("P");
   await fillMicro(page);
   const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
   await expect(panel.getByText(/Skenario berlaku untuk seluruh kabupaten/)).toBeVisible();
   await expect(panel.locator("dl").getByText("0,4", {exact: true})).toBeVisible();
-  await page.getByLabel("Bujur kebijakan (longitude)").fill("110.282");
-  await page.getByLabel("Lintang kebijakan (latitude)").fill("-6.934");
-  await expect(panel.getByRole("row", { name: /Mororejo/ })).toContainText("0,4");
-  await expect(panel.getByRole("row", { name: /Kecamatan Kaliwungu/ })).toBeVisible();
+  await page.getByRole("button", { name: "Pilih lokasi kebijakan", exact: true }).click();
+  const aim = page.getByRole("button", {name: /Pilih koordinat tapak/});
+  await expect(aim).toBeVisible({timeout: 20000});
+  await aim.press("Enter");
+  await expect(page.getByLabel("Nama kebijakan", {exact: true})).toHaveValue("Skenario layanan uji");
+  await expect(panel.getByRole("row", { name: /Pekuncen/ })).toContainText("0,4");
+  await expect(panel.getByRole("row", { name: /Kecamatan Pegandon/ })).toBeVisible();
+  await expect(page.getByRole("region", {name: "Peta lokasi proyek Kabupaten Kendal"})
+    .getByRole("button", {name: "Skenario layanan uji", exact: true})).toHaveCount(0);
 });
 
-test("Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah tangga pada peta 3D", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "Lapisan WebGL diperiksa pada desktop.");
+test("rincian Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah tangga", async ({ page }, info) => {
   test.setTimeout(100000);
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi#simulasi-makro");
   await page.getByRole("button", {name: "Isi asumsi uji Pelabuhan Kendal", exact: true}).click({timeout: 20000});
   const indirect = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const metrics = indirect.locator("dl");
@@ -197,53 +181,39 @@ test("Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah tangga pa
   await expect(table.getByRole("row", {name: /Wonorejo/})).toContainText("18");
   await expect(table.getByRole("row", {name: /Mororejo/})).toContainText("9");
   await expect(table.getByRole("row", {name: /Belum teralokasi/})).toContainText("3");
-  const map = page.getByRole("region", {name: "Peta dampak Kabupaten Kendal", exact: true});
-  await expect(map).toHaveAttribute("data-map-mode", "3d", {timeout: 42000});
-  await expect(map).toHaveAttribute("data-impact-level", "desa");
-  await expect(map).toHaveAttribute("data-impact-regions", "2");
   await page.getByRole("combobox", {name: "Indikator dampak tidak langsung", exact: true}).selectOption("household_supplier_income");
   await page.getByRole("combobox", {name: "Tingkat wilayah dampak tidak langsung", exact: true}).selectOption("kecamatan");
   await expect(table.getByRole("row", {name: /Kecamatan Kaliwungu/})).toContainText("2,4");
   await expect(table.getByRole("row", {name: /Kecamatan Brangsong/})).toContainText("2,4");
   await expect(table.getByRole("row", {name: /Belum teralokasi/})).toContainText("1,2");
-  await expect(map).toHaveAttribute("data-impact-level", "kecamatan");
-  await expect(map).toHaveAttribute("data-impact-regions", "2");
-  await page.getByRole("button", {name: "Lihat sebaran kabupaten", exact: true}).click();
-  await map.scrollIntoViewIfNeeded();
+  await table.scrollIntoViewIfNeeded();
   await expect(page.getByRole("heading", { name: "Dampak tidak langsung", exact: true })).toBeVisible();
-  await page.screenshot({path: info.outputPath("pelabuhan-peta-3d-dampak-lanjutan.png"), animations: "disabled"});
+  await page.screenshot({path: info.outputPath("pelabuhan-dampak-lanjutan.png"), animations: "disabled"});
   await page.getByRole("link", {name: "Buka hasil di Kalkulator Makro"}).click();
   await expect(page.getByRole("region", {name: "Sebaran dampak tidak langsung"}).getByText("15", {exact: true})).toBeVisible({timeout: 15000});
 });
 
-test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan pada peta 3D", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "Lapisan bukti 3D diperiksa pada desktop.");
+test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan", async ({ page }, info) => {
   test.setTimeout(95000);
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi#simulasi-makro");
   await page.getByRole("button", {name: "Uji Pelabuhan Kendal dengan rasio BPS", exact: true}).click({timeout: 23000});
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
-  const map = page.getByRole("region", {name: "Peta dampak Kabupaten Kendal", exact: true});
   const selectLayer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil", exact: true});
   const table = panel.getByRole("region", {name: "Tabel dampak tidak langsung", exact: true});
   await expect(table.getByRole("row", {name: /Wonorejo/})).toContainText("Rendah", {timeout: 17000});
-  await expect(map).toHaveAttribute("data-map-mode", "3d", {timeout: 42000});
   await panel.getByRole("combobox", {name: "Indikator dampak tidak langsung", exact: true}).selectOption("supplier_va");
   await selectLayer.selectOption("quality");
-  await expect(map).toHaveAttribute("data-impact-mode", "quality");
-  await expect(map).toHaveAttribute("data-impact-regions", "2");
-  await expect(page.getByLabel("Legenda peta", {exact: true})).toContainText("BPS Provinsi Jawa Tengah");
-  await expect(page.getByLabel("Legenda peta", {exact: true})).toContainText("Di luar alokasi");
-  await page.getByRole("button", {name: "Lihat sebaran kabupaten", exact: true}).click();
-  await map.scrollIntoViewIfNeeded();
-  await page.screenshot({path: info.outputPath("pelabuhan-keyakinan-desa-3d.png"), animations: "disabled"});
+  await expect(table.getByRole("row", {name: /Wonorejo/})).toContainText("Rendah");
+  await expect(table.getByRole("row", {name: /Belum teralokasi/})).toBeVisible();
+  await expect(panel.getByRole("link", {name: /Tabel I-O Jawa Tengah 2016/}).last()).toBeVisible();
+  await table.scrollIntoViewIfNeeded();
+  await page.screenshot({path: info.outputPath("pelabuhan-keyakinan-desa.png"), animations: "disabled"});
   await selectLayer.selectOption("industry");
-  await expect(map).toHaveAttribute("data-impact-level", "kecamatan");
-  await expect(map).toHaveAttribute("data-impact-regions", "20");
   const official = panel.getByRole("region", {name: "Data resmi per wilayah"});
+  await expect(official.getByRole("caption")).toHaveText("20 wilayah · 2019");
   await expect(official.getByRole("row", {name: /Kaliwungu 196 Tinggi/})).toBeVisible();
   await selectLayer.selectOption("residents");
-  await expect(map).toHaveAttribute("data-impact-level", "desa");
-  await expect(map).toHaveAttribute("data-impact-regions", "286");
+  await expect(official.getByRole("caption")).toHaveText("286 wilayah · 2024");
   await panel.getByRole("searchbox", {name: "Cari wilayah pada data resmi"}).fill("33.24.08.2014");
   await expect(official.getByRole("row", {name: /Wonorejo/})).toContainText("4.730");
   await panel.getByText("Sumber dan dasar kalibrasi Pelabuhan Kendal", {exact: true}).click();
@@ -251,22 +221,18 @@ test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan pada p
   await expect(panel.getByRole("link", {name: /Tabel I-O Jawa Tengah 2016/}).first()).toBeVisible();
 });
 
-test("audit Atlas dan FS menunjukkan cakupan bukti Pelabuhan Kendal per desa dan kecamatan", async ({page}, info) => {
-  test.skip(info.project.name !== "desktop", "Peta audit diperiksa pada desktop.");
-  await page.goto("/atlas/simulasi");
+test("audit Atlas dan FS menunjukkan cakupan bukti Pelabuhan Kendal per desa dan kecamatan", async ({page}) => {
+  await page.goto("/atlas/simulasi#simulasi-makro");
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const layer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil"});
   await expect(layer).toHaveValue("audit", {timeout: 15000});
-  const angle = page.getByRole("region", {name: "Peta dampak Kabupaten Kendal", exact: true});
-  await expect(angle).toHaveAttribute("data-map-mode", "3d", {timeout: 42000});
-  await expect(angle).toHaveAttribute("data-impact-mode", "quality");
-  await expect(angle).toHaveAttribute("data-impact-regions", "286");
   const table = panel.getByRole("table", {name: /Ketersediaan bukti per wilayah/});
+  await expect(table.getByRole("caption")).toContainText("286 dari 286 wilayah");
   const search = panel.getByRole("searchbox", {name: "Cari wilayah audit"});
   await search.fill("33.24.08.2014");
   await expect(table.getByRole("row", {name: /Wonorejo/}).getByRole("cell", {name: "Belum cukup", exact: true})).toHaveCount(3);
   await panel.getByRole("combobox", {name: "Tingkat wilayah dampak tidak langsung"}).selectOption("kecamatan");
-  await expect(angle).toHaveAttribute("data-impact-regions", "20");
+  await expect(table.getByRole("caption")).toContainText("dari 20 wilayah");
   await search.fill("Kaliwungu");
   await expect(table.getByRole("row", {name: /Kaliwungu/}).first().getByRole("cell", {name: "Belum cukup", exact: true})).toHaveCount(3);
   const reported = panel.getByLabel("Realisasi agregat yang ditemukan");
@@ -277,13 +243,11 @@ test("audit Atlas dan FS menunjukkan cakupan bukti Pelabuhan Kendal per desa dan
   await expect(budget.getByRole("row", {name: /2021/})).toContainText("2.979.750.000");
 });
 
-test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan pada peta 3D", async ({page, request}, info) => {
-  test.skip(info.project.name !== "desktop", "Impor dan peta WebGL diperiksa pada desktop.");
+test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan", async ({page, request}) => {
   test.setTimeout(95000);
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi#simulasi-makro");
   const form = page.getByRole("group", {name: "Impor bukti Pelabuhan Kendal"});
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
-  const map = page.getByRole("region", {name: "Peta dampak Kabupaten Kendal", exact: true});
   const table = panel.getByRole("region", {name: "Tabel dampak tidak langsung"});
   const prefix = "/api/v3/kendal/macro/port-import/";
   async function csv(label: string, kind: string, rows: string, valid = true) {
@@ -316,17 +280,13 @@ test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan pada peta 3D"
   await indicator.selectOption("household_total_income");
   await panel.getByRole("combobox", {name: "Tingkat wilayah dampak tidak langsung"}).selectOption("kecamatan");
   await panel.getByRole("combobox", {name: "Lapisan bukti dan hasil"}).selectOption("quality");
-  await expect(map).toHaveAttribute("data-map-mode", "3d", {timeout: 42000});
-  await expect(map).toHaveAttribute("data-impact-level", "kecamatan");
-  await expect(map).toHaveAttribute("data-impact-regions", "2");
-  await expect(map).toHaveAttribute("data-impact-mode", "quality");
   const kaliwungu = table.getByRole("row", {name: /Kecamatan Kaliwungu/});
   const brangsong = table.getByRole("row", {name: /Kecamatan Brangsong/});
   await expect(kaliwungu.getByRole("cell", {name: "2,5", exact: true})).toBeVisible();
   await expect(kaliwungu).toContainText("Terbatas");
   await expect(brangsong.getByRole("cell", {name: "1,5", exact: true})).toBeVisible();
   await expect(brangsong).toContainText("Terbatas");
-  await expect(page.getByLabel("Legenda peta", {exact: true})).toContainText("Upah dan domisili");
+  await expect(panel.getByText("Upah dan domisili", {exact: true}).first()).toBeVisible();
   const run = page.waitForResponse(response => response.url().endsWith("/macro/simulate"));
   await page.getByRole("button", {name: "Jalankan simulasi", exact: true}).click();
   const response = await run;
@@ -338,45 +298,32 @@ test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan pada peta 3D"
 
 test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", async ({ page, request }, info) => {
   await page.goto("/atlas/simulasi");
-  await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();
+  await page.getByRole("button", { name: "Simulasi kebijakan", exact: true }).click();
   await page.getByLabel("Nama kebijakan", { exact: true }).fill("Tarif layanan pendidikan uji");
-  await page.getByLabel("Bujur kebijakan (longitude)").fill("110.061");
-  await page.getByLabel("Lintang kebijakan (latitude)").fill("-7.0683");
-  const model = page.getByRole("combobox", { name: "Model 3D kebijakan (opsional)", exact: true });
-  await expect(model).toHaveValue("");
-  await model.selectOption("sekolah-satu-lantai");
-  await expect(page.getByLabel("Panjang model kebijakan (m)", { exact: true })).toHaveValue("30");
-  if (info.project.name === "desktop") {
-    await page.getByRole("button", { name: "Lihat lokasi", exact: true }).click();
-    await expect(page.locator("[data-map-mode='3d']")).toBeVisible({ timeout: 35000 });
-    await expect(page.getByLabel("Geser titik tapak", { exact: true })).toBeVisible();
-  }
+  await page.getByRole("button", { name: "Pilih lokasi kebijakan", exact: true }).click();
+  const aim = page.getByRole("button", {name: /Pilih koordinat tapak/});
+  await expect(aim).toBeVisible({timeout: 20000});
+  await aim.press("ArrowRight");
+  await aim.press("Enter");
   await page.getByRole("combobox", { name: "Lapangan usaha terdampak", exact: true }).selectOption("P");
   await fillMicro(page);
   const data = await simulate(page, "policy");
   expect(data.input.sector_id).toBe("P");
-  expect(data.input.context).toMatchObject({
-    latitude: -7.0683, longitude: 110.061, template_id: "sekolah-satu-lantai", template_version: "1",
-    length_m: 30, width_m: 12, height_m: 6, area_m2: 360, rotation_deg: 0,
-  });
-  expect(data.input.context.template_hash).toMatch(/^[0-9a-f]{64}$/);
-  expect(data.input.context.asset_hash).toMatch(/^[0-9a-f]{64}$/);
+  expect(data.input.context).toMatchObject({ latitude: -7.008, longitude: 110.143 });
+  expect(data.spatial.method).toBe("point");
   const exported = await request.get(await page.getByRole("link", { name: "Unduh hasil JSON" }).getAttribute("href") ?? "");
   expect(exported.ok()).toBe(true);
   expect((await exported.json()).run_id).toBe(data.run_id);
   await page.getByRole("heading", { name: "Hasil mikro tahunan", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("dampak-kebijakan.png"), animations: "disabled" });
-  await page.getByRole("radio", { name: "Proyek", exact: true }).check();
-  await page.getByRole("radio", { name: "Kebijakan", exact: true }).check();
   await expect(page.getByLabel("Nama kebijakan", { exact: true })).toHaveValue("Tarif layanan pendidikan uji");
-  await expect(model).toHaveValue("sekolah-satu-lantai");
-  await expect(page.getByRole("heading", { name: "Hasil mikro tahunan", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", {name: "Peta lokasi proyek Kabupaten Kendal"})
+    .getByRole("button", {name: "Tarif layanan pendidikan uji", exact: true})).toBeVisible();
 });
 
-test("proyek menempatkan stok berskala meter pada peta 3D lalu menghitung dampaknya", async ({ page }, info) => {
+test("katalog menempatkan stok berskala meter pada peta 3D lalu menghitung dampaknya", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Render WebGL ditelusuri pada viewport desktop.");
-  await page.goto("/atlas/simulasi");
-  await page.getByRole("radio", { name: "Proyek", exact: true }).check();
+  await page.goto("/katalog");
   await page.getByRole("combobox", { name: "Jenis proyek", exact: true }).selectOption("sekolah");
   await page.getByLabel("Nama usulan").fill("Sekolah uji Sukomangli");
   await page.getByLabel("Bujur (longitude)").fill("110.061");
@@ -406,7 +353,18 @@ test("proyek menempatkan stok berskala meter pada peta 3D lalu menghitung dampak
   const movedLatitude = Number(await page.getByLabel("Lintang (latitude)").inputValue());
   expect(Math.abs(movedLongitude - 110.061)).toBeLessThan(0.01);
   await page.screenshot({ path: info.outputPath("tapak-usulan-3d.png"), animations: "disabled" });
-  await fillMicro(page);
-  const data = await simulate(page, "project");
+  const panel = page.getByRole("region", {name: "Simulasi PDRB dan tenaga kerja", exact: true});
+  await panel.getByLabel("Tahun konstruksi 1", {exact: true}).fill("2027");
+  await panel.getByLabel("Belanja riil konstruksi 1 (Rp miliar)", {exact: true}).fill("20");
+  await panel.getByLabel("Porsi belanja Kendal (%)", {exact: true}).fill("50");
+  await panel.getByLabel("Porsi nilai tambah (%)", {exact: true}).fill("40");
+  const run = page.waitForResponse(response => response.url().endsWith("/macro/simulate") && response.request().method() === "POST");
+  await panel.getByRole("button", {name: "Jalankan simulasi makro", exact: true}).click();
+  const response = await run;
+  expect(response.ok(), await response.text()).toBe(true);
+  const data = await response.json();
   expect(data.input.context).toMatchObject({ latitude: movedLatitude, longitude: movedLongitude, template_id: "sekolah-satu-lantai", area_m2: 360 });
+  expect(data.input.context.template_hash).toMatch(/^[0-9a-f]{64}$/);
+  expect(data.input.context.asset_hash).toMatch(/^[0-9a-f]{64}$/);
+  expect(data.years.find((row: {year: number}) => row.year === 2027).pdrb_delta_real_idr_billion).toBe(4);
 });

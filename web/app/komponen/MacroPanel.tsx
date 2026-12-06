@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Activity, ArrowDownToLine, BarChart3, Database, Plus, RotateCw, Trash2 } from "lucide-react";
 import { emptyMicro, microInput, MicroInputs, MicroResults, type MicroResult } from "../atlas/simulasi/micro";
+import { portIllustrationActivity, portIllustrationName } from "../atlas/simulasi/port-illustration";
 import type { RegionalDistribution } from "../katalog/spatial";
 import { LiveMacroImpact, rememberLiveImpact, type LiveImpact } from "./LiveMacroImpact";
 import { emptyIndirect, indirectInput, IndirectInputs, portIndirectTest } from "./IndirectInputs";
@@ -174,11 +175,12 @@ function Sources({ rows }: { rows: Source[] }) {
 }
 
 export function MacroPanel({ projectType, projectName, placement, placementRequired = false, scenarioKind, locationInvalid,
-  distribution, previewTarget, previewActive, onIndirectLayer }: {
+  distribution, previewTarget, previewActive, onIndirectLayer, onCalculated }: {
   projectType: string; projectName?: string; placement?: MacroPlacement; placementRequired?: boolean;
   scenarioKind?: "project" | "policy"; locationInvalid?: boolean;
   distribution?: RegionalDistribution; previewTarget?: HTMLElement | null; previewActive?: boolean;
   onIndirectLayer?: (layer?: IndirectLayer) => void;
+  onCalculated?: (result: Simulation) => void;
 }) {
   const uid = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -274,8 +276,13 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     const assumptions = calibrated ? calibration?.benchmarks : undefined;
     const share = (phase: "construction" | "operation", fallback: string) => assumptions ?
       String(Number((assumptions[phase].direct_va_share * 100).toFixed(6))) : fallback;
-    setConstruction([{id: nextId.current++, year: String(dates.construction_start_year), spend: "100", local: "60", va: share("construction", "50"), labor: "40"}]);
-    setOperation([{id: nextId.current++, year: String(dates.operation_year), spend: "30", local: "50", va: share("operation", "40"), labor: "20"}]);
+    const row = (phase: keyof typeof portIllustrationActivity, year: number) => {
+      const { spend, localShare, valueAddedShare, workers } = portIllustrationActivity[phase];
+      return { id: nextId.current++, year: String(year), spend: String(spend), local: String(localShare),
+        va: share(phase, String(valueAddedShare)), labor: String(workers) };
+    };
+    setConstruction([row("construction", dates.construction_start_year)]);
+    setOperation([row("operation", dates.operation_year)]);
     setCounterfactual([]);
   }
 
@@ -299,7 +306,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
     ...(scenarioKind ? {context, spatial: distribution, end_year: optional(horizon), port_evidence: portEvidence} : {}) };
   const body = {
       ...base, project_type: projectType, end_year: optional(horizon), scenario_kind: scenarioKind,
-      scenario_name: illustrative ? "Pelabuhan Kendal · asumsi uji ilustratif" : scenarioKind ? projectName?.trim() || undefined : undefined,
+      scenario_name: illustrative ? portIllustrationName : scenarioKind ? projectName?.trim() || undefined : undefined,
       sector_id: sectorId || undefined,
       micro: includeMicro ? microInput(micro) : undefined,
       indirect: includeIndirect ? indirectInput(indirect) : undefined,
@@ -362,6 +369,7 @@ export function MacroPanel({ projectType, projectName, placement, placementRequi
       });
       setResult(calculated);
       setResultSignature(signature);
+      onCalculated?.(calculated);
       if (previewActive) rememberLiveImpact(calculated);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Simulasi tidak dapat dijalankan.");
