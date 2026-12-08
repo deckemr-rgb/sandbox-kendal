@@ -129,3 +129,50 @@
 .sp-illustration span { display:block; color:#933b29; }
 .sim-micro-meta { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:8px; }
 @media (max-width:630px) { .sim-micro-meta { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+.sp-selection {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 1rem; padding: 1.1rem 1.3rem; border: 1px solid #a4c5ba; border-left: 4px solid #237566;
+  border-radius: 8px; background: #edf6f1;
+}
+.sp-selection small { color: #315f56; }
+.sp-selection h2 { font-size: 1.1rem; margin: .3rem 0 0; }
+.sp-selection .sp-primary { background: #165e56; color: white; }
+.sp-context { border-top: 1px solid var(--sp-line); padding-top: .8rem; }
+.sp-context summary { cursor: pointer; font-weight: 600; padding: .5rem 0; }
+.sp-map-wrap.sp-box, .sp-rail .sp-projects { border-radius: 12px; overflow: hidden; }
+.sp-map-head { background: #f1f6f4; }
+
+@media(min-width:761px) {
+  .sp-dashboard .sp-layout { grid-template-columns: minmax(0,1fr) clamp(250px,25%,345px); gap: 20px; }
+  .sp-map-wrap { grid-column: 1; grid-row: 1; }
+  .sp-rail { grid-column: 2; grid-row: 1; }
+}
+.sp-rail .sp-projects, .sp-rail .sp-baseline { padding: clamp(16px,2vw,24px); }
+.sp-rail .sp-projects { border-top: 3px solid #315c46; }
+.sp-rail .sp-policy-link { background: #e7ece3; border-color: #cbd7c8; color: #2e503e; }
+.sp-rail .sp-big-number { font: 600 clamp(1.9rem,2.5vw,2.8rem)/1.15 var(--font-judul); }
+.sp-map-head { background: #233c33; padding: 14px 18px; }
+.sp-map-head h2, .sp-map-head > div, .sp-map-head > span { color: #f4f8f0; }
+.sp-map-wrap .sim-project-map__stage:has(image) {
+  background-color: #283f38;
+  background-image: linear-gradient(#acbca318 1px,transparent 1px),linear-gradient(90deg,#acbca318 1px,transparent 1px);
+  background-size: 32px 32px;
+}
+.sim-project-map__stage:has(image) .sim-project-map__geolabel { fill: white; stroke: #162e24; stroke-width: 2.6px; font-weight: 600; }
+.sim-project-map__stage:has(image) .sim-project-map__district { stroke: #f5fae7; stroke-width: 1px; }
+.sp-map-wrap .sim-project-map__marker span,.sp-map-wrap .sim-project-map__legend-pin { background: #c45129; border-radius: 50%; box-shadow: 0 0 0 4px #fff5; }
+.sp-map-wrap .sim-project-map__source { background: #ffffffeb; }
+@media(max-width:760px) {
+  .sp-dashboard .sp-map-wrap { order: 0; }
+  .sp-rail { display: contents; }
+  .sp-rail .sp-projects { order: -2; width: 100%; padding: 12px 15px; }
+  .sp-rail .sp-selection { order: -1; width: 100%; }
+  .sp-rail :is(.sp-policy-link,.sp-baseline) { order: 1; width: 100%; }
+}
+
+.sim-project-map__stage:has(image) .sim-project-map__marker:not(:disabled)::after {
+  content: attr(aria-label); position: absolute; bottom: 36px; right: 14px;
+  border-radius: 5px; padding: 4px 8px; background: #fff9ed; color: #55321f;
+  white-space: nowrap; font: 600 .7rem/1.25 var(--font-ui); pointer-events: none;
+}

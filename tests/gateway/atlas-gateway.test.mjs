@@ -90,7 +90,7 @@ test('adds the launcher to Atlas documents and leaves Flight payloads intact', a
   assert.equal(script.status, 200);
   const navigation = await script.text();
   assert.match(navigation, /\/atlas\/simulasi/);
-  assert.match(navigation, /\/atlas\/kalkulator-makro/);
+  assert.match(navigation, /\/atlas\/simulasi\/portofolio/);
   assert.match(navigation, /Simulator Ekonomi Daerah/);
   const path = '/atlas/ikhtisar?_rsc=fixture&periode=2025';
   const flight = await fetch(origin + path, { headers: { RSC: '1', Accept: 'text/x-component' } });

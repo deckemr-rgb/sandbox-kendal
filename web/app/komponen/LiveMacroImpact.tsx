@@ -132,7 +132,7 @@ export function LiveMacroImpact({ result, pending, message, inCalculator = false
     {(showIndirect || result?.indirect || calibration) && <IndirectImpact years={result?.indirect?.years} activeYear={row?.year} imports={result?.port_import}
       note={result?.input.indirect?.evidence_note} onLayer={onIndirectLayer} calibration={calibration ?? result?.port_calibration}
       calibrated={Boolean(result?.input.calibration_profile)}/>}
-    {row && !inCalculator && <a href="/atlas/kalkulator-makro#simulasi-terakhir">Buka hasil di Kalkulator Makro</a>}
+
   </section>;
 }
 

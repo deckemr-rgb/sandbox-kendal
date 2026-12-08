@@ -15,6 +15,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from kendal.contract import CONTRACTS, ROOT, canonical_hash, canonical_json, fixture, read_json, schema_errors
 
+from .portfolio_api import initialize as initialize_portfolio, portfolio_router
 from .county_api import county_router
 from .kendal_api import kendal_router
 from .kendal_macro_api import kendal_macro_router
@@ -119,6 +120,7 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
             county = None
         api.state.county = county
         with Worker(store) as worker:
+            initialize_portfolio(directory)
             api.state.worker = worker
             yield
 
@@ -214,6 +216,9 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'"
         return Response(html_export(bundle), media_type="text/html", headers=headers)
 
+    portfolio = portfolio_router(_json_body)
+    api.include_router(portfolio, prefix="/v3/kendal/portfolio")
+    api.include_router(portfolio, prefix="/api/v3/kendal/portfolio")
     api.include_router(county_router(_json_body))
     api.include_router(kendal_router(_json_body))
     macro_router = kendal_macro_router(_json_body)

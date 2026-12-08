@@ -15,7 +15,7 @@ const navigationScript = String.raw`
   const brandSelector = '.merek strong';
   const brand = 'Simulator Ekonomi Daerah';
   const productTitle = brand + ' Kabupaten Kendal';
-  const destinations = [['/atlas/kalkulator-makro', 'Kalkulator Makro'], ['/atlas/simulasi', 'Simulasi']];
+  const destinations = [['/atlas/simulasi', 'Simulasi'], ['/atlas/simulasi/portofolio', 'Portofolio pembangunan']];
   let scheduled = false;
   let retryDelay = 50;
   let retryTimer;

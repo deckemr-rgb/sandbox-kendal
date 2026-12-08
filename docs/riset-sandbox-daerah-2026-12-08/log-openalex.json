@@ -1,0 +1,182 @@
+{
+  "batas_tanggal": "2026-12-08",
+  "deduplikasi": "DOI huruf kecil, atau OpenAlex ID bila DOI kosong",
+  "kueri": [
+    {
+      "id": "OA01",
+      "tema": "Kembaran kota untuk perencanaan",
+      "kueri": "urban digital twin urban planning scenario decision support",
+      "url": "https://api.openalex.org/works?search=urban+digital+twin+urban+planning+scenario+decision+support&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 46408,
+      "diterima": 100
+    },
+    {
+      "id": "OA02",
+      "tema": "Kembaran wilayah",
+      "kueri": "regional digital twin spatial planning scenario",
+      "url": "https://api.openalex.org/works?search=regional+digital+twin+spatial+planning+scenario&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 26723,
+      "diterima": 100
+    },
+    {
+      "id": "OA03",
+      "tema": "Kembaran kota Indonesia",
+      "kueri": "urban digital twin Indonesia 3D city spatial planning",
+      "url": "https://api.openalex.org/works?search=urban+digital+twin+Indonesia+3D+city+spatial+planning&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 1493,
+      "diterima": 100
+    },
+    {
+      "id": "OA04",
+      "tema": "Model kota 3D Indonesia",
+      "kueri": "Indonesia 3D city model CityGML urban planning",
+      "url": "https://api.openalex.org/works?search=Indonesia+3D+city+model+CityGML+urban+planning&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 223,
+      "diterima": 100
+    },
+    {
+      "id": "OA05",
+      "tema": "Simulasi spasial Indonesia",
+      "kueri": "Indonesia urban growth scenario spatial model Semarang land use",
+      "url": "https://api.openalex.org/works?search=Indonesia+urban+growth+scenario+spatial+model+Semarang+land+use&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 1395,
+      "diterima": 100
+    },
+    {
+      "id": "OA06",
+      "tema": "Kembaran pelabuhan",
+      "kueri": "seaport digital twin port terminal simulation planning",
+      "url": "https://api.openalex.org/works?search=seaport+digital+twin+port+terminal+simulation+planning&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 748,
+      "diterima": 100
+    },
+    {
+      "id": "OA07",
+      "tema": "Proyek pelabuhan Indonesia",
+      "kueri": "Indonesia port development socioeconomic impact port infrastructure coastal communities",
+      "url": "https://api.openalex.org/works?search=Indonesia+port+development+socioeconomic+impact+port+infrastructure+coastal+communities&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 6920,
+      "diterima": 100
+    },
+    {
+      "id": "OA08",
+      "tema": "Pelabuhan Kendal",
+      "kueri": "Pelabuhan Kendal pembangunan dampak sosial ekonomi pesisir",
+      "url": "https://api.openalex.org/works?search=Pelabuhan+Kendal+pembangunan+dampak+sosial+ekonomi+pesisir&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 209,
+      "diterima": 100
+    },
+    {
+      "id": "OA09",
+      "tema": "Pelabuhan Patimban",
+      "kueri": "Patimban port development socioeconomic impacts fisheries",
+      "url": "https://api.openalex.org/works?search=Patimban+port+development+socioeconomic+impacts+fisheries&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 13,
+      "diterima": 13
+    },
+    {
+      "id": "OA10",
+      "tema": "Ekonomi antardaerah Indonesia",
+      "kueri": "Indonesia interregional computable general equilibrium transport infrastructure logistics",
+      "url": "https://api.openalex.org/works?search=Indonesia+interregional+computable+general+equilibrium+transport+infrastructure+logistics&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 184,
+      "diterima": 100
+    },
+    {
+      "id": "OA11",
+      "tema": "Input-output pelabuhan",
+      "kueri": "port economic impact regional input output analysis ports",
+      "url": "https://api.openalex.org/works?search=port+economic+impact+regional+input+output+analysis+ports&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 106348,
+      "diterima": 100
+    },
+    {
+      "id": "OA12",
+      "tema": "Dampak terhadap rumah tangga",
+      "kueri": "transport infrastructure economic impact household microsimulation distributional impacts",
+      "url": "https://api.openalex.org/works?search=transport+infrastructure+economic+impact+household+microsimulation+distributional+impacts&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 3378,
+      "diterima": 100
+    },
+    {
+      "id": "OA13",
+      "tema": "Skenario tata guna lahan",
+      "kueri": "integrated land use transport microsimulation UrbanSim households employment",
+      "url": "https://api.openalex.org/works?search=integrated+land+use+transport+microsimulation+UrbanSim+households+employment&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 280,
+      "diterima": 100
+    },
+    {
+      "id": "OA14",
+      "tema": "Model ekonomi spasial",
+      "kueri": "transport infrastructure spatial general equilibrium regional welfare market access",
+      "url": "https://api.openalex.org/works?search=transport+infrastructure+spatial+general+equilibrium+regional+welfare+market+access&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 17325,
+      "diterima": 100
+    },
+    {
+      "id": "OA15",
+      "tema": "Generasi kota dari teks",
+      "kueri": "text to 3D city generation urban layout generative AI urban planning",
+      "url": "https://api.openalex.org/works?search=text+to+3D+city+generation+urban+layout+generative+AI+urban+planning&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 2823,
+      "diterima": 100
+    },
+    {
+      "id": "OA16",
+      "tema": "Rekonstruksi kota",
+      "kueri": "large scale urban 3D reconstruction aerial imagery city gaussian splatting",
+      "url": "https://api.openalex.org/works?search=large+scale+urban+3D+reconstruction+aerial+imagery+city+gaussian+splatting&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 365,
+      "diterima": 100
+    },
+    {
+      "id": "OA17",
+      "tema": "BIM dan GIS",
+      "kueri": "BIM GIS integration urban digital twin CityGML infrastructure",
+      "url": "https://api.openalex.org/works?search=BIM+GIS+integration+urban+digital+twin+CityGML+infrastructure&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 846,
+      "diterima": 100
+    },
+    {
+      "id": "OA18",
+      "tema": "LLM untuk proposal dan BIM",
+      "kueri": "natural language requirements extraction infrastructure BIM construction documents large language models",
+      "url": "https://api.openalex.org/works?search=natural+language+requirements+extraction+infrastructure+BIM+construction+documents+large+language+models&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 3768,
+      "diterima": 100
+    },
+    {
+      "id": "OA19",
+      "tema": "Dampak lingkungan pelabuhan",
+      "kueri": "port expansion impact assessment hydrodynamic sedimentation environmental port development",
+      "url": "https://api.openalex.org/works?search=port+expansion+impact+assessment+hydrodynamic+sedimentation+environmental+port+development&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 3547,
+      "diterima": 100
+    },
+    {
+      "id": "OA20",
+      "tema": "Evaluasi empiris",
+      "kueri": "port infrastructure expansion causal impact local employment difference in differences port cities",
+      "url": "https://api.openalex.org/works?search=port+infrastructure+expansion+causal+impact+local+employment+difference+in+differences+port+cities&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 11752,
+      "diterima": 100
+    },
+    {
+      "id": "OA21",
+      "tema": "Validasi simulasi",
+      "kueri": "urban digital twin validation uncertainty calibration urban simulation",
+      "url": "https://api.openalex.org/works?search=urban+digital+twin+validation+uncertainty+calibration+urban+simulation&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 8798,
+      "diterima": 100
+    },
+    {
+      "id": "OA22",
+      "tema": "AI dalam kembaran kota",
+      "kueri": "generative AI urban digital twins scenario generation decision support",
+      "url": "https://api.openalex.org/works?search=generative+AI+urban+digital+twins+scenario+generation+decision+support&filter=to_publication_date%3A2026-12-08&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Cpublication_date%2Ctype%2Cauthorships%2Cprimary_location%2Copen_access&sort=relevance_score%3Adesc",
+      "jumlah_di_indeks": 9376,
+      "diterima": 100
+    }
+  ]
+}

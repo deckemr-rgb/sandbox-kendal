@@ -45,7 +45,7 @@ export type ProjectPort = {
   capexBaseYear?: number; capexRealIdrBillion?: number; capexNominalIdrBillion?: number; costSourceId?: string;
 };
 export type ProjectSnapshot = {
-  archived?: boolean;
+  archived?: boolean; scenarioInput?: ProjectSimulationResult["input"];
   imports?: ProjectSimulationResult["port_import"];
   name: string; runId: string; snapshotId: string; priceBaseYear: number; geographyVersion?: string;
   defaultYear: number; years: ProjectYear[]; limitations: string[]; port?: ProjectPort; allocationNote?: string;
@@ -234,7 +234,7 @@ export function snapshotFromResult(result: ProjectSimulationResult, fallbackName
     runId: result.run_id, snapshotId: result.snapshot_id, priceBaseYear: result.price_base_year,
     geographyVersion: (result.input.context as { geography_version?: string } | undefined)?.geography_version,
     defaultYear: quick?.year ?? Math.min(...(importYears.length ? importYears : activeYears.length ? activeYears : years)),
-    archived:true, limitations, imports:result.port_import, allocationNote:result.input.indirect?.evidence_note,
+    archived:true, scenarioInput:result.input, limitations, imports:result.port_import, allocationNote:result.input.indirect?.evidence_note,
     years: years.map(year => {
       const row = byMacro.get(year);
       const regional = bySpatial.get(year);

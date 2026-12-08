@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X, Map, Layers3 } from "lucide-react";
 import localFont from "next/font/local";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import wilayahAtlas from "./wilayah-atlas.json";
@@ -23,7 +23,7 @@ const ui = localFont({
 });
 
 const menuAtlas = [
-  { judul: "Ringkasan", rute: [["ikhtisar", "Ikhtisar"], ["peta", "Peta 3D Kendal"], ["kalkulator-makro", "Kalkulator Makro"], ["simulasi", "Simulasi"]] },
+  { judul: "Ringkasan", rute: [["ikhtisar", "Ikhtisar"], ["peta", "Peta 3D Kendal"], ["simulasi", "Simulasi"], ["simulasi/portofolio", "Portofolio pembangunan"]] },
   { judul: "Ekonomi", rute: [["momentum", "Momentum"], ["struktur", "Struktur & Spesialisasi"], ["investasi", "Investasi & Perizinan"], ["manufaktur", "Manufaktur & Kawasan"], ["perdagangan", "Perdagangan"], ["keuangan", "Keuangan & Perbankan"]] },
   { judul: "Manusia", rute: [["tenaga-kerja", "Tenaga Kerja & Upah"], ["penduduk-desa", "Penduduk & Desa"]] },
   { judul: "Sektor", rute: [["sektor-primer", "Sektor Primer"], ["umkm-pasar", "UMKM & Pasar"]] },
@@ -61,12 +61,12 @@ function Merek({ query }: { query: string }) {
           <path d="m2 17 10-5 9 4v10l-10 4-9-5z m0 0 9 4 10-5 m-10 5v9 M12 12V7l7-4 14 7v12l-12 5 m-9-20 14 7 7-4 m-7 4v11" />
         </svg>
       </span>
-      <span><strong className="merek-nama">Simulator Ekonomi Daerah</strong><small>Kabupaten Kendal</small></span>
+      <span><strong className="merek-nama">Sandbox Kendal</strong><small>Perencanaan wilayah</small></span>
     </a>
   );
 }
 
-type ActivePage = "simulasi" | "kalkulator-makro";
+type ActivePage = "simulasi" | "simulasi/portofolio";
 
 function Navigasi({ query, active, tutup }: { query: string; active: ActivePage; tutup?: () => void }) {
   return (
@@ -125,22 +125,27 @@ export function AtlasSandboxShell({ children, active = "simulasi" }: { children:
     <div className={`atlas-sandbox ${judul.variable} ${ui.variable}`}>
       <a className="lewati" href="#isi-utama">Lewati ke isi utama</a>
       <div className="ruang-kerja">
-        <aside className="sidebar">
-          <Merek query={query} />
-          <Navigasi query={query} active={active} />
-        </aside>
         <div className="badan">
-          <header className="bilah-atas">
-            <div className="identitas-atas">
-              <button className="tombol-menu" ref={tombol} type="button" aria-label="Buka menu" aria-haspopup="dialog" aria-controls={idMenu} onClick={() => dialog.current?.showModal()}>
-                <Menu size={23} aria-hidden="true" />
-              </button>
-              <div className="catatan-edisi">
-                <p className="pita-data">Data per 30 November 2026</p>
-                <p className="pita-penafian">Data pihak ketiga yang dihimpun per 30 November 2026; bukan dokumen resmi Pemerintah Kabupaten Kendal dan bukan penawaran investasi.</p>
-              </div>
-            </div>
-            <div className="pilihan-global" title="Wilayah dan periode ini dibawa ke modul Atlas.">
+          <header className="studio-nav">
+            <Merek query={query}/>
+            <nav aria-label="Ruang kerja Kendal">
+              <a aria-current={active === "simulasi" ? "page" : undefined} href={`/atlas/simulasi${query}`}><Map size={17}/>Simulasi</a>
+              <a aria-current={active === "simulasi/portofolio" ? "page" : undefined} href={`/atlas/simulasi/portofolio${query}`}><Layers3 size={17}/>Portofolio</a>
+            </nav>
+            <button className="studio-menu" ref={tombol} type="button" aria-label="Buka menu Atlas" aria-haspopup="dialog" aria-controls={idMenu} onClick={() => dialog.current?.showModal()}><Menu size={18}/><span>Jelajahi Atlas</span></button>
+          </header>
+          <main id="isi-utama" className="isi-utama" tabIndex={-1}>
+            {children}
+            <footer className="studio-foot">Sandbox Kendal · Data acuan per 30 November 2026. Simulasi menggunakan data pihak ketiga dan asumsi skenario.</footer>
+          </main>
+        </div>
+      </div>
+      <dialog id={idMenu} ref={dialog} className="drawer" aria-label="Menu Atlas" onClose={() => tombol.current?.focus()}>
+        <div className="drawer-kepala">
+          <Merek query={query} />
+          <button type="button" onClick={tutup} className="silang" aria-label="Tutup menu"><X size={21} aria-hidden="true" /></button>
+        </div>
+            {active !== "simulasi/portofolio" && <div className="pilihan-global" title="Wilayah dan periode ini dibawa ke modul Atlas.">
               <label>
                 <span>Wilayah</span>
                 <span className="wadah-pilih">
@@ -159,19 +164,7 @@ export function AtlasSandboxShell({ children, active = "simulasi" }: { children:
                   <ChevronDown aria-hidden="true" size={16} />
                 </span>
               </label>
-            </div>
-          </header>
-          <main id="isi-utama" className="isi-utama" tabIndex={-1}>
-            <p className="jejak-rute">Ringkasan / <span>{active === "simulasi" ? "Simulasi" : "Kalkulator Makro"}</span></p>
-            {children}
-          </main>
-        </div>
-      </div>
-      <dialog id={idMenu} ref={dialog} className="drawer" aria-label="Menu Atlas" onClose={() => tombol.current?.focus()}>
-        <div className="drawer-kepala">
-          <Merek query={query} />
-          <button type="button" onClick={tutup} className="silang" aria-label="Tutup menu"><X size={21} aria-hidden="true" /></button>
-        </div>
+            </div>}
         <Navigasi query={query} active={active} tutup={tutup} />
       </dialog>
     </div>

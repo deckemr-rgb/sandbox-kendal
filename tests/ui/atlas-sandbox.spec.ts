@@ -1,7 +1,7 @@
 import { expect, test } from "../../web/node_modules/@playwright/test";
 
 const reference = process.env.ATLAS_REFERENCE_URL ?? "http://127.0.0.1:3020";
-const hrefs = (items: string[]) => items.map(href => href.split("?")[0]).filter(href => !["/atlas/simulasi", "/atlas/kalkulator-makro"].includes(href));
+const hrefs = (items: string[]) => items.map(href => href.split("?")[0]).filter(href => !["/atlas/simulasi", "/atlas/simulasi/portofolio"].includes(href));
 
 test("Atlas asli dan navigasi simulasi berada pada satu alamat", async ({ page, context, request }, info) => {
   const source = await context.newPage();
@@ -33,7 +33,7 @@ test("Atlas asli dan navigasi simulasi berada pada satu alamat", async ({ page, 
     await source.screenshot({ path: info.outputPath("atlas-acuan.png"), animations: "disabled" });
     await page.screenshot({ path: info.outputPath("atlas-ikhtisar.png"), animations: "disabled" });
     await page.getByLabel("Periode", { exact: true }).selectOption("2025");
-    const link = page.locator("nav[aria-label='Navigasi Atlas'] a[href^='/atlas/simulasi']:visible");
+    const link = page.locator("nav[aria-label='Navigasi Atlas'] a[href^='/atlas/simulasi?']:visible");
     if (!(await link.count())) {
       await page.getByRole("button", { name: /buka (menu|navigasi)|menu/i }).first().click();
     }
@@ -47,36 +47,6 @@ test("Atlas asli dan navigasi simulasi berada pada satu alamat", async ({ page, 
   } finally {
     await source.close();
   }
-});
-
-test("kalkulator menghitung PDRB, tenaga kerja, harga, dan seri Atlas", async ({ page, request }, info) => {
-  await page.goto("/atlas/kalkulator-makro");
-  await expect(page.getByRole("heading", { name: "Kalkulator Makro", level: 1 })).toBeVisible();
-  await page.getByLabel("Pertumbuhan riil skenario (%)", { exact: true }).fill("0");
-  await page.getByLabel("Perubahan deflator per tahun (%)", { exact: true }).fill("10");
-  await page.getByLabel("Horizon proyeksi (tahun)", { exact: true }).fill("1");
-  const projection = page.getByRole("region", { name: "Lintasan PDRB" });
-  await expect(projection.getByRole("row").last()).toContainText("40.192,08");
-  await expect(projection.getByRole("row").last()).toContainText("71.049,88");
-  await page.getByLabel("Perubahan penduduk bekerja (orang)", { exact: true }).fill("1000");
-  const labor = page.getByRole("region", { name: "Tenaga kerja dan pengangguran", exact: true });
-  await expect(labor.getByText("28.801", { exact: true })).toBeVisible();
-  await page.getByLabel("Perubahan penduduk bekerja (orang)", { exact: true }).fill("30000");
-  await expect(labor.getByRole("status")).toContainText("Angkatan kerja harus positif");
-  await page.getByLabel("Nilai nominal (Rp miliar)", { exact: true }).fill("110");
-  await page.getByLabel("Inflasi konsumen satu periode (%)", { exact: true }).fill("10");
-  const prices = page.getByRole("region", { name: "Harga, suku bunga, dan kurs", exact: true });
-  await expect(prices.getByText("100", { exact: true })).toBeVisible();
-  const series = await request.get("/api/v3/kendal/macro/atlas-series");
-  expect(series.ok()).toBe(true);
-  expect((await series.json()).series.length).toBeGreaterThan(50);
-  const comparison = page.getByRole("region", { name: "Perbandingan indikator Atlas", exact: true });
-  await comparison.getByRole("combobox", { name: "Pembanding Atlas", exact: true }).selectOption("manual");
-  await comparison.getByRole("spinbutton", { name: /Nilai pembanding asumsi/ }).fill("12345");
-  await expect(comparison.getByText("12.345", { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: info.outputPath("kalkulator-makro.png"), animations: "disabled" });
 });
 
 async function fillMicro(page: import("../../web/node_modules/@playwright/test").Page) {
@@ -149,7 +119,7 @@ async function enterPortIndirect(page: import("../../web/node_modules/@playwrigh
   }
 }
 
-test("rincian Pelabuhan Kendal memperbarui dampak dan mengirim pratinjau ke kalkulator", async ({ page }, info) => {
+test("rincian Pelabuhan Kendal memperbarui dampak dan sebaran wilayah", async ({ page }, info) => {
   test.setTimeout(100000);
   await page.goto("/atlas/simulasi#simulasi-makro");
   const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
@@ -187,17 +157,7 @@ test("rincian Pelabuhan Kendal memperbarui dampak dan mengirim pratinjau ke kalk
   await table.scrollIntoViewIfNeeded();
   await page.screenshot({path: info.outputPath("pelabuhan-dampak-wilayah.png"), animations: "disabled"});
 
-  await panel.getByRole("link", {name: "Buka hasil di Kalkulator Makro"}).click();
-  const linked = page.getByRole("region", {name: "Pratinjau simulasi terakhir"});
-  await expect(linked.getByRole("region", {name: "Tabel dampak kecamatan dan desa"})
-    .getByRole("row", {name: /Wonorejo/}).getByRole("cell", {name: "36", exact: true})).toBeVisible();
-  await page.getByRole("combobox", {name: "Pertumbuhan riil acuan", exact: true}).selectOption("high");
-  await page.getByLabel("Horizon proyeksi (tahun)", {exact: true}).fill("3");
-  await page.getByRole("link", {name: "Pakai acuan dan horizon ini di Simulasi"}).click();
-  await expect(page).toHaveURL(/\/atlas\/simulasi\?acuan=high&akhir=2028#simulasi-makro$/);
-  await expect(page.getByRole("combobox", {name: "Pertumbuhan tanpa proyek", exact: true})).toHaveValue("high", {timeout: 20000});
-  await expect(page.getByLabel("Tahun akhir proyeksi (opsional)", {exact: true})).toHaveValue("2028");
-  await expect(page.getByRole("combobox", {name: "Tahun dampak wilayah", exact: true}).locator("option").last()).toHaveText("2028", {timeout: 15000});
+
 });
 
 test("kebijakan titik menghitung ulang sebaran tanpa menyimpan simulasi", async ({ page }) => {
@@ -241,8 +201,7 @@ test("rincian Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah t
   await table.scrollIntoViewIfNeeded();
   await expect(page.getByRole("heading", { name: "Dampak tidak langsung", exact: true })).toBeVisible();
   await page.screenshot({path: info.outputPath("pelabuhan-dampak-lanjutan.png"), animations: "disabled"});
-  await page.getByRole("link", {name: "Buka hasil di Kalkulator Makro"}).click();
-  await expect(page.getByRole("region", {name: "Sebaran dampak tidak langsung"}).getByText("15", {exact: true})).toBeVisible({timeout: 15000});
+
 });
 
 test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan", async ({ page }, info) => {

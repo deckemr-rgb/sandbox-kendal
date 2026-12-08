@@ -5,6 +5,7 @@ import { Anchor, ArrowRight, ChevronRight, FileSliders, MapPin, Plus, X } from "
 import { MacroPanel } from "../../komponen/MacroPanel";
 import { portExample } from "../../katalog/model";
 import { indexBoundaries, pointDistribution, type Boundaries, type RegionalDistribution } from "../../katalog/spatial";
+import { openScenarioDraft, portPresentationBasis } from "./portofolio/scenario";
 import { CountyBaseline } from "./county-baseline";
 import { calculatePort, calculatePortPresentation, snapshotFromResult, type ProjectSnapshot } from "./project-calculation";
 import { portPresentationAllocationNote } from "./port-presentation";
@@ -129,6 +130,11 @@ export function SimulatorWorkspace() {
   const activePort = mode === "presentation" ? presentation : mode === "saved" ? portPin?.snapshot : port;
   const activeSnapshot = selected === example.id ? activePort : projects.find(pin => pin.id === selected)?.snapshot;
   const impactYear = selected === yearChoice?.pin && activeSnapshot?.runId === yearChoice?.run ? yearChoice?.year : activeSnapshot?.defaultYear;
+  function sendScenario(id: string, name: string, snapshot: ProjectSnapshot, year: number, location: {area_id:string} | ProjectLocation, basis: string) {
+    try { openScenarioDraft(id, name, location, snapshot, year, basis); }
+    catch { setMessage("Draf gagal dibuka. Periksa izin penyimpanan tab dan coba lagi."); }
+  }
+  const [countyPolicy, setCountyPolicy] = useState<ProjectSnapshot>();
   function chooseYear(year: number) {
     if (selected && activeSnapshot) setYearChoice({pin:selected, run:activeSnapshot.runId, year});
   }
@@ -147,7 +153,7 @@ export function SimulatorWorkspace() {
   }
   function showAdvanced(mode: AdvancedMode) {
     if (mode === "policy" && advanced !== "policy") policyId.current = crypto.randomUUID();
-    setAdvanced(mode); setForm(null); setPlacing(null); setSelected(null); setMessage("");
+    setCountyPolicy(undefined); setAdvanced(mode); setForm(null); setPlacing(null); setSelected(null); setMessage("");
     scroll(advancedArea.current);
   }
   function requestPoint(kind: "form" | "policy") {
@@ -179,7 +185,7 @@ export function SimulatorWorkspace() {
 
   return <div className="sim-workspace sp-dashboard">
     <header className="sp-header"><div><h1>Simulasi dampak proyek</h1>
-      <p>Bandingkan ekonomi Kendal dengan dan tanpa proyek pada tahun yang sama.</p></div>
+      <p>Telusuri lokasi proyek dan bandingkan dampaknya bagi Kendal.</p></div>
       <button type="button" className="sp-primary" ref={addButton} onClick={() => startForm()}><Plus size={18}/>Tambah proyek</button></header>
     <div className="sp-layout">
       <aside className="sp-rail" aria-label="Ringkasan Kabupaten Kendal">
@@ -189,8 +195,18 @@ export function SimulatorWorkspace() {
             <i>{item.id === example.id ? <Anchor size={17}/> : <MapPin size={17}/>}</i><span><strong>{item.name}</strong>
             <small>{item.id === example.id ? "Contoh bawaan" : item.policy ? "Usulan kebijakan" : "Usulan proyek"}</small></span><ChevronRight size={15}/></button>)}</div>
         </section>
-        <CountyBaseline/>
+
+    {selected && activeSnapshot && impactYear != null && <section className="sp-selection" aria-label="Skenario terpilih">
+      <div><small>Skenario terpilih · {impactYear}</small><h2>{activeSnapshot.name}</h2></div>
+      {selected === example.id && mode === "presentation" && <p>Di portofolio, dampak dihitung dari volume muatan terlayani dan asumsi pengadaan lokal 50% saat konstruksi. Opsi lapangan konsolidasi dapat diuji terpisah.</p>}
+      <button type="button" className="sp-primary" onClick={() => {
+        const pin = projects.find(item => item.id === selected)!;
+        const basis = selected === example.id ? {study:"Data kajian awal",presentation:portPresentationBasis,saved:"Hasil simulasi tersimpan"}[mode] : "Hasil simulasi tersimpan";
+        sendScenario(pin.id, pin.name, activeSnapshot, impactYear, {latitude:pin.latitude,longitude:pin.longitude}, basis);
+      }}>Tambahkan ke draf portofolio <ArrowRight size={16}/></button></section>}
+
         <button type="button" className="sp-policy-link" onClick={() => showAdvanced("policy")}><FileSliders size={17}/>Simulasi kebijakan<ArrowRight size={15}/></button>
+        <CountyBaseline/>
       </aside>
       <div className="sp-map-wrap sp-box" ref={mapArea}>
         <div className="sp-map-head"><div><MapPin size={17}/><h2>Peta proyek</h2></div><span>{selected === example.id && mapView.kind === "project" ? "Wonorejo · Kaliwungu" : "Kabupaten Kendal"}</span></div>
@@ -203,6 +219,7 @@ export function SimulatorWorkspace() {
           onPlace={(latitude, longitude) => finishPlacing({latitude,longitude})}/>
       </div>
     </div>
+
     {message && <p role="status" className="sp-notice">{message}</p>}
     <div ref={formArea} hidden={!form || placing === "form"}>
       {form && <ProjectForm key={typeof form === "string" ? form : form.id} location={place}
@@ -215,8 +232,10 @@ export function SimulatorWorkspace() {
         onRun={(name, snapshot) => {
           if (advanced === "port") { setPortMode("saved"); save({...example, snapshot:{...snapshot, port:port?.port}}); }
           else if (policyLocation) { policyId.current ||= crypto.randomUUID(); save({id:policyId.current, name, ...policyLocation, policy:true, snapshot}); }
-          else setMessage("Hasil kebijakan skala kabupaten tersedia di rincian tahunan.");
+          else { policyId.current ||= crypto.randomUUID(); setCountyPolicy(snapshot); setMessage("Hasil kebijakan skala kabupaten tersedia di rincian tahunan."); }
         }}/>}
+      {advanced === "policy" && countyPolicy && !policyLocation && <button className="sp-primary" onClick={() =>
+        sendScenario(policyId.current, countyPolicy.name, countyPolicy, countyPolicy.defaultYear, {area_id:"33.24"}, "Kebijakan skala kabupaten")}>Tambahkan {countyPolicy.name} ke draf portofolio</button>}
     </div>
   </div>;
 }

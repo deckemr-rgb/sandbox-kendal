@@ -3,57 +3,6 @@ import { expect, test } from "../../web/node_modules/@playwright/test";
 
 const api = "/api/v3/kendal";
 
-test("sumber angka simulasi di kalkulator bisa dibuka lewat keyboard dan sentuhan", async ({page}, info) => {
-  await page.addInitScript(() => {
-    const county = {pdrb_delta: 12, construction_fte_years: null, operation_fte: null};
-    sessionStorage.setItem("kendal:live-macro-impact:v1", JSON.stringify({scenario_origin: "user_input", status: "partial",
-      price_base_year: 2010, input: {scenario_name: "Usulan uji sumber", scenario_kind: "project"},
-      years: [{year: 2028, growth_delta_pp: 0.1}], spatial: {method: "countywide", years: [{year: 2028, county,
-        unallocated: county, districts: [], villages: []}]}}));
-  });
-  await page.goto("/atlas/kalkulator-makro#simulasi-terakhir");
-  const preview = page.locator("#simulasi-terakhir");
-  await expect(preview.getByText(/Usulan uji sumber/)).toBeVisible();
-  const pdrb = preview.getByTitle(/Sumber Selisih PDRB.*Kabupaten Kendal.*2028/i).first();
-  await expect(pdrb).toBeVisible();
-  await pdrb.press("Enter");
-  const drawer = page.getByRole("dialog", {name: "Sumber dan dasar angka"});
-  await expect(drawer).toBeVisible();
-  await expect(drawer).toContainText("Hasil perhitungan");
-  await expect(drawer).toContainText(/asumsi/i);
-  await page.keyboard.press("Escape");
-  await expect(drawer).toHaveCount(0);
-  await expect(pdrb).toBeFocused();
-  const vacancy = preview.getByTitle(/Sumber Pekerjaan konstruksi neto.*Kabupaten Kendal.*2028/i).first();
-  if (info.project.name === "390") await vacancy.tap();
-  else await vacancy.click();
-  await expect(drawer).toContainText("Bukti belum tersedia");
-});
-
-test("kalkulator mengganti pratinjau PH1 sintetis lama dengan acuan terbaru", async ({page}) => {
-  const county = {pdrb_delta: 987654, construction_fte_years: 11223, operation_fte: 44556};
-  const spatial = {method: "countywide", years: [{year: 2027, county, unallocated: county, districts: [], villages: []}]};
-  await page.addInitScript(({spatial}) => sessionStorage.setItem("kendal:live-macro-impact:v1", JSON.stringify({
-    scenario_origin: "user_input", status: "computed", price_base_year: 2010,
-    input: {scenario_name: "Pelabuhan Kendal · skenario presentasi PH1", indirect: {distribution: [{id: "33.24.08.2014"}]}},
-    years: [{year: 2027, growth_delta_pp: 10}], spatial,
-  })), {spatial});
-  const missing = {pdrb_delta: null, construction_fte_years: null, operation_fte: null};
-  await page.route("**/macro/preview", async route => {
-    const input = route.request().postDataJSON();
-    expect(input.counterfactual_mode).toBe("require_explicit");
-    expect(input.indirect).toBeUndefined();
-    await route.fulfill({json: {scenario_origin: "user_input", status: "partial", price_base_year: 2010, input,
-      years: [{year: 2027, growth_delta_pp: null}], spatial: {...spatial,
-        years: [{...spatial.years[0], county: missing, unallocated: missing}]}}});
-  });
-  await page.goto("/atlas/kalkulator-makro#simulasi-terakhir");
-  const preview = page.locator("#simulasi-terakhir");
-  await expect(preview.getByRole("heading", {name: "Pelabuhan Kendal · acuan PH1"})).toBeVisible();
-  await expect(preview.getByTitle(/Sumber Selisih PDRB.*Kabupaten Kendal.*2027/i).first()).toHaveText("—");
-  await expect(preview.getByText("987.654", {exact: true})).toHaveCount(0);
-});
-
 test("belanja konstruksi PH1 mempertahankan sumber FS saat porsi lokal diisi", async ({page}) => {
   await page.goto("/atlas/simulasi#simulasi-makro");
   const construction = page.getByRole("group", {name: "Konstruksi", exact: true});

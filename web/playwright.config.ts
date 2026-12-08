@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { resolve } from "node:path";
 
 const live = process.env.SANDBOX_WEB_TEST_URL;
+const portfolio = process.env.SANDBOX_PORTFOLIO_TEST === "1";
 const uiPort = localPort(process.env.SANDBOX_WEB_PORT, 3140);
 const apiPort = localPort(process.env.SANDBOX_MOCK_PORT, 3142);
 if (uiPort === apiPort) throw new Error("Port UI dan mock harus berbeda.");
@@ -19,7 +21,7 @@ export default defineConfig({
   testDir: "../tests/ui",
   testMatch: live
     ? ["live.spec.ts", "county-live.spec.ts", "county-map.spec.ts", "katalog-live.spec.ts"]
-    : ["workbench.spec.ts", "kabupaten.spec.ts"],
+    : portfolio ? ["portfolio.spec.ts"] : ["workbench.spec.ts", "kabupaten.spec.ts"],
   outputDir: "test-results",
   workers: 1,
   timeout: live ? 90000 : 50000,
@@ -33,7 +35,8 @@ export default defineConfig({
     { name: "chromium-390", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
   webServer: live ? undefined : [
-    { command: "node ../tests/ui/mock-api.mjs", url: api + "/health", env: { SB23_MOCK_PORT: String(apiPort) }, timeout: 30000 },
+    { command: portfolio ? `"${resolve(__dirname,"../.venv",process.platform==="win32" ? "Scripts/python.exe" : "bin/python")}" ../tests/ui/portfolio_server.py ${apiPort}` : "node ../tests/ui/mock-api.mjs",
+      url: api + (portfolio ? "/v3/kendal/portfolio/state" : "/health"), env: { SB23_MOCK_PORT: String(apiPort) }, timeout: 60000 },
     {
       command: `node node_modules/next/dist/bin/next dev -H 127.0.0.1 -p ${uiPort}`,
       url: ui,

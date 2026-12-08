@@ -1,0 +1,76 @@
+{
+  "project": {
+    "id": "sim-pelabuhan-kendal",
+    "name": "Pelabuhan Kendal",
+    "kind": "Aktivasi pelabuhan tahap pertama",
+    "location": {
+      "longitude": 110.2874144,
+      "latitude": -6.9182483,
+      "area_id": "33.24.08.2014"
+    },
+    "start_year": 2027,
+    "end_year": 2033,
+    "sector": "H",
+    "source": "Skenario pengujian tahap aktivasi Pelabuhan Kendal. Pembanding tanpa proyek diasumsikan nol untuk tambahan kegiatan ini. Seluruh ton terlayani diasumsikan tambahan bersih di Kendal; pengalihan dari kegiatan Kendal lain belum diukur. Nilai tambah operator dihitung sekali per ton terlayani. Dampak pendapatan rumah tangga dan pemasok belum dinilai.",
+    "output_before": 0,
+    "output_after": 0,
+    "inputs_before": 0,
+    "inputs_after": 0,
+    "construction": [
+      {
+        "year": 2027,
+        "capex": "75.421043",
+        "local_share": "0.50",
+        "va_share": "0.3562035",
+        "source": "Studi kelayakan Pelabuhan Kendal F2 §4 dan asumsi/model-finansial.yaml: 310 miliar rupiah harga 2026, termin 40% dan 60%. Proksi deflator konstruksi: harga berlaku / harga konstan sektor F Kendal 2025 × 1,025. Pangsa pengadaan dari Kendal 50% adalah asumsi uji. Rasio nilai tambah konstruksi 0,3562035 dari tabel masukan-keluaran Jawa Tengah 2016 industri I-31."
+      },
+      {
+        "year": 2028,
+        "capex": "113.131564",
+        "local_share": "0.50",
+        "va_share": "0.3562035",
+        "source": "Studi kelayakan Pelabuhan Kendal F2 §4 dan asumsi/model-finansial.yaml: 310 miliar rupiah harga 2026, termin 40% dan 60%. Proksi deflator konstruksi: harga berlaku / harga konstan sektor F Kendal 2025 × 1,025. Pangsa pengadaan dari Kendal 50% adalah asumsi uji. Rasio nilai tambah konstruksi 0,3562035 dari tabel masukan-keluaran Jawa Tengah 2016 industri I-31."
+      }
+    ],
+    "service": {
+      "id": "penanganan-kargo-darat-ph1-kendal",
+      "unit": "ton/tahun",
+      "existing_capacity": 250000,
+      "demand_by_year": {
+        "2029": 99912,
+        "2030": 183172,
+        "2031": 249780,
+        "2032": 299736,
+        "2033": 333040
+      },
+      "priority": 1,
+      "reference_served": 0,
+      "va_per_extra_unit": "0.000010239031894",
+      "source": "Studi kelayakan Pelabuhan Kendal F3 §1: pasar rencana 333.040 ton/tahun, porsi volume target berturut-turut 30%, 55%, 75%, 90%, dan 100% (2029–2033). Asumsi uji kapasitas penanganan sisi darat 250.000 ton/tahun, perlu survei waktu layanan dan volume aktual. Kapasitas desain tambatan dalam studi kelayakan 750.000 ton/tahun. Tarif studi kelayakan 28.000 rupiah/ton harga 2026 dibagi proksi deflator transportasi Kendal (1.681,81 / 1.112,37 × 1,025), lalu dikali rasio nilai tambah 0,56669893 dari tabel masukan-keluaran Jawa Tengah 2016 industri I-39. Hasil dalam miliar rupiah harga 2010 per ton. Nilai tambah jasa penanganan muatan ditempatkan di tapak produksi Wonorejo, Kaliwungu. Domisili pekerja dan pemasok belum diketahui.",
+      "catchment_id": "33.24.08",
+      "production_area_id": "33.24.08.2014"
+    }
+  },
+  "facilities": [
+    {
+      "id": "pelabuhan-kendal-lapangan-konsolidasi",
+      "name": "Lapangan konsolidasi muatan Pelabuhan Kendal",
+      "service_id": "penanganan-kargo-darat-ph1-kendal",
+      "unit": "ton/tahun",
+      "location": {
+        "longitude": 110.2874144,
+        "latitude": -6.9182483,
+        "area_id": "33.24.08.2014"
+      },
+      "sector": "H",
+      "start_year": 2032,
+      "end_year": 2033,
+      "added_capacity": 100000,
+      "selected": false,
+      "external_output": 0,
+      "external_inputs": 0,
+      "external_source": "Asumsi skenario: fasilitas hanya melayani muatan proyek pelabuhan. Seluruh nilai tambah terukur sudah tercatat pada tonase yang dilayani operator.",
+      "source": "Opsi uji di sekitar titik dermaga Wonorejo, Kaliwungu. Tambahan penanganan 100.000 ton/tahun mulai 2032 adalah asumsi perencanaan. Perlu survei luas lapangan, waktu tinggal muatan, akses truk, tapak dan biaya. Angka bersih hanya mengukur tambahan operasi operator; investasi dan biaya fasilitas belum ditaksir."
+    }
+  ]
+}

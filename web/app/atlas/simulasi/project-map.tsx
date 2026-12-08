@@ -37,7 +37,7 @@ type MapFrame = { size: Size; toScreen: (longitude: number, latitude: number) =>
   toGeography: (point: ScreenPoint) => LonLat };
 type Marker = { project: Project; location: ScreenPoint; position: ScreenPoint; color: string };
 
-const districtColors = ["#e0e6f0", "#d1dbe9", "#dce4ee", "#e9edf4", "#d7deeb"];
+const districtColors = ["#638f70", "#77967a", "#6d8973", "#8a9a7a", "#648e81"];
 const markerColors = ["#1460a1", "#0b747e", "#386fa4", "#087f83"];
 const [west, south, east, north] = countyExtent;
 const referenceNorth = -6.792;
@@ -240,6 +240,8 @@ export default function ProjectMap({ projects, selectedId, onSelect, view, onVie
   const previewId = activeId !== dockedId ? activeId : null;
   const visibleImpactScale = impactScale((drilled ? villagePaths ?? [] : paths ?? []).map(path =>
     impactValue((drilled ? impact?.villages : impact?.districts)?.get(path.id))));
+  const imageNW = frame.toScreen(109.91, -6.725);
+  const imageSE = frame.toScreen(110.38, -7.22);
   const aimPosition = frame.toScreen(...aim);
 
   useLayoutEffect(() => {
@@ -337,6 +339,8 @@ export default function ProjectMap({ projects, selectedId, onSelect, view, onVie
         <div className="sim-project-map__stage" ref={container}>
           <svg className="sim-project-map__geography" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true"
             onClick={() => { if (!impact && activeId) dismiss(activeId); }}>
+            {!impact && <image href="/wilayah-data/visual/kendal.webp" x={imageNW.x} y={imageNW.y}
+              width={imageSE.x-imageNW.x} height={imageSE.y-imageNW.y} preserveAspectRatio="none"/>}
             {impact && <defs><pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="6" height="6" fill={impactColor(null, visibleImpactScale)}/><path d="M0 0V6" stroke="#a7b1bf" strokeWidth="1.3"/>
             </pattern></defs>}
@@ -344,7 +348,7 @@ export default function ProjectMap({ projects, selectedId, onSelect, view, onVie
               const metric = impact?.districts.get(path.id);
               return <path className={"sim-project-map__district" + (impact ? " sim-project-map__district--interactive" : "")}
                 key={path.id} d={path.d} fill={impact ? drilled ? path.id === districtId ? "#c5d5e1" : "#e8edf3"
-                  : impactFill(metric, visibleImpactScale, patternId) : path.color} fillRule="evenodd"
+                  : impactFill(metric, visibleImpactScale, patternId) : path.color} fillOpacity={impact ? 1 : .18} fillRule="evenodd"
                 data-impact-level={impact ? "kecamatan" : undefined} data-region-id={path.id}
                 data-impact-value={impact ? impactValue(metric) ?? "" : undefined} data-impact-status={impact ? metric?.status ?? "unknown" : undefined}
                 onClick={impact ? event => { event.stopPropagation(); chooseDistrict(path.id); } : undefined}>
@@ -428,7 +432,7 @@ export default function ProjectMap({ projects, selectedId, onSelect, view, onVie
           {!impact && <div className="sim-project-map__legend" role="group" aria-label="Legenda peta">
             <span><i className="sim-project-map__legend-pin" aria-hidden="true"/> Lokasi proyek</span>
             <span><i className="sim-project-map__legend-district" aria-hidden="true"/> Batas kecamatan</span>
-            <small className="sim-project-map__source">Badan Informasi Geospasial (BIG), olahan Atlas Kendal</small>
+            <small className="sim-project-map__source">BIG · Atlas Kendal{!impact && " · Contains modified Copernicus Sentinel data 2024–2025"}</small>
           </div>}
         </div>
         {impact && snapshot && <ImpactMapLegend basis={impactBasis} district={drilled} scope={indicator.scope} evidenceFor={evidenceFor} population={indicator.id === "population2024"}

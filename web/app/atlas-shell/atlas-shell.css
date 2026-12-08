@@ -286,3 +286,42 @@ html:has(.atlas-sandbox) { font-size: 16px; }
   .atlas-sandbox .wadah-pilih select { font-size: 0.86rem; }
   .atlas-sandbox .isi-utama { padding: 1.2rem 0.75rem 2.3rem; }
 }
+
+
+.atlas-sandbox {
+  --kertas: #f5f6f2; --garis: #d4dcd3; --permukaan-2: #e9eee7;
+  --tinta: #182c28; --tinta-2: #41534d; --redam: #51635b;
+  --teal-teks: #245b48; --teal: #265e4b;
+  --font-ui: var(--ff-ui), system-ui, sans-serif;
+}
+.atlas-sandbox .ruang-kerja { display: block; }
+.studio-nav {
+  display: flex; align-items: center; gap: clamp(1rem, 5vw, 5rem);
+  background: #142d27; color: white; padding: 0 clamp(20px, 4vw, 70px);
+}
+.studio-nav .merek { padding: 14px 0; color: #fcfff8; gap: .65rem; }
+.studio-nav .merek .merek-nama { font: 650 1.15rem/1.1 var(--font-ui); letter-spacing: -.04em; }
+.studio-nav .merek small { color: #b6c8bc; margin-top: 2px; font-size: .7rem; }
+.studio-nav .merek-ikon { color: #f4b777; }
+.studio-nav nav { display: flex; align-self: stretch; }
+.studio-nav nav a { display: inline-flex; align-items: center; gap: .5rem; padding: 0 1.05rem; text-decoration: none; color: #ccdad2; font-weight: 550; border-bottom: 3px solid transparent; }
+.studio-nav nav a[aria-current] { border-color: #f2a965; color: white; background: #254036; }
+.studio-nav nav a:hover, .studio-menu:hover { background: #2c493e; color: white; }
+.studio-menu { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; padding: .6rem .85rem; color: #f2f7ee; background: transparent; border: 1px solid #638274; border-radius: 7px; cursor: pointer; }
+.atlas-sandbox .drawer .pilihan-global { display: grid; padding: .75rem 1rem; }
+.atlas-sandbox .drawer .pilihan-global label { display: grid; grid-template-columns: 3.3rem minmax(0,1fr); }
+.atlas-sandbox .isi-utama { padding: clamp(1.3rem, 3vw, 2.75rem) clamp(18px, 4vw, 70px) 1rem; max-width: 105rem; }
+.isi-utama :is(.sp-header,.pf-hero) { align-items: center; display: flex; flex-flow: row wrap; justify-content: space-between; gap: .8rem; padding: 0 0 .7rem; }
+.isi-utama :is(.sp-header,.pf-hero) h1 { font: 580 clamp(2.05rem, 3.7vw, 3.65rem)/1.06 var(--font-judul); color: #193529; letter-spacing: -.045em; margin: 0; }
+.isi-utama :is(.sp-header,.pf-hero) > div > p:last-child { color: #51635b; margin: .5rem 0 0; font-size: .94rem; }
+.isi-utama :is(.sp-header,.sp-selection) .sp-primary, .pf-workspace a.portfolio-open { background: #a9421f; border: 1px solid #913916; color: white; font: 600 .88rem/1.2 var(--font-ui); padding: .8rem 1rem; border-radius: 7px; text-decoration: none; display: inline-flex; align-items: center; gap: .55rem; }
+.isi-utama :is(.sp-header,.sp-selection) .sp-primary:hover, .pf-workspace a.portfolio-open:hover { background: #883218; }
+.studio-foot { color: var(--redam); margin: 1.3rem 0 0; padding: 1rem 0; border-top: 1px solid var(--garis); font-size: .74rem; }
+@media(max-width:640px) {
+  .studio-nav { flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 0 16px; }
+  .studio-nav .merek { padding: 11px 0; }
+  .studio-nav nav { order: 3; width: 100%; }
+  .studio-nav nav a { justify-content: center; flex: 1; min-height: 40px; }
+  .studio-menu { font-size: .8rem; }
+  .atlas-sandbox .isi-utama { padding: 20px 14px 0; }
+}

@@ -3,6 +3,7 @@
 /.cache/
 /.runtime/
 /.evidence/
+/hasil-bps/
 /.tmp/
 __pycache__/
 .pytest_cache/
@@ -16,3 +17,5 @@ playwright-report/
 test-results/
 .env*
 !.env.example
+
+.next-portfolio/
