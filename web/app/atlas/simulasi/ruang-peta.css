@@ -76,9 +76,14 @@
 .rp-foot { margin: 0; color: #54645f; }
 
 @media (max-width: 1180px) {
+  .rp-stage { min-height: 600px; }
   .rp-bar { width: calc(100% - 32px); min-width: 0; }
-  .rp-left { top: 170px; max-height: calc(100% - 310px); }
-  .rp-right { max-height: calc(100% - 210px); width: 260px; }
+  .rp-left { top: 170px; max-height: calc(100% - 350px); }
+  .rp-right { max-height: calc(100% - 210px); width: 236px; overflow-x: hidden; }
+  .rp-kpi { grid-template-columns: 1fr 1fr; gap: 4px; }
+  .rp-kpi > div { padding: 6px 8px; min-width: 0; }
+  .rp-kpi > div:last-child { grid-column: 1 / -1; }
+  .rp-kpi dd { font-size: 1.15rem; }
 }
 /* Layar kecil: peta di atas, panel mengalir di bawahnya */
 @media (max-width: 860px) {
