@@ -162,3 +162,31 @@ def test_version_diff_missing_input_is_not_invented():
     report = siting.diff_versions({"version_id": "v1", "capacity": 5}, {"version_id": "v2", "capacity": 6})
     by = {c["cause"]: c for c in report["causes"]}
     assert by["waktu_jaringan"]["status"] == "tidak_dapat_dibandingkan" and by["jam"]["delta"] is None
+
+
+def test_group_violation_detected_from_group_impacts_ignoring_caller_flags():
+    # batas kelompok_rentan = 0; dampak A = 0.1 > 0. Bendera pemanggil bilang aman, mesin tetap mendeteksi.
+    data = _pref(group_impacts={"a": {"kelompok_rentan": 0.1}, "b": {"kelompok_rentan": 0}},
+                 a_violates_group_limit=False, b_violates_group_limit=False, group_impact_known=True)
+    result = siting.prefer(data)
+    assert result["result"] == "TELAAH"
+    assert "batas_kelompok_dilanggar:a:kelompok_rentan" in result["reason_codes"]
+    assert result["a_shown"] and result["b_shown"]
+
+
+def test_group_impacts_within_limit_pass_even_if_caller_flag_claims_violation():
+    data = _pref(group_impacts={"a": {"kelompok_rentan": 0}, "b": {"kelompok_rentan": 0}},
+                 a_violates_group_limit=True)
+    assert siting.prefer(data)["result"] == "DAHULUKAN_A"
+
+
+def test_group_limit_present_but_impacts_empty_is_not_dahulukan():
+    for impacts in ({}, {"a": {}, "b": {}}, {"a": {"kelompok_rentan": 0}}):
+        result = siting.prefer(_pref(group_impacts=impacts))
+        assert result["result"] == "TELAAH", impacts
+        assert any(r.startswith("dampak_kelompok_tidak_diketahui") for r in result["reason_codes"])
+
+
+def test_caller_flags_used_only_without_group_impacts_and_labelled():
+    result = siting.prefer(_pref())
+    assert result["result"] == "DAHULUKAN_A" and "batas_kelompok_dari_pemanggil" in result["reason_codes"]

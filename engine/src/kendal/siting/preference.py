@@ -32,16 +32,41 @@ def _out(result, *, shown=True, label=None, uncapped=None, reasons=(), burden=No
             "reason_codes": list(reasons), "social_burden": burden, "deltas": list(deltas)}
 
 
+def _group_limit_review(data, tolerance_set):
+    """Evaluasi batas dampak kelompok -> (alasan TELAAH, memakai_bendera_pemanggil).
+
+    Bila `group_impacts` ({"a": {group_id: dampak}, "b": {...}}) diberikan, mesin sendiri membandingkan dampak
+    tiap alternatif dengan `group_limits` (dampak > batas = pelanggaran; dampak hilang = tidak diketahui) dan
+    bendera pemanggil diabaikan. Bendera hanya dipakai bila dampak per kelompok tidak diberikan."""
+    impacts = data.get("group_impacts")
+    if impacts is None:
+        if data.get("group_impact_known") is not True:
+            return ["dampak_kelompok_tidak_diketahui"], True
+        if data.get("a_violates_group_limit") is not False or data.get("b_violates_group_limit") is not False:
+            return ["batas_kelompok_rentan_dilanggar_atau_tidak_diketahui"], True
+        return [], True
+    reasons = []
+    for limit in tolerance_set.get("group_limits") or []:
+        cap = _num(limit["limit"], "group_limits.limit")
+        for alt in ("a", "b"):
+            value = (impacts.get(alt) or {}).get(limit["group_id"])
+            if value is None:
+                reasons.append(f"dampak_kelompok_tidak_diketahui:{alt}:{limit['group_id']}")
+            elif _num(value, f"group_impacts.{alt}.{limit['group_id']}") > cap:
+                reasons.append(f"batas_kelompok_dilanggar:{alt}:{limit['group_id']}")
+    return reasons, False
+
+
 def _decide(data, tolerance_set):
     """Aturan berurutan sesudah pemeriksaan ToleranceSet. Mengembalikan (hasil, reason_codes, deltas)."""
     if data.get("b_candidates_empty"):
         return "A_TUNGGAL", ["b_tanpa_kandidat"], []
     if data.get("a_feasible") is not True or data.get("b_feasible") is not True:
         return "TELAAH", ["opsi_tidak_layak_atau_tidak_diketahui"], []
-    if data.get("group_impact_known") is not True:
-        return "TELAAH", ["dampak_kelompok_tidak_diketahui"], []
-    if data.get("a_violates_group_limit") is not False or data.get("b_violates_group_limit") is not False:
-        return "TELAAH", ["batas_kelompok_rentan_dilanggar_atau_tidak_diketahui"], []
+    group_reasons, from_caller = _group_limit_review(data, tolerance_set)
+    if group_reasons:
+        return "TELAAH", group_reasons, []
+    note = ["batas_kelompok_dari_pemanggil"] if from_caller and tolerance_set.get("group_limits") else []
     tolerances = {item["indicator_id"]: _num(item["tolerance"], "tolerance") for item in tolerance_set["items"]}
     raw_delta = data.get("delta") or {}
     deltas, reasons = [], []
@@ -56,12 +81,12 @@ def _decide(data, tolerance_set):
                            "_lo": lo, "_hi": hi})
     shown = [{"indicator_id": d["indicator_id"], "lo": d["lo"], "hi": d["hi"]} for d in deltas]
     if reasons:
-        return "TELAAH", reasons, shown
+        return "TELAAH", reasons + note, shown
     if all(d["_hi"] <= tolerances[d["indicator_id"]] for d in deltas):
-        return "DAHULUKAN_A", [], shown
+        return "DAHULUKAN_A", note, shown
     if any(d["_lo"] > tolerances[d["indicator_id"]] for d in deltas):
-        return "TAMPILKAN_KEDUANYA", [], shown
-    return "TELAAH", ["rentang_melintasi_batas"], shown
+        return "TAMPILKAN_KEDUANYA", note, shown
+    return "TELAAH", ["rentang_melintasi_batas"] + note, shown
 
 
 def _out_num(value):
