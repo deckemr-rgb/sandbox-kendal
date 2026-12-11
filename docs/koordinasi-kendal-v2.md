@@ -150,3 +150,12 @@ Peninjau (baca-saja): KS-91 (perhitungan), KS-92 (data/hukum), KS-93 (UX/aksesib
 Keputusan K tambahan: (K-9) `evidence_class` ditambahkan opsional pada `DecisionInputs.budget_ceiling` (aditif, `3801a0c`); (K-10) `sum_flows` kini menolak penjumlahan lintas tahap (perubahan semantik tersengaja, tes KS-31 diperbarui); (K-11) `prioritize()` murni tetap menerima label opsional karena F-PRIO beku memerlukannya; (K-12) `observed_status` bawaan = `asumsi`; (K-13) snapshot fasilitas aktif `fasilitas-f0a52b0b1245`.
 
 Verifikasi gabungan terakhir (setelah merge KS-31/KS-26/KS-10): `pytest engine/tests tests/service engine/tests_handcalc_v4` = 1550 lulus, 17 dilewati (lama, opt-in), 0 gagal; `engine/tests/data engine/tests/facility tests/service/v4` = 842 lulus, 1 dilewati (lama).
+
+## 11. KS-99 dan G6 (2026-12-11, malam)
+
+Semua cabang `ks/*` digabung (KS-32 `9043529`, KS-33 `1d0d196`). Verifikasi pada SHA `1d0d196`: pytest 1651 lulus/17 dilewati (lama)/0 gagal, golden Pelabuhan identik 6 kasus,
+verify-v4 16/16, `npm run check` dan build exit 0, e2e 142 lulus, replay acceptance (worktree bersih, preview 3170–3173) 8 lulus/7 dilewati (varian county/December, tidak dihitung).
+Bukti dan status KA1–KA10: `docs/evidence/ks-99-penerimaan.md`; serah terima: `ks-99-handoff.md`; PDP: `pdp-ringkas.md`.
+Catatan teknis: golden pada worktree bersih memerlukan `REVC_RUNTIME_DIR` (baseline Pelabuhan dibaca dari `.runtime/dec-revc` di luar git).
+Aplikasi demo dijalankan ulang dari kode terbaru pada 3150/3160 (runtime `.runtime-demo-v2` diisi ulang; runtime lama dipindah ke `.runtime-demo-v2-lama`, tidak dihapus).
+G6: bukti tercatat; kesenjangan dilaporkan di `ks-99-penerimaan.md` bagian 4 (butir pemilik dan uji manusia).
