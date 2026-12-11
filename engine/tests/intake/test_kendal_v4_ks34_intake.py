@@ -279,3 +279,53 @@ def test_engine_run_signature_and_missing_input():
 def test_extract_lines_threshold_comes_from_defaults():
     from kendal.intake.extract import threshold
     assert threshold() == 0.8
+
+
+def _docx_with_xml(xml_bytes):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("word/document.xml", xml_bytes)
+    return buffer.getvalue()
+
+
+_EVIL = ('<?xml version="1.0" encoding="%s"?><!DOCTYPE d [<!ENTITY a "INJECTED">]>'
+         '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r>'
+         '<w:t>Kapasitas: 5 &a;</w:t></w:r></w:p></w:body></w:document>')
+
+
+@pytest.mark.parametrize("codec,bom", [("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff"),
+                                        ("utf-32-le", b"\xff\xfe\x00\x00"), ("utf-32-be", b"\x00\x00\xfe\xff")])
+def test_docx_with_utf16_or_utf32_entities_is_rejected(codec, bom):
+    for with_bom in (True, False):
+        xml = _EVIL % codec[:6].upper().replace("-LE", "").replace("-BE", "")
+        data = _docx_with_xml((bom if with_bom else b"") + xml.encode(codec))
+        with pytest.raises(ReadError) as error:
+            extract(data, DOCX)
+        assert error.value.code == "xml_berbahaya"
+
+
+def test_docx_with_non_utf8_declaration_or_entity_is_rejected():
+    with pytest.raises(ReadError) as error:
+        extract(_docx_with_xml((_EVIL % "iso-8859-1").encode("latin-1")), DOCX)
+    assert error.value.code == "xml_berbahaya"
+    with pytest.raises(ReadError) as error:
+        extract(_docx_with_xml((_EVIL % "UTF-8").encode()), DOCX)
+    assert error.value.code == "xml_berbahaya"
+
+
+def test_docx_billion_laughs_is_rejected():
+    entities = '<!ENTITY l0 "ha">' + "".join(f'<!ENTITY l{i} "&l{i-1};&l{i-1};&l{i-1};&l{i-1};">' for i in range(1, 8))
+    xml = (f'<?xml version="1.0"?><!DOCTYPE d [{entities}]><w:document xmlns:w="http://schemas.openxmlformats.org/'
+           'wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>&l7;</w:t></w:r></w:p></w:body></w:document>')
+    with pytest.raises(ReadError) as error:
+        extract(_docx_with_xml(xml.encode()), DOCX)
+    assert error.value.code == "xml_berbahaya"
+
+
+def test_valid_docx_with_utf8_declaration_and_bom_still_reads():
+    good = build_docx(["Belanja konstruksi: Rp 5.000.000"])
+    with zipfile.ZipFile(io.BytesIO(good)) as archive:
+        xml = archive.read("word/document.xml")
+    assert b'encoding="UTF-8"' in xml
+    fields = by_field(extract(_docx_with_xml(b"\xef\xbb\xbf" + xml), DOCX)[0])
+    assert fields["belanja_konstruksi"]["value"] == "5000000"
