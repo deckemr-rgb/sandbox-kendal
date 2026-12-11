@@ -146,7 +146,7 @@ Pertahankan `/`, `/atlas/simulasi`, `/atlas/kalkulator-makro`, `/pelabuhan`, `/k
 
 | Rute | Isi | Bukti perilaku |
 |---|---|---|
-| `/atlas/simulasi` (landing, perluasan) | Dua pintu masuk: Diagnosis wilayah dan Simulasikan proyek, ringkasan status data | Navigasi keyboard, status cakupan terbaca teks |
+| `/atlas/simulasi` (landing, perluasan) | **Peta Kendal lebih dulu** (PRD 8.1): peta 3D memenuhi layar pertama dengan lapisan 12 keluarga fasilitas, panel status data (koordinat dan kapasitas per keluarga, kosong disebut alasannya) dan dua pintu masuk di atas peta. Simulasi proyek berada di bawah peta (`#simulasi-proyek`). Tidak ada blok teks panjang atau kartu di atas peta. | Peta terlihat tanpa menggulir; navigasi keyboard; tabel pengganti peta; status cakupan terbaca teks; di bawah 860 px peta di atas dan panel mengalir di bawahnya |
 | `/atlas/simulasi/data` | Matriks cakupan 12 keluarga, sumber, lisensi, tingkat dukungan, katalog teori, kartu model | Klik sel menelusur ke SourceRecord |
 | `/atlas/simulasi/diagnosis` | Peta dan tabel kesenjangan, penyebab, daftar prioritas, pilihan intervensi | Peta dan tabel sinkron, satuan dan legenda ikut berubah |
 | `/atlas/simulasi/diagnosis/tapak` | A dan B berdampingan, toleransi, hasil preferensi | Tujuh kasus F-PREF pada bagian 8 tampil benar |

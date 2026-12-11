@@ -22,7 +22,7 @@ Cara kerja:
 - Berhenti dan minta persetujuan saya untuk draf contracts\kendal\sumber\allowlist.json sebelum Gelombang 1. Berhenti dan laporkan di gerbang G1 (cakupan data) dan G4 (alur lengkap dapat dicoba). Jangan memulai gelombang berikutnya sebelum saya menjawab.
 
 Batas keras:
-- Folder docs\riset-sandbox-daerah-2026-12-08\ dan docs\prd-sandbox-kendal\ milik saya dan belum terlacak (satu-satunya salinan): jangan ubah, hapus, atau commit. Dilarang git clean, git stash -u, git reset --hard, git checkout ., git restore ., git worktree remove --force, git branch -D. Checkout utama memang selalu kotor karena berkas itu. Replay acceptance hanya di worktree baru.
+- Folder docs\riset-sandbox-daerah-2026-12-08\ milik saya dan belum terlacak (satu-satunya salinan): jangan ubah, hapus, atau commit. Folder docs\prd-sandbox-kendal\ sudah di-commit (kendal-v2, 1fc391e): jangan ubah isinya tanpa persetujuan saya. Dilarang git clean, git stash -u, git reset --hard, git checkout ., git restore ., git worktree remove --force, git branch -D. Checkout utama memang selalu kotor karena berkas itu. Replay acceptance hanya di worktree baru.
 - E:\fs-pelabuhan-kendal, E:\atlas-kendal-runtime dan E:\Superapp\opini hanya dibaca (Opini tidak dijalankan).
 - Kontrak v1/v2/v3, rute lama dan hasil Pelabuhan Kendal tidak boleh berubah tanpa selisih terdokumentasi.
 - Scraping hanya dari sumber publik, patuhi robots.txt dan syarat situs, satu permintaan aktif per domain, tanpa menghindari CAPTCHA atau login, tanpa data pribadi, lisensi dicatat. Data yang tidak ditemukan tetap kosong dengan alasan. Jangan mengarang angka. Data sintetis hanya fixture berlabel.
