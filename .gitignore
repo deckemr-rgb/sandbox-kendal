@@ -22,3 +22,4 @@ test-results/
 
 # Sandbox Kendal v2: data mentah dan terstandar hasil kolektor (satu direktori bersama semua worktree)
 /data-kendal/
+/.runtime-uji/
