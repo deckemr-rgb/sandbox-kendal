@@ -56,11 +56,11 @@ Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3
 | W2 | KS-25 Aliran dampak dan paket | `.worktrees\ks-25` | `ks/ks-25` | a0152dda914592ace | selesai, diverifikasi: F-FLOW dan F-PORT hijau, golden identik, digabung | `2e03cfb`, merge |
 | W2 | KS-22 Diagnosis | `.worktrees\ks-22` | `ks/ks-22` | a9e690c19296fd2a6 | selesai, diverifikasi: 23 tes + F-PRIO hijau, regresi 1175 lulus, golden identik; katalog teori kosong ⇒ diagnosis nyata `missing_input` sampai aturan disetujui | `fec191c` (merge `3f03528`) |
 | W2 | KS-23 Tapak dan hunian | `.worktrees\ks-23` | `ks/ks-23` | adf4133f59f1e5df6 | selesai, diverifikasi: 41 tes (18 hitung tangan siting) hijau, digabung | `e85b048` (merge `b5f0bf5`) |
-| W2 | KS-32 UI Sistem 1 | `.worktrees\ks-32` | `ks/ks-32` | a119f55db1fc7cb12 | berjalan (basis `a766dab`, port 3151/3161) | — |
+| W2 | KS-32 UI Sistem 1 | `.worktrees\ks-32` | `ks/ks-32` | a119f55db1fc7cb12 | selesai 2 tahap, diverifikasi: tahap 2 menyelaraskan dengan API nyata (snapshot, header peran, missing_input); 6 uji nyata lulus; e2e penuh 108 lulus | `e69240d`, `9c94d8a` (merge `862bd4a`) |
 | W3 | KS-26 Lembar pertimbangan | `.worktrees\ks-26` | `ks/ks-26` | af396e9ac8d41e47f | selesai, diverifikasi: F-SHEET 13 tes + 21 tes, seluruh handcalc v4 (81) hijau; digabung. `theta` tetap kosong (missing_input) ⇒ perbandingan opsi operasional tak aktif | `8694d70` |
-| W3 | KS-31 API v4 | `.worktrees\ks-31` | `ks/ks-31` | a2ade83b190275d2d | berjalan (basis `b5f0bf5`) | — |
-| W3 | KS-33 UI Sistem 2 | `.worktrees\ks-33` | `ks/ks-33` | ae500b0b0c715d196 | berjalan (basis `3f03528`, port 3152/3162) | — |
-| W3 | KS-34 Impor proposal | `.worktrees\ks-34` | `ks/ks-34` | ab2eb15161004beb0 | berjalan (basis `3f3cc93`) | — |
+| W3 | KS-31 API v4 | `.worktrees\ks-31` | `ks/ks-31` | a2ade83b190275d2d | selesai 2 tahap, diverifikasi: 14 + alur penuh hijau; belum: penyuplai data diagnosis dari data lokal (butuh pita umur sasaran dan kecepatan jalan dari pemilik), handoff ke DB portofolio v3, anonimisasi fisik | `056b7b2`, `f998b47` (merge `b8d16cc`, tahap 2) |
+| W3 | KS-33 UI Sistem 2 | `.worktrees\ks-33` | `ks/ks-33` | ae500b0b0c715d196 | selesai 2 tahap, diverifikasi: 28 uji mock + 12 uji API nyata lulus setelah koordinator memperbaiki atlas-shell (`86ec948`) | `9b987c2`, `a59005b` (merge `f6006fb`) |
+| W3 | KS-34 Impor proposal | `.worktrees\ks-34` | `ks/ks-34` | ab2eb15161004beb0 | selesai, diverifikasi: 63 tes lulus; parser deterministik, LLM mati bawaan; PDF pindaian tanpa OCR ditolak | `61e1d3f` |
 
 BASE_W1: (belum). BASE_W2: (belum). BASE_W3: (belum).
 
@@ -111,3 +111,13 @@ Dimundurkan sampai sesudah aplikasi menyala (tetap wajib, bukan dibatalkan): hit
 Tetap dikerjakan sebelum 21.00: tes hitung tangan hijau untuk tiap modul yang digabung, regresi penuh dan golden pelabuhan identik setiap penggabungan, `npm run check` dan `npm run build`.
 Gerbang G1: laporan dan matriks cakupan tetap diterbitkan, tetapi Wave 2 TIDAK menunggu jawaban (permintaan pemilik "atur ulang fase kerja"). Keputusan yang butuh pemilik (persetujuan TheoryRule, OPD, kontak User-Agent) tidak memblokir: tanpanya hasil berlabel `illustrative`/mode demo. Gerbang G4 tetap titik berhenti manusia.
 Batas jujur "data lengkap": hanya data lokal (hasil-bps, JSON REV-C, paket proyek) yang bisa lengkap pada 21.00. Pengambilan langsung dari internet tertutup sampai kontak User-Agent ditetapkan; jalur Overpass/Geofabrik dilarang robots; regulasi (TheoryRule) kosong. Kesenjangan ini ditampilkan sebagai kosong beralasan, tidak diisi angka karangan.
+
+## 9. Keadaan pada pemberhentian G4 (2026-12-11, ±19.10 WIB)
+
+- HEAD `kendal-v2` setelah merge KS-32 tahap 2 dan commit koordinator (router v4 di `service/app.py`, `scripts/verify-v4.py`, `scripts/start-v2-local.ps1`/`stop-v2-local.ps1`, matriks cakupan).
+- Verifikasi final: pytest `engine/tests tests/service engine/tests_handcalc_v4` 1386 lulus/17 skip (skip lama, opt-in FS/Atlas); golden Pelabuhan identik 6 kasus; `verify-v4` 16/16; e2e Playwright 108 lulus (port 3153/3163).
+- Aplikasi lokal: web `127.0.0.1:3150`, API `127.0.0.1:3160`, runtime `.runtime-demo-v2` berisi data demo SINTETIS berlabel illustrative; hentikan dengan `scripts/stop-v2-local.ps1`.
+- Perbaikan koordinator pada berkas bersama: `atlas-shell` (label menu memuat teks tampak; navigasi tidak meluber di 390px).
+- Menunggu pemilik: kontak User-Agent allowlist; persetujuan katalog aturan teori; pita umur sasaran per keluarga; kecepatan jalan resmi; data kapasitas/pemakaian/biaya/jadwal fasilitas (OPD, Dapodik, EMIS, Kemenkes); keputusan nilai `theta`, `defaults.json` lain yang `missing_input`.
+- Ditunda sampai G4 dijawab: G2 hitung ulang independen, KS-24 model permintaan, KS-27 validasi, reviewer KS-91..95, KS-99 replay akseptansi bersih.
+
