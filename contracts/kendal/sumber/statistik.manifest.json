@@ -1,0 +1,757 @@
+{
+  "berkas": [
+    {
+      "atribusi": {
+        "penulis": "BPS Provinsi Jawa Tengah",
+        "tautan": "https://jateng.bps.go.id/id/publication/2023/07/14/373be3755ab9b902b7969101/proyeksi-penduduk-kabupaten-kota--provinsi-jawa-tengah-2020-2035-hasil-sensus-penduduk-2020---.html"
+      },
+      "content_type": null,
+      "etag": null,
+      "jumlah_baris": 16,
+      "kelas_bukti": "derived",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "tidak_diketahui: Publikasi resmi BPS · unduhan publik untuk rujukan statistik luring",
+      "nama": "atlas-penduduk-proyeksi-sp2020.json",
+      "sha256": "3e00f8fceb3560b61b319b2f34bf37e6b5576b5c61435094bd76762679be4a46",
+      "source_record": {
+        "access": "public",
+        "accessed_date": "2026-12-01",
+        "evidence_class": "derived",
+        "geography_id": "33.24",
+        "license": "tidak_diketahui: Publikasi resmi BPS · unduhan publik untuk rujukan statistik luring",
+        "locator": "Tabel 4.25.1.3 (PDF 294-295)",
+        "observed_period": "2020-2035",
+        "original_unit": "ribu jiwa",
+        "publisher": "BPS Provinsi Jawa Tengah (olahan Atlas Kendal)",
+        "sha256": "3e00f8fceb3560b61b319b2f34bf37e6b5576b5c61435094bd76762679be4a46",
+        "source_id": "statistik:proyeksi_atlas",
+        "source_uri": "https://jateng.bps.go.id/id/publication/2023/07/14/373be3755ab9b902b7969101/proyeksi-penduduk-kabupaten-kota--provinsi-jawa-tengah-2020-2035-hasil-sensus-penduduk-2020---.html",
+        "title": "Proyeksi Penduduk Kabupaten/Kota Provinsi Jawa Tengah 2020-2035",
+        "transformation": "Seri titik olahan Atlas Kendal; nilai ribu jiwa dikalikan 1000 [salinan lokal: lokal:atlas/data/turunan/seri-panjang/penduduk.json]",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-12-01",
+      "tugas": "proyeksi_atlas",
+      "ukuran_byte": 5992,
+      "url": "lokal:atlas/data/turunan/seri-panjang/penduduk.json",
+      "url_akhir": "lokal:atlas/data/turunan/seri-panjang/penduduk.json"
+    },
+    {
+      "atribusi": {},
+      "content_type": null,
+      "etag": null,
+      "jumlah_baris": 286,
+      "kelas_bukti": "observation",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "tidak_diketahui: izin publikasi tertulis BIG belum diverifikasi; hanya untuk pemakaian lokal",
+      "nama": "big-batas-kendal-desa.geojson",
+      "sha256": "6dedcba800811d45f8b5707f4faa1a668c45ce34e16a3c7b0539528699043081",
+      "source_record": {
+        "access": "restricted",
+        "accessed_date": "2026-11-30",
+        "evidence_class": "observation",
+        "geography_id": "33.24",
+        "license": "tidak_diketahui: izin publikasi tertulis BIG belum diverifikasi; hanya untuk pemakaian lokal",
+        "locator": "kendal-desa.geojson",
+        "observed_period": "arsip batas 2026-11-30",
+        "original_unit": "poligon WGS84",
+        "publisher": "Badan Informasi Geospasial (BIG)",
+        "sha256": "6dedcba800811d45f8b5707f4faa1a668c45ce34e16a3c7b0539528699043081",
+        "source_id": "statistik:batas_big_desa",
+        "source_uri": "lokal:atlas/dunia-mentah-kabupaten/big/kendal-desa.geojson",
+        "title": "Batas administrasi desa Kabupaten Kendal (arsip batas Atlas)",
+        "transformation": "Arsip lokal Atlas Kendal; BIG menyediakan batas dan nama, kode berasal dari indeks wilayah [salinan lokal: lokal:atlas/dunia-mentah-kabupaten/big/kendal-desa.geojson]",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-11-30",
+      "tugas": "batas_big_desa",
+      "ukuran_byte": 473431,
+      "url": "lokal:atlas/dunia-mentah-kabupaten/big/kendal-desa.geojson",
+      "url_akhir": "lokal:atlas/dunia-mentah-kabupaten/big/kendal-desa.geojson"
+    },
+    {
+      "atribusi": {},
+      "content_type": null,
+      "etag": null,
+      "jumlah_baris": 20,
+      "kelas_bukti": "observation",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "tidak_diketahui: izin publikasi tertulis BIG belum diverifikasi; hanya untuk pemakaian lokal",
+      "nama": "big-batas-kendal-kecamatan.geojson",
+      "sha256": "6491e5ff14f7a1505410c9c245fbca39494a6945a17a4b5e749fb6ad44b53715",
+      "source_record": {
+        "access": "restricted",
+        "accessed_date": "2026-11-30",
+        "evidence_class": "observation",
+        "geography_id": "33.24",
+        "license": "tidak_diketahui: izin publikasi tertulis BIG belum diverifikasi; hanya untuk pemakaian lokal",
+        "locator": "kendal-kecamatan.geojson",
+        "observed_period": "arsip batas 2026-11-30",
+        "original_unit": "poligon WGS84",
+        "publisher": "Badan Informasi Geospasial (BIG)",
+        "sha256": "6491e5ff14f7a1505410c9c245fbca39494a6945a17a4b5e749fb6ad44b53715",
+        "source_id": "statistik:batas_big_kecamatan",
+        "source_uri": "lokal:atlas/dunia-mentah-kabupaten/big/kendal-kecamatan.geojson",
+        "title": "Batas administrasi kecamatan Kabupaten Kendal (arsip batas Atlas)",
+        "transformation": "Arsip lokal Atlas Kendal; BIG menyediakan batas dan nama, kode berasal dari indeks wilayah [salinan lokal: lokal:atlas/dunia-mentah-kabupaten/big/kendal-kecamatan.geojson]",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-11-30",
+      "tugas": "batas_big_kecamatan",
+      "ukuran_byte": 237711,
+      "url": "lokal:atlas/dunia-mentah-kabupaten/big/kendal-kecamatan.geojson",
+      "url_akhir": "lokal:atlas/dunia-mentah-kabupaten/big/kendal-kecamatan.geojson"
+    },
+    {
+      "atribusi": {
+        "penulis": "BPS Kabupaten Kendal",
+        "tautan": "https://kendalkab.bps.go.id/id/publication/2026/02/27/61419e6430e382c6572419d2/kabupaten-kendal-dalam-angka-2026.html"
+      },
+      "content_type": null,
+      "etag": null,
+      "jumlah_baris": 190,
+      "kelas_bukti": "observation",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "tidak_diketahui: publikasi di kendalkab.bps.go.id; S&K www.bps.go.id (pasal 13) mensyaratkan kredit ke BPS tetapi belum terbukti berlaku untuk subdomain ini; diperlakukan referensi_saja",
+      "nama": "bps-kendal-dalam-angka-2026.pdf",
+      "sha256": "fed16073bd9d55769aef67f37ebf108636cedc6e397ed035aafe3cb8680b862a",
+      "source_record": {
+        "access": "public",
+        "accessed_date": "2026-12-07",
+        "evidence_class": "observation",
+        "geography_id": "33.24",
+        "license": "tidak_diketahui: publikasi di kendalkab.bps.go.id; S&K www.bps.go.id (pasal 13) mensyaratkan kredit ke BPS tetapi belum terbukti berlaku untuk subdomain ini; diperlakukan referensi_saja",
+        "locator": "tabel 1.1.3 (Podes), 3.1.1, 3.1.2, 3.1.5; sel kabupaten dari paket Opini",
+        "observed_period": "2021-2025",
+        "original_unit": "jiwa; desa/kelurahan; persen; jiwa/km2",
+        "publisher": "BPS Kabupaten Kendal",
+        "release_date": "2026-02-27",
+        "sha256": "fed16073bd9d55769aef67f37ebf108636cedc6e397ed035aafe3cb8680b862a",
+        "source_id": "statistik:kda2026_pdf",
+        "source_uri": "https://kendalkab.bps.go.id/id/publication/2026/02/27/61419e6430e382c6572419d2/kabupaten-kendal-dalam-angka-2026.html",
+        "title": "Kabupaten Kendal Dalam Angka 2026",
+        "transformation": "Salinan lokal paket Opini job 6257; sel kabupaten dibaca dari observasi.csv, tabel per kecamatan dibaca dari koordinat kata PDF (pdftotext -bbox) [salinan lokal: lokal:paket-bps/6257/raw/dda.pdf]",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-12-07",
+      "tugas": "kda2026_pdf",
+      "ukuran_byte": 8865527,
+      "url": "lokal:paket-bps/6257/raw/dda.pdf",
+      "url_akhir": "lokal:paket-bps/6257/raw/dda.pdf"
+    },
+    {
+      "atribusi": {
+        "penulis": "BPS Kabupaten Kendal",
+        "tautan": "https://kendalkab.bps.go.id/id/publication/2026/04/30/06adde8354002440ddc083de/produk-domestik-regional-bruto-kabupaten-kendal-menurut-pengeluaran-2021-2025.html"
+      },
+      "content_type": null,
+      "etag": null,
+      "jumlah_baris": 10,
+      "kelas_bukti": "observation",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "tidak_diketahui: publikasi di kendalkab.bps.go.id; S&K www.bps.go.id (pasal 13) mensyaratkan kredit ke BPS tetapi belum terbukti berlaku untuk subdomain ini; diperlakukan referensi_saja",
+      "nama": "bps-kendal-pdrb-pengeluaran-2021-2025.pdf",
+      "sha256": "322126d3942a3e2ab9ed91966fe211caf29e7d2e52f3b402c6359ac857f3152e",
+      "source_record": {
+        "access": "public",
+        "accessed_date": "2026-12-07",
+        "evidence_class": "observation",
+        "geography_id": "33.24",
+        "license": "tidak_diketahui: publikasi di kendalkab.bps.go.id; S&K www.bps.go.id (pasal 13) mensyaratkan kredit ke BPS tetapi belum terbukti berlaku untuk subdomain ini; diperlakukan referensi_saja",
+        "locator": "tabel 4.1 (penduduk dan laju pertumbuhan)",
+        "observed_period": "2021-2025",
+        "original_unit": "ribu jiwa; persen",
+        "publisher": "BPS Kabupaten Kendal",
+        "release_date": "2026-04-30",
+        "sha256": "322126d3942a3e2ab9ed91966fe211caf29e7d2e52f3b402c6359ac857f3152e",
+        "source_id": "statistik:pdrb_pengeluaran_pdf",
+        "source_uri": "https://kendalkab.bps.go.id/id/publication/2026/04/30/06adde8354002440ddc083de/produk-domestik-regional-bruto-kabupaten-kendal-menurut-pengeluaran-2021-2025.html",
+        "title": "PDRB Kabupaten Kendal Menurut Pengeluaran 2021-2025",
+        "transformation": "Salinan lokal paket Opini job 6257; sel dibaca dari observasi.csv [salinan lokal: lokal:paket-bps/6257/raw/exp.pdf]",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-12-07",
+      "tugas": "pdrb_pengeluaran_pdf",
+      "ukuran_byte": 9371958,
+      "url": "lokal:paket-bps/6257/raw/exp.pdf",
+      "url_akhir": "lokal:paket-bps/6257/raw/exp.pdf"
+    },
+    {
+      "atribusi": {},
+      "content_type": null,
+      "etag": null,
+      "jumlah_baris": 307,
+      "kelas_bukti": "derived",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "tidak_diketahui: izin publikasi tertulis BIG belum diverifikasi; hanya untuk pemakaian lokal",
+      "nama": "kendal-geography-index.json",
+      "sha256": "b30510d488ec65737569d56f56c112a10d0a2f353262861812e8103770be69cc",
+      "source_record": {
+        "access": "restricted",
+        "accessed_date": "2026-12-03",
+        "evidence_class": "derived",
+        "geography_id": "33.24",
+        "license": "tidak_diketahui: izin publikasi tertulis BIG belum diverifikasi; hanya untuk pemakaian lokal",
+        "locator": "geography-index.json: kecamatan[20], desa[286]",
+        "observed_period": "batas 2026-12-03",
+        "original_unit": "kode wilayah; derajat desimal",
+        "publisher": "BIG (batas) dan Kemendagri (kode), olahan Atlas Kendal",
+        "sha256": "b30510d488ec65737569d56f56c112a10d0a2f353262861812e8103770be69cc",
+        "source_id": "statistik:indeks_wilayah",
+        "source_uri": "lokal:kontrak/contracts/county/geography-index.json",
+        "title": "Indeks wilayah Kabupaten Kendal: 20 kecamatan dan 286 desa/kelurahan",
+        "transformation": "Olahan Atlas Kendal dari batas BIG; kode belum diverifikasi ke Kepmendagri [salinan lokal: lokal:kontrak/contracts/county/geography-index.json]",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-12-03",
+      "tugas": "indeks_wilayah",
+      "ukuran_byte": 43656,
+      "url": "lokal:kontrak/contracts/county/geography-index.json",
+      "url_akhir": "lokal:kontrak/contracts/county/geography-index.json"
+    }
+  ],
+  "cakupan": [
+    {
+      "alasan_kosong": "",
+      "catatan": "",
+      "harapan": 1,
+      "kelompok_data": "penduduk_total",
+      "status": "terisi",
+      "sumber": "pdrb_pengeluaran_pdf",
+      "tahun": "2021-2025",
+      "terisi": 1,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "",
+      "harapan": 1,
+      "kelompok_data": "laju_pertumbuhan_penduduk",
+      "status": "terisi",
+      "sumber": "pdrb_pengeluaran_pdf",
+      "tahun": "2021-2025",
+      "terisi": 1,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "tidak_ada_di_paket_bps_lokal: hanya KDA 2026 (data 2025) yang terbaca; KDA edisi lama belum diambil",
+      "catatan": "",
+      "harapan": 1,
+      "kelompok_data": "kepadatan_penduduk",
+      "status": "kosong",
+      "sumber": "kda2026_pdf",
+      "tahun": "2021-2024",
+      "terisi": 0,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "",
+      "harapan": 1,
+      "kelompok_data": "kepadatan_penduduk",
+      "status": "terisi",
+      "sumber": "kda2026_pdf",
+      "tahun": "2025",
+      "terisi": 1,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "tidak_ada_di_paket_bps_lokal: hanya KDA 2026 (data 2025) yang terbaca; KDA edisi lama belum diambil",
+      "catatan": "proyeksi interim BPS 2020-2025; 16 kelompok umur x 3 (L, P, total)",
+      "harapan": 48,
+      "kelompok_data": "kelompok_umur_x_jenis_kelamin",
+      "status": "kosong",
+      "sumber": "kda2026_pdf",
+      "tahun": "2021-2024",
+      "terisi": 0,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "diabaikan_oleh_paket_format_ribuan_ambigu",
+      "catatan": "proyeksi interim BPS 2020-2025; 16 kelompok umur x 3 (L, P, total)",
+      "harapan": 48,
+      "kelompok_data": "kelompok_umur_x_jenis_kelamin",
+      "status": "sebagian",
+      "sumber": "kda2026_pdf",
+      "tahun": "2025",
+      "terisi": 47,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "tidak_ada_di_paket_bps_lokal: turunan 16 kelompok umur KDA 2026 (2025) saja",
+      "catatan": "",
+      "harapan": 1,
+      "kelompok_data": "rasio_ketergantungan",
+      "status": "kosong",
+      "sumber": "kda2026_pdf",
+      "tahun": "2021-2024",
+      "terisi": 0,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "",
+      "harapan": 1,
+      "kelompok_data": "rasio_ketergantungan",
+      "status": "terisi",
+      "sumber": "kda2026_pdf",
+      "tahun": "2025",
+      "terisi": 1,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "tabel_kecamatan_edisi_lama_tidak_ada_lokal: Kecamatan Dalam Angka belum diambil (kendalkab.bps.go.id ditahan)",
+      "catatan": "kepala tabel menulis ribu; besaran jiwa diuji ke penduduk kabupaten 2025 paket BPS",
+      "harapan": 20,
+      "kelompok_data": "penduduk_per_kecamatan",
+      "status": "kosong",
+      "sumber": "kda2026_pdf",
+      "tahun": "2021-2024",
+      "terisi": 0,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "kepala tabel menulis ribu; besaran jiwa diuji ke penduduk kabupaten 2025 paket BPS",
+      "harapan": 20,
+      "kelompok_data": "penduduk_per_kecamatan",
+      "status": "terisi",
+      "sumber": "kda2026_pdf",
+      "tahun": "2025",
+      "terisi": 20,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "tabel_edisi_lama_tidak_ada_lokal: hanya KDA 2026 (2025); kelompok umur lain per kecamatan tidak ada di tabel itu",
+      "catatan": "sumber Dukcapil (registrasi), bukan proyeksi BPS; tidak sebanding langsung dengan baris proyeksi",
+      "harapan": 60,
+      "kelompok_data": "penduduk_usia_sekolah_5_6_7_12_13_15",
+      "status": "kosong",
+      "sumber": "kda2026_pdf",
+      "tahun": "2021-2024",
+      "terisi": 0,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "sumber Dukcapil (registrasi), bukan proyeksi BPS; tidak sebanding langsung dengan baris proyeksi",
+      "harapan": 60,
+      "kelompok_data": "penduduk_usia_sekolah_5_6_7_12_13_15",
+      "status": "terisi",
+      "sumber": "kda2026_pdf",
+      "tahun": "2025",
+      "terisi": 60,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "dari Podes; strip BPS dibaca nol (jumlah kolom diuji ke total)",
+      "harapan": 20,
+      "kelompok_data": "desa_kelurahan_per_kecamatan_podes",
+      "status": "terisi",
+      "sumber": "kda2026_pdf",
+      "tahun": "2021",
+      "terisi": 20,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "tabel_hanya_memuat_2021_2024_2025",
+      "catatan": "dari Podes; strip BPS dibaca nol (jumlah kolom diuji ke total)",
+      "harapan": 20,
+      "kelompok_data": "desa_kelurahan_per_kecamatan_podes",
+      "status": "kosong",
+      "sumber": "kda2026_pdf",
+      "tahun": "2022-2023",
+      "terisi": 0,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "dari Podes; strip BPS dibaca nol (jumlah kolom diuji ke total)",
+      "harapan": 20,
+      "kelompok_data": "desa_kelurahan_per_kecamatan_podes",
+      "status": "terisi",
+      "sumber": "kda2026_pdf",
+      "tahun": "2024-2025",
+      "terisi": 20,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "",
+      "harapan": 1,
+      "kelompok_data": "proyeksi_penduduk_sp2020",
+      "status": "terisi",
+      "sumber": "proyeksi_atlas",
+      "tahun": "2020-2035",
+      "terisi": 1,
+      "tingkat": "kabupaten"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "kode Kemendagri belum diverifikasi ke Kepmendagri; padanan kode BPS-Kemendagri belum ada",
+      "harapan": 20,
+      "kelompok_data": "padanan_indeks_wilayah_ke_big_dan_podes",
+      "status": "terisi",
+      "sumber": "indeks_wilayah",
+      "tahun": "batas 2026-12-03",
+      "terisi": 20,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "kode Kemendagri belum diverifikasi ke Kepmendagri; padanan kode BPS-Kemendagri belum ada",
+      "harapan": 286,
+      "kelompok_data": "padanan_indeks_wilayah_ke_big_dan_podes",
+      "status": "terisi",
+      "sumber": "indeks_wilayah",
+      "tahun": "batas 2026-12-03",
+      "terisi": 286,
+      "tingkat": "desa_kelurahan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "lisensi tidak_diketahui (izin publikasi BIG belum diverifikasi)",
+      "harapan": 20,
+      "kelompok_data": "batas_administrasi_big",
+      "status": "terisi",
+      "sumber": "batas_big_kecamatan",
+      "tahun": "arsip 2026-11-30",
+      "terisi": 20,
+      "tingkat": "kecamatan"
+    },
+    {
+      "alasan_kosong": "",
+      "catatan": "lisensi tidak_diketahui (izin publikasi BIG belum diverifikasi)",
+      "harapan": 286,
+      "kelompok_data": "batas_administrasi_big",
+      "status": "terisi",
+      "sumber": "batas_big_desa",
+      "tahun": "arsip 2026-11-30",
+      "terisi": 286,
+      "tingkat": "desa"
+    },
+    {
+      "alasan_kosong": "perlu_permohonan_resmi_bps_kendal_dan_perjanjian_penggunaan_data",
+      "catatan": "",
+      "harapan": 286,
+      "kelompok_data": "podes_desa_jarak_kemudahan_akses",
+      "status": "kosong",
+      "sumber": "podes_desa_jarak_akses",
+      "tahun": "2024",
+      "terisi": 0,
+      "tingkat": "desa_kelurahan"
+    },
+    {
+      "alasan_kosong": "url_tabel_belum_diverifikasi_kolektor_tidak_mengarang_alamat",
+      "catatan": "",
+      "harapan": 286,
+      "kelompok_data": "penduduk_per_desa_kelurahan_sp2020",
+      "status": "kosong",
+      "sumber": "sp2020_kecamatan_desa",
+      "tahun": "2020",
+      "terisi": 0,
+      "tingkat": "desa_kelurahan"
+    },
+    {
+      "alasan_kosong": "kontak_belum_ditetapkan: user_agent_contact_null",
+      "catatan": "estimasi 2020 (label estimasi); pengambilan langsung belum dijalankan",
+      "harapan": 1,
+      "kelompok_data": "grid_penduduk_terbuka_worldpop",
+      "status": "kosong",
+      "sumber": "grid_worldpop_beranda",
+      "tahun": "2020",
+      "terisi": 0,
+      "tingkat": "grid_100m"
+    }
+  ],
+  "format": "kendal-sumber-manifest/1",
+  "kelompok": "statistik",
+  "kesenjangan": [
+    {
+      "alasan": "user_agent_contact_null",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "big.go.id",
+      "http_status": null,
+      "jenis_data_diminta": "Syarat penggunaan dan izin publikasi batas administrasi BIG",
+      "mode_allowlist": "perlu_keputusan_pemilik",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "batas_big_beranda",
+      "url": "https://big.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "tanahair.indonesia.go.id",
+      "http_status": null,
+      "jenis_data_diminta": "Layer batas administrasi desa/kelurahan resmi BIG untuk Kabupaten Kendal (layer desa belum terkonfirmasi, PRD 3.2)",
+      "mode_allowlist": "ditahan_tos_belum_dibaca",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "batas_tanahair_beranda",
+      "url": "https://tanahair.indonesia.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "data.worldpop.org",
+      "http_status": null,
+      "jenis_data_diminta": "Berkas grid penduduk 100 m Indonesia 2020 (estimasi, CC BY 4.0 menurut PRD 3.2); ketersediaan berkas diverifikasi saat ingest",
+      "mode_allowlist": "ditahan_tos_belum_dibaca",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "grid_worldpop_beranda",
+      "url": "https://data.worldpop.org/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "kendalkab.bps.go.id",
+      "http_status": null,
+      "jenis_data_diminta": "Berkas PDF Kendal Dalam Angka edisi terbaru dari halaman publikasi BPS Kendal",
+      "mode_allowlist": "ditahan_tos_belum_dibaca",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kda2026_halaman",
+      "url": "https://kendalkab.bps.go.id/id/publication/2026/02/27/61419e6430e382c6572419d2/kabupaten-kendal-dalam-angka-2026.html"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "kendalkab.bps.go.id",
+      "http_status": null,
+      "jenis_data_diminta": "Berkas PDF PDRB menurut pengeluaran (penduduk pertengahan tahun)",
+      "mode_allowlist": "ditahan_tos_belum_dibaca",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "pdrb_pengeluaran_halaman",
+      "url": "https://kendalkab.bps.go.id/id/publication/2026/04/30/06adde8354002440ddc083de/produk-domestik-regional-bruto-kabupaten-kendal-menurut-pengeluaran-2021-2025.html"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "jateng.bps.go.id",
+      "http_status": null,
+      "jenis_data_diminta": "Proyeksi penduduk kabupaten/kota Jawa Tengah 2020-2035 hasil SP2020",
+      "mode_allowlist": "tidak_terdaftar",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "proyeksi_jateng_halaman",
+      "url": "https://jateng.bps.go.id/id/publication/2023/07/14/373be3755ab9b902b7969101/proyeksi-penduduk-kabupaten-kota--provinsi-jawa-tengah-2020-2035-hasil-sensus-penduduk-2020---.html"
+    }
+  ],
+  "kesenjangan_tanpa_url": [
+    {
+      "alasan": "tidak_ada_lokal_url_belum_diverifikasi_domain_ditahan",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "kendalkab.bps.go.id",
+      "jenis_data_diminta": "Kecamatan Dalam Angka (20 kecamatan) edisi 2021-2025 untuk penduduk per kecamatan runtut waktu",
+      "kelompok_data": "kecamatan_dalam_angka",
+      "kunci": "kda_kecamatan_edisi_lama",
+      "mode_allowlist": "ditahan_tos_belum_dibaca"
+    },
+    {
+      "alasan": "perlu_permohonan_resmi_bps_kendal_dan_perjanjian_penggunaan_data",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": null,
+      "jenis_data_diminta": "Podes 2024 tingkat desa (jarak ke kantor camat/kabupaten dan kemudahan akses) lewat permohonan resmi BPS Kendal (PRD 3.7)",
+      "kelompok_data": "podes_per_desa",
+      "kunci": "podes_desa_jarak_akses",
+      "mode_allowlist": null
+    },
+    {
+      "alasan": "url_tabel_belum_diverifikasi_kolektor_tidak_mengarang_alamat",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "www.bps.go.id",
+      "jenis_data_diminta": "Hasil SP2020 per kecamatan dan desa/kelurahan Kabupaten Kendal",
+      "kelompok_data": "sp2020_per_wilayah",
+      "kunci": "sp2020_kecamatan_desa",
+      "mode_allowlist": "boleh_ambil_setelah_persetujuan"
+    },
+    {
+      "alasan": "perlu_token_api_milik_pemilik_dan_keputusan_mode_domain",
+      "catatan": "pengambilan langsung belum dijalankan",
+      "domain": "webapi.bps.go.id",
+      "jenis_data_diminta": "Tabel dinamis BPS penduduk menurut kecamatan dan kelompok umur 2021-2024 lewat WebAPI",
+      "kelompok_data": "tabel_dinamis_bps",
+      "kunci": "webapi_bps_tabel_dinamis",
+      "mode_allowlist": "perlu_keputusan_pemilik"
+    }
+  ],
+  "kolom_pribadi_dibuang": [],
+  "paket_bps": {
+    "job": "6257",
+    "job_ditolak": {},
+    "snapshot_id": "bps-550fe93d5fcff663a383c1c80bf3c5056886116018956e706beeb0cbbdab967a",
+    "status": "parsial"
+  },
+  "pengambilan_langsung": {
+    "catatan": "pengambilan langsung belum dijalankan",
+    "dijalankan": false,
+    "mode_klien": "langsung",
+    "per_sumber": [
+      {
+        "catatan": "pengambilan langsung belum dijalankan",
+        "domain": "big.go.id",
+        "kunci": "batas_big_beranda",
+        "mode_allowlist": "perlu_keputusan_pemilik",
+        "status_klien": "kontak_belum_ditetapkan",
+        "url": "https://big.go.id/",
+        "url_kandidat_belum_diverifikasi": true
+      },
+      {
+        "catatan": "pengambilan langsung belum dijalankan",
+        "domain": "tanahair.indonesia.go.id",
+        "kunci": "batas_tanahair_beranda",
+        "mode_allowlist": "ditahan_tos_belum_dibaca",
+        "status_klien": "kontak_belum_ditetapkan",
+        "url": "https://tanahair.indonesia.go.id/",
+        "url_kandidat_belum_diverifikasi": true
+      },
+      {
+        "catatan": "pengambilan langsung belum dijalankan",
+        "domain": "data.worldpop.org",
+        "kunci": "grid_worldpop_beranda",
+        "mode_allowlist": "ditahan_tos_belum_dibaca",
+        "status_klien": "kontak_belum_ditetapkan",
+        "url": "https://data.worldpop.org/",
+        "url_kandidat_belum_diverifikasi": true
+      },
+      {
+        "catatan": "pengambilan langsung belum dijalankan",
+        "domain": "kendalkab.bps.go.id",
+        "kunci": "kda2026_halaman",
+        "mode_allowlist": "ditahan_tos_belum_dibaca",
+        "status_klien": "kontak_belum_ditetapkan",
+        "url": "https://kendalkab.bps.go.id/id/publication/2026/02/27/61419e6430e382c6572419d2/kabupaten-kendal-dalam-angka-2026.html",
+        "url_kandidat_belum_diverifikasi": false
+      },
+      {
+        "catatan": "pengambilan langsung belum dijalankan",
+        "domain": "kendalkab.bps.go.id",
+        "kunci": "pdrb_pengeluaran_halaman",
+        "mode_allowlist": "ditahan_tos_belum_dibaca",
+        "status_klien": "kontak_belum_ditetapkan",
+        "url": "https://kendalkab.bps.go.id/id/publication/2026/04/30/06adde8354002440ddc083de/produk-domestik-regional-bruto-kabupaten-kendal-menurut-pengeluaran-2021-2025.html",
+        "url_kandidat_belum_diverifikasi": false
+      },
+      {
+        "catatan": "pengambilan langsung belum dijalankan",
+        "domain": "jateng.bps.go.id",
+        "kunci": "proyeksi_jateng_halaman",
+        "mode_allowlist": "tidak_terdaftar",
+        "status_klien": "kontak_belum_ditetapkan",
+        "url": "https://jateng.bps.go.id/id/publication/2023/07/14/373be3755ab9b902b7969101/proyeksi-penduduk-kabupaten-kota--provinsi-jawa-tengah-2020-2035-hasil-sensus-penduduk-2020---.html",
+        "url_kandidat_belum_diverifikasi": false
+      }
+    ]
+  },
+  "ringkasan": {
+    "jumlah_baris": 829,
+    "jumlah_berkas": 6,
+    "jumlah_kesenjangan": 6,
+    "per_status": {
+      "kontak_belum_ditetapkan": 6
+    }
+  },
+  "snapshot": {
+    "id": "statistik-ecf8536551f68fd5",
+    "jumlah_rekaman": 829,
+    "per_jenis": {
+      "batas_big": 306,
+      "desa_kelurahan_per_kecamatan": 60,
+      "kepadatan_kabupaten": 1,
+      "penduduk_kabupaten": 5,
+      "penduduk_kecamatan": 20,
+      "penduduk_kelompok_umur": 48,
+      "penduduk_kelompok_umur_kecamatan": 60,
+      "penduduk_laju_kabupaten": 5,
+      "proyeksi_penduduk_kabupaten": 16,
+      "rasio_ketergantungan_kabupaten": 1,
+      "rekonsiliasi_wilayah": 1,
+      "wilayah_desa": 286,
+      "wilayah_kecamatan": 20
+    },
+    "sha256": "ecf8536551f68fd562c1b64f6a977a77f7bdb06ebc3cd3268bed6b3c2abc1e5c"
+  },
+  "status_domain_allowlist": {
+    "big.go.id": {
+      "mode_allowlist": "perlu_keputusan_pemilik",
+      "sumber": [
+        "batas_big_beranda"
+      ]
+    },
+    "data.worldpop.org": {
+      "mode_allowlist": "ditahan_tos_belum_dibaca",
+      "sumber": [
+        "grid_worldpop_beranda"
+      ]
+    },
+    "jateng.bps.go.id": {
+      "mode_allowlist": "tidak_terdaftar",
+      "sumber": [
+        "proyeksi_jateng_halaman"
+      ]
+    },
+    "kendalkab.bps.go.id": {
+      "mode_allowlist": "ditahan_tos_belum_dibaca",
+      "sumber": [
+        "kda2026_halaman",
+        "kda_kecamatan_edisi_lama",
+        "pdrb_pengeluaran_halaman"
+      ]
+    },
+    "tanahair.indonesia.go.id": {
+      "mode_allowlist": "ditahan_tos_belum_dibaca",
+      "sumber": [
+        "batas_tanahair_beranda"
+      ]
+    },
+    "webapi.bps.go.id": {
+      "mode_allowlist": "perlu_keputusan_pemilik",
+      "sumber": [
+        "webapi_bps_tabel_dinamis"
+      ]
+    },
+    "www.bps.go.id": {
+      "mode_allowlist": "boleh_ambil_setelah_persetujuan",
+      "sumber": [
+        "sp2020_kecamatan_desa"
+      ]
+    }
+  },
+  "status_domain_allowlist_dasar": {
+    "disetujui_pemilik": true,
+    "kontak_user_agent_ditetapkan": false
+  },
+  "wilayah": {
+    "ringkasan": {
+      "desa": 266,
+      "desa_kelurahan": 286,
+      "jumlah_selisih": 0,
+      "kecamatan": 20,
+      "kelurahan": 20,
+      "perbandingan_podes": "diperiksa",
+      "poligon_big_desa": 286,
+      "poligon_big_kecamatan": 20,
+      "tidak_diperiksa": [
+        "padanan_kode_desa_bps_kemendagri:tabel_padanan_belum_diambil",
+        "kode_kemendagri_terhadap_kepmendagri:sumber_belum_diambil"
+      ]
+    },
+    "selisih": []
+  }
+}

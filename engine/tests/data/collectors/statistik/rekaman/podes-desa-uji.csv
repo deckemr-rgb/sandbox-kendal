@@ -1,0 +1,6 @@
+kode_desa,nama_desa,jarak_kantor_kecamatan_km,jarak_kantor_kabupaten_km,kemudahan_akses,nik_kepala_keluarga,nama_kepala_keluarga,no_hp,keterangan
+33.24.01.2001,Blumah,"2,5",31,mudah,0000000000000001,Nama Fiktif Satu,080000000001,fixture sintetis
+33.24.01.2002,Kediten,4,,sedang,0000000000000002,Nama Fiktif Dua,080000000002,
+33.24.99.9999,Desa Tidak Ada,1,10,sulit,0000000000000003,Nama Fiktif Tiga,080000000003,kode sengaja tidak ada di indeks
+33.24.01.2003,Tlogopayung,6,35,sedang,,,,hubungi 0000000000000004 untuk detail
+33.24.01.2004,Wonodadi,3,30,mudah,,,,surel uji@example.invalid
