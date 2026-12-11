@@ -32,6 +32,7 @@ Pemilik: koordinator (sesi utama Claude Code). Sesi baru melanjutkan dari berkas
 | K-12 | F-ACC-2: kernel `linear` didefinisikan fixture sebagai `w=1-t/t0` bila `t<=t0` (design.md hanya menyebut "tersedia"). Nilai Gaussian dihitung Decimal 60 digit. | koordinator |
 | K-13 | Jawaban pemilik "Lanjut dengan semua pilihan pertama" ditafsirkan: allowlist draf 0.1 disetujui (`approved_by` terisi, mode tidak diubah), ToS yang belum terbaca dibaca (selesai sebagian), kontak User-Agent TIDAK diisi karena tidak ada nilai yang diberikan dan email pemilik tidak dipakai tanpa izin eksplisit. Akibat: pengambilan langsung tetap ditolak (`kontak_belum_ditetapkan`); Wave 1 bekerja dari data lokal dan rekaman sintetis. `BASE_W1` = `60eb839`. | koordinator |
 | K-14 | Temuan robots yang membatasi rencana: overpass-api.de melarang `/api/`, download.geofabrik.de melarang `*.osm.pbf`, openstreetmap.org melarang `/api/`. Penyangga lintas batas nyata dan ekstrak Java tidak dapat diambil secara sah; dilaporkan sebagai kesenjangan, bukan dicari jalan memutarnya. | koordinator |
+| K-15 | KS-15 memakai pencarian web hanya untuk menemukan judul/URL kandidat regulasi (4 alamat di `regulasi.manifest.json`, belum dibaca, judul belum diverifikasi). Tiga di antaranya di host yang belum ada di allowlist (`peraturan.go.id`, `jdih.kemkes.go.id`, `www.kemhan.go.id`). Katalog teori kosong sampai pemilik menetapkan kontak User-Agent dan mode `peraturan.bpk.go.id`, atau mengunduh dokumen manual. | koordinator |
 | K-6 | Peran sesi (`X-Sandbox-Role`) hanya label MVP, bukan kontrol akses. | design.md bagian 9 |
 
 Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3152.
@@ -48,7 +49,7 @@ Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3
 | W1 | KS-12 Fasilitas | `.worktrees\ks-12` | `ks/ks-12` | a61cc3c7e3465e05b | berjalan | — |
 | W1 | KS-13 Jaringan, lahan, bahaya | `.worktrees\ks-13` | `ks/ks-13` | a18069a7feef03c17 | berjalan (dikoreksi: robots melarang Overpass /api/ dan Geofabrik *.osm.pbf) | — |
 | W1 | KS-14 Ekonomi dan proyek | `.worktrees\ks-14` | `ks/ks-14` | ac59a76b404161bc3 | berjalan | — |
-| W1 | KS-15 Katalog teori dan aturan | `.worktrees\ks-15` | `ks/ks-15` | a2c9bf16d8371f4a3 | berjalan | — |
+| W1 | KS-15 Katalog teori dan aturan | `.worktrees\ks-15` | `ks/ks-15` | a2c9bf16d8371f4a3 | SEBAGIAN, diverifikasi koordinator: 98 tes lulus dijalankan ulang di worktree; infrastruktur lengkap tetapi katalog nyata KOSONG (0 aturan, 0 persetujuan) karena tidak ada sumber regulasi yang dapat dibaca; digabung `--no-ff`; regresi penuh 809 lulus, golden identik | `40756c1`, merge `cc8dc9a` |
 | W1 | Pembaca ToS (3 agen web-fetch, baca-saja) | — | — | a8c27a4a9a79018c4, a0b0a5ec7b3e8640c, adb5016b946be90e6 | selesai, hasil di allowlist.json | — |
 
 BASE_W1: (belum). BASE_W2: (belum). BASE_W3: (belum).
