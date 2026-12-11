@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { decimalToString, mulDecimal, parseDecimal, percentToRatio, ratioToPercent } from "../desimal";
-import { ApiError, channelLabel, compactRupiah, errorText, esc, printHtml, rupiah, v4, type Flow, type Flows } from "../sistem2";
-import { Disclaimer, Kosong, Pesan, TabelGulir } from "../sistem2-ui";
+import { channelLabel, compactRupiah, errorText, esc, printHtml, rupiah, v4, type Flow, type Flows } from "../sistem2";
+import { Disclaimer, Kosong, Pesan, TabelGulir, Uang } from "../sistem2-ui";
 
 const ORDER = ["procurement", "user_saving", "operation"] as const;
 
@@ -13,10 +13,19 @@ function recompute(flows: Flow[], pct: Record<string, string>) {
   for (const f of flows) {
     const parent = f.parent_flow_id ? out.get(f.parent_flow_id) : undefined;
     const base = parent ? parent.value : parseDecimal(f.base_value) ?? 0n;
-    const ratio = pct[f.flow_id] !== undefined ? percentToRatio(pct[f.flow_id]) ?? parseDecimal(f.ratio) ?? 0n : parseDecimal(f.ratio) ?? 0n;
+    const ratio = pct[f.flow_id] !== undefined && !porsiError(pct[f.flow_id]) ? percentToRatio(pct[f.flow_id]) ?? parseDecimal(f.ratio) ?? 0n : parseDecimal(f.ratio) ?? 0n;
     out.set(f.flow_id, { base, ratio, value: mulDecimal(base, ratio) });
   }
   return out;
+}
+
+/** Porsi harus angka 0-100 (persen). Mengembalikan pesan galat atau "". */
+function porsiError(text: string): string {
+  if (text.trim() === "") return "Isi porsi antara 0 dan 100 persen.";
+  const v = parseDecimal(text);
+  if (v === null) return "Porsi harus berupa angka, misalnya 60.";
+  if (v < 0n || v > 100n * 10n ** 18n) return "Porsi harus antara 0 dan 100 persen.";
+  return "";
 }
 
 export function FlowPanel({ runId }: { runId: string }) {
@@ -39,7 +48,7 @@ export function FlowPanel({ runId }: { runId: string }) {
   const payees = useMemo(() => [...new Set((data?.flows ?? []).map(f => f.payee))], [data]);
   const changed = Object.keys(pct).some(id => {
     const f = data?.flows.find(x => x.flow_id === id);
-    return f && ratioToPercent(f.ratio) !== pct[id];
+    return f && !porsiError(pct[id]) && ratioToPercent(f.ratio) !== pct[id];
   });
 
   async function tryTotal() {
@@ -48,7 +57,7 @@ export function FlowPanel({ runId }: { runId: string }) {
       await v4(`/runs/${encodeURIComponent(runId)}/flows?aggregate=semua_tahap`);
       setGuard("Layanan tidak menjumlahkan tahap. Setiap tahap tetap ditampilkan sendiri-sendiri.");
     } catch (e) {
-      setGuard(e instanceof ApiError && e.code === "cross_stage_sum_forbidden" ? errorText(e) : errorText(e));
+      setGuard(errorText(e));
     }
   }
 
@@ -104,11 +113,14 @@ export function FlowPanel({ runId }: { runId: string }) {
                 return <tr key={f.flow_id} data-flow={f.flow_id} className={edited || rupiah(value) !== rupiah(f.value) ? "s2-ubah" : undefined}>
                   <th scope="row">{f.payee}<small>{f.payer} membayar{f.parent_flow_id ? " · dari " + f.parent_flow_id : " · langkah awal"}</small></th>
                   <td>{f.from_geo} → {f.to_geo}<small>{f.period}</small></td>
-                  <td>{rupiah(decimalToString(c.base))}</td>
+                  <td><span className="s2-uang">{rupiah(decimalToString(c.base))}</span></td>
                   <td><input aria-label={`Porsi ${f.payee} (persen)`} inputMode="decimal" value={pct[f.flow_id] ?? ratioToPercent(f.ratio)}
-                    onChange={e => setPct(p => ({ ...p, [f.flow_id]: e.target.value }))} /></td>
-                  <td><strong>{rupiah(value)}</strong><small>{compactRupiah(value)}{c.value === 0n ? "nol karena porsi 0%, bukan data kosong" : ""}</small>
-                    {rupiah(value) !== rupiah(f.value) && <small>Semula {rupiah(f.value)}</small>}</td>
+                    aria-invalid={pct[f.flow_id] !== undefined && !!porsiError(pct[f.flow_id])} aria-describedby={pct[f.flow_id] !== undefined && porsiError(pct[f.flow_id]) ? "err-" + f.flow_id : undefined}
+                    onChange={e => setPct(p => ({ ...p, [f.flow_id]: e.target.value }))} />
+                    {pct[f.flow_id] !== undefined && porsiError(pct[f.flow_id]) && <small id={"err-" + f.flow_id} className="s2-inline-err" role="alert">{porsiError(pct[f.flow_id])} Angka lama tetap dipakai.</small>}</td>
+                  <td><strong className="s2-uang">{rupiah(value)}</strong><small>{compactRupiah(value)}</small>
+                    {c.value === 0n && <small>{c.ratio === 0n ? "Nol karena porsi 0%, bukan data kosong." : c.base === 0n ? "Nol karena langkah sebelumnya bernilai nol." : "Nol menurut hitungan, bukan data kosong."}</small>}
+                    {rupiah(value) !== rupiah(f.value) && <small>Semula <span className="s2-uang">{rupiah(f.value)}</span></small>}</td>
                   <td>{!rec || rec.child_base_equals_parent_value === null ? "Langkah awal" : rec.child_base_equals_parent_value ? "Cocok dengan langkah induk" : "Tidak cocok"}</td>
                 </tr>;
               })}</tbody>

@@ -3,13 +3,26 @@
 import { useCallback, useEffect, useState } from "react";
 import { FlowPanel } from "../aliran/flow-panel";
 import {
-  ApiError, ROLES, blockerLabel, dateId, download, errorText, fieldLabel, kindLabel, printHtml, rupiah, ruleLabel, smallCell, statusLabel, v4,
+  ApiError, PERAN_BOLEH, ROLES, basisSentence, blockerSentence, dateId, download, errorText, fieldLabel, kindLabel, parseBasis, plainEvidence, plainReason, printHtml, ruleLabel, smallCell, statusLabel, v4, type BasisItem,
   type Alternative, type Review, type Sheet,
 } from "../sistem2";
-import { Disclaimer, Ilustratif, Kosong, NavSistem2, Pesan, TabelGulir } from "../sistem2-ui";
+import { Disclaimer, Ilustratif, Kosong, NavSistem2, Pesan, TabelGulir, Uang } from "../sistem2-ui";
 import { readEntry, saveEntry } from "./arsip";
 
 type ExportBody = { body?: string; content_type?: string; illustrative_banner?: string | null };
+
+const basisItems = (sheet: Sheet): BasisItem[] => sheet.status_basis.map(b => parseBasis(b.detail)).filter((x): x is BasisItem => x !== null);
+
+/** Dasar status: butir dengan aturan yang sama digabung di bawah satu judul; teks mentah mesin dipetakan ke bahasa awam. */
+function BasisList({ sheet }: { sheet: Sheet }) {
+  const groups = new Map<string, Sheet["status_basis"]>();
+  for (const b of sheet.status_basis) groups.set(b.rule, [...(groups.get(b.rule) ?? []), b]);
+  return <ul className="s2-list" data-testid="dasar-status">{[...groups].map(([rule, items]) => <li key={rule}>
+    <strong>{ruleLabel(rule)}</strong>
+    <ul>{items.map((b, i) => { const parsed = parseBasis(b.detail); return <li key={i}>{parsed ? basisSentence(parsed) : b.detail}</li>; })}</ul>
+    <small>Kebijakan {sheet.policy_version}; nilai ambang berlabel usulan sampai disetujui.</small>
+  </li>)}</ul>;
+}
 
 function Options({ options }: { options: Alternative[] }) {
   if (!options.length) return <p><Kosong alasan="belum ada opsi dalam lembar ini" /></p>;
@@ -21,9 +34,9 @@ function Options({ options }: { options: Alternative[] }) {
         <th scope="row">{kindLabel(o.kind)}<small>{o.alt_id}{o.site_candidate_id ? " · tapak " + o.site_candidate_id : ""}</small>
           {o.excluded_reasons.length > 0 && <small>Dikecualikan: {o.excluded_reasons.join("; ")}</small>}</th>
         <td>{o.relocation === "tanpa" ? "Tanpa relokasi" : "Berpotensi ada relokasi"}</td>
-        <td><dl className="s2-dl">{Object.entries(o.costs).map(([k, v]) => <div key={k}><dt>{fieldLabel(k)}</dt><dd>{v === null ? <Kosong /> : rupiah(v)}</dd></div>)}</dl></td>
+        <td><dl className="s2-dl">{Object.entries(o.costs).map(([k, v]) => <div key={k}><dt>{fieldLabel(k)}</dt><dd>{v === null ? <Kosong /> : <Uang value={v} />}</dd></div>)}</dl></td>
         <td><dl className="s2-dl">{Object.entries(o.benefits).map(([k, v]) => <div key={k}><dt>{fieldLabel(k)}</dt><dd>{v === null ? <Kosong /> : v.toLocaleString("id-ID")}</dd></div>)}</dl></td>
-        <td>{o.affected ? <dl className="s2-dl">
+        <td>{o.affected ? <dl className="s2-dl" data-testid="terdampak">
           <div><dt>Rumah tangga</dt><dd>{smallCell(o.affected.households)}</dd></div>
           <div><dt>Penyewa</dt><dd>{smallCell(o.affected.tenants)}</dd></div>
           <div><dt>Pemilik</dt><dd>{smallCell(o.affected.owners)}</dd></div>
@@ -117,17 +130,16 @@ export function SheetView({ sheetId }: { sheetId: string }) {
       <h1>{sheet.requested_decision}</h1>
       <p className="s2-status" data-testid="status-lembar"><span className="s2-chip">{statusLabel(sheet.status)}</span> <span>Rekomendasi sistem, bukan keputusan resmi.</span></p>
     </header>
-    {sheet.mode === "illustrative" && <Ilustratif alasan={sheet.illustrative_reasons} />}
+    {sheet.mode === "illustrative" && <Ilustratif alasan={sheet.illustrative_reasons.map(plainReason)} />}
     {notice && <Pesan jenis="info">{notice}</Pesan>}
 
     <section className="s2-panel" aria-labelledby="dasar"><h2 id="dasar">Dasar status</h2>
-      <ul className="s2-list" data-testid="dasar-status">{sheet.status_basis.map((b, i) => <li key={i}><strong>{ruleLabel(b.rule)}</strong>
-        <span>{b.detail}</span><small>Aturan: {b.rule}{b.metric_id ? " · metrik: " + b.metric_id : ""} · kebijakan {sheet.policy_version} (nilai ambang berlabel usulan)</small></li>)}</ul>
+      <BasisList sheet={sheet} />
     </section>
 
     <div className="s2-cols">
       <section className="s2-panel" aria-labelledby="hambatan"><h2 id="hambatan">Yang masih menghambat</h2>
-        {sheet.blockers.length ? <ul>{sheet.blockers.map(b => <li key={b}>{blockerLabel(b)}</li>)}</ul> : <p className="s2-muted">Tidak ada penghambat tercatat.</p>}</section>
+        {sheet.blockers.length ? <ul>{sheet.blockers.map(b => <li key={b}>{blockerSentence(b, basisItems(sheet))}</li>)}</ul> : <p className="s2-muted">Tidak ada penghambat tercatat.</p>}</section>
       <section className="s2-panel" aria-labelledby="langkah"><h2 id="langkah">Langkah aman berikutnya</h2>
         {sheet.safe_next_steps.length ? <ul>{sheet.safe_next_steps.map(b => <li key={b}>{b}</li>)}</ul> : <p><Kosong alasan="belum ada langkah aman yang disarankan" /></p>}</section>
     </div>
@@ -139,7 +151,7 @@ export function SheetView({ sheetId }: { sheetId: string }) {
         {sheet.affected_parties.length ? <ul>{sheet.affected_parties.map(p => <li key={p}>{p}</li>)}</ul> : <p><Kosong alasan="belum ada pihak terdampak yang tercatat" /></p>}
         <p className="s2-muted">Hanya agregat yang ditampilkan. Rincian alamat dan hunian dibatasi untuk peran berwenang.</p></section>
       <section className="s2-panel" aria-labelledby="pembalik"><h2 id="pembalik">Bukti yang dapat membalik status</h2>
-        {sheet.reversal_evidence.length ? <ul>{sheet.reversal_evidence.map(p => <li key={p}>{p}</li>)}</ul> : <p><Kosong /></p>}
+        {sheet.reversal_evidence.length ? <ul>{sheet.reversal_evidence.map(p => <li key={p}>{plainEvidence(p)}</li>)}</ul> : <p><Kosong /></p>}
         <p><strong>Kewenangan:</strong> {sheet.authority}</p></section>
     </div>
 

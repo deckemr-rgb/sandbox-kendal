@@ -24,6 +24,6 @@ export function FlowWorkspace() {
       </label>
       <button type="submit" className="s2-primary" disabled={!input.trim()}>Tampilkan aliran</button>
     </form>
-    {runId ? <FlowPanel key={runId} runId={runId} /> : <p className="s2-muted">Masukkan ID run untuk menampilkan aliran dampaknya.</p>}
+    {runId ? <FlowPanel key={runId} runId={runId} /> : <p className="s2-muted">Masukkan ID run untuk menampilkan aliran dampaknya. ID run didapat dari hasil simulasi proyek di <a href="/atlas/simulasi">halaman Simulasi</a>, atau dari lembar pertimbangan (<a href="/atlas/simulasi/lembar">daftar lembar</a>), dan berbentuk kode.</p>}
   </div>;
 }

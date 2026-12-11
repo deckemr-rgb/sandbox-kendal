@@ -42,7 +42,8 @@ export class ApiError extends Error {
 export async function v4<T>(path: string, init: { method?: string; body?: unknown; role?: string; signal?: AbortSignal } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
-  if (init.role) headers["X-Sandbox-Role"] = init.role;
+  const role = init.role ?? ((init.method ?? "GET") !== "GET" ? readPeran() : undefined);
+  if (role) headers["X-Sandbox-Role"] = role;
   let res: Response;
   try {
     res = await fetch("/api/v4/kendal" + path, {
@@ -62,16 +63,40 @@ export async function v4<T>(path: string, init: { method?: string; body?: unknow
   return data as T;
 }
 
-export function errorText(error: unknown): string {
+/** Peran sesi lokal (label MVP, bukan kontrol akses). Disimpan per tab; bawaan perencana. */
+const PERAN_KEY = "sandbox-kendal:peran";
+export const DEFAULT_PERAN = "perencana";
+export function readPeran(): string {
+  try { return sessionStorage.getItem(PERAN_KEY) ?? DEFAULT_PERAN; } catch { return DEFAULT_PERAN; }
+}
+export function writePeran(role: string) { try { sessionStorage.setItem(PERAN_KEY, role); } catch { /* sesi tanpa penyimpanan */ } }
+
+/** Peran yang boleh untuk tiap aksi (mengikuti service/v4_schema.py). */
+export const PERAN_BOLEH = {
+  lembar: ["perencana", "analis", "penelaah", "wali_data", "fasilitator"],
+  tinjau: ["penelaah", "wali_data"],
+  tulis: ["perencana", "analis", "verifikator", "wali_data", "penelaah", "fasilitator"],
+} as const;
+const roleName = (r: string) => ROLES.find(x => x[0] === r)?.[1] ?? r;
+
+export function errorText(error: unknown, boleh?: readonly string[]): string {
   if (error instanceof ApiError) {
+    const fieldText = Object.values(error.fields).join(" ");
     if (error.code === "revision_conflict") return "Lembar ini sudah diubah sejak Anda membukanya. Kami memuat ulang versi terbaru. Periksa isinya, lalu kirim ulang tinjauan Anda.";
-    if (error.code === "cross_stage_sum_forbidden") return "Angka dari tahap atau jalur yang berbeda tidak boleh dijumlahkan. Lihat tiap tahap secara terpisah.";
-    if (error.code === "forbidden_role") return "Peran Anda tidak berwenang untuk bagian ini. " + error.message;
+    if (error.code === "cross_stage_sum_forbidden") return "Tahap berbeda tidak boleh dijumlahkan: pilih satu tahap atau satu jalur untuk dilihat.";
+    if (error.code === "forbidden_role") return "Peran yang Anda pilih tidak berwenang untuk aksi ini." + (boleh?.length ? " Peran yang boleh: " + boleh.map(roleName).join(", ") + ". Ganti peran lalu coba lagi." : " Ganti peran lalu coba lagi.");
+    if (/data pribadi/i.test(fieldText)) return "Teks memuat data pribadi (telepon, email, atau NIK). Hapus bagian itu lalu kirim lagi.";
     if (error.code === "invalid_input") {
-      const names = Object.keys(error.fields);
-      return "Isian belum sah" + (names.length ? " pada: " + names.join(", ") : "") + ". " + error.message;
+      const names = Object.keys(error.fields).map(n => fieldLabel(n));
+      return "Isian belum sah" + (names.length ? " pada: " + names.join(", ") : "") + ". Periksa isian itu lalu coba lagi.";
     }
-    return error.message;
+    if (error.code === "version_not_found") return "Versi tapak tidak ditemukan. Periksa ID versi sebelum dan sesudah pada run ini.";
+    if (error.code === "payload_too_large") return "Berkas terlalu besar. Batasnya 5 MiB.";
+    if (error.code === "tidak_terhubung") return error.message;
+    if (error.status === 404) return "Data yang diminta tidak ditemukan. Periksa ID yang Anda masukkan.";
+    if (error.status === 409) return "Terjadi konflik data. Muat ulang halaman lalu coba lagi.";
+    if (error.status >= 500) return "Layanan sedang bermasalah. Coba lagi sebentar lagi.";
+    return "Permintaan tidak dapat diproses. Periksa isian Anda lalu coba lagi.";
   }
   return error instanceof Error ? error.message : "Permintaan gagal.";
 }
@@ -88,7 +113,7 @@ const RULES: Record<string, string> = {
   aturan_tidak_mencakup: "Tidak ada aturan yang mencakup keadaan ini",
 };
 const BLOCKERS: Record<string, string> = {
-  capacity: "Kapasitas efektif belum terverifikasi", budget_ceiling: "Pagu belum diketahui", budget: "Pagu belum diketahui", land_status: "Status lahan belum jelas",
+  capacity: "Kapasitas efektif belum terverifikasi", budget_ceiling: "Pagu anggaran belum cukup kuat sebagai bukti", budget: "Pagu anggaran belum cukup kuat sebagai bukti", land_status: "Status lahan belum jelas",
   housing: "Hunian terdampak belum diverifikasi", opex: "Biaya operasi belum diketahui", vulnerable_route: "Rute kelompok rentan belum diverifikasi",
 };
 const KINDS: Record<string, string> = {
@@ -108,6 +133,46 @@ export const ruleLabel = (v: string) => RULES[v] ?? humanize(v);
 export const blockerLabel = (v: string) => BLOCKERS[v] ?? humanize(v);
 export const kindLabel = (v: string) => KINDS[v] ?? humanize(v);
 export const fieldLabel = (v: string) => FIELDS[v] ?? humanize(v);
+export const KEY_NAMES: Record<string, string> = {
+  capacity: "Kapasitas efektif", land_status: "Status lahan", housing: "Hunian relokasi", opex: "Biaya operasi",
+  budget: "Pagu anggaran", budget_ceiling: "Pagu anggaran", vulnerable_route: "Rute kelompok rentan",
+};
+const STATE: Record<string, string> = { tidak_ada: "belum ada datanya", belum_terverifikasi: "belum diverifikasi di lapangan", terverifikasi: "sudah terverifikasi" };
+const KLASS: Record<string, string> = { synthetic: "baru data sintetis atau perkiraan", estimated: "baru perkiraan", diestimasi: "baru perkiraan", observation: "berasal dari pengamatan", None: "" };
+export type BasisItem = { key: string; name: string; status: string; state: string; klass: string; consequence: string };
+/** Urai "kunci (nama): status=..., kelas=...; akibat" menjadi bahasa awam. Teks lain dikembalikan null. */
+export function parseBasis(detail: string): BasisItem | null {
+  const m = /^(\w+) \(([^)]+)\): status=(\w+), kelas=(\w+)(?:; (.*))?$/.exec(detail);
+  if (!m) return null;
+  const [, key, label, status, klass, consequence = ""] = m;
+  return { key, name: KEY_NAMES[key] ?? humanize(label), status, state: STATE[status] ?? humanize(status), klass: KLASS[klass] ?? "", consequence };
+}
+/** Kalimat awam satu baris untuk sebuah butir dasar; tidak pernah menampilkan "status=" atau "None". */
+export function basisSentence(item: BasisItem): string {
+  const weak = item.klass.startsWith("baru");
+  const concern = item.status === "terverifikasi" ? (weak ? "tercatat, tetapi " + item.klass : "sudah terverifikasi") : item.state + (weak ? "; " + item.klass : "");
+  return `${item.name}: ${concern}${item.consequence ? ". " + item.consequence.charAt(0).toUpperCase() + item.consequence.slice(1) : ""}`;
+}
+/** Judul pendek untuk daftar penghambat, konsisten dengan dasar status (tanpa pagu "terverifikasi" sekaligus "belum diketahui"). */
+export function blockerSentence(key: string, basis: BasisItem[]): string {
+  const item = basis.find(b => b.key === key);
+  if (!item) return blockerLabel(key);
+  if (item.status === "terverifikasi") return `${item.name}: ${item.klass || "belum cukup kuat sebagai bukti"}`;
+  return `${item.name} ${item.state}`;
+}
+/** "capacity (kapasitas efektif) terverifikasi dari observasi" -> "Kapasitas efektif terverifikasi dari pengamatan". */
+export function plainEvidence(text: string): string {
+  const m = /^(\w+) \(([^)]+)\) (.*)$/.exec(text);
+  const out = m ? `${KEY_NAMES[m[1]] ?? humanize(m[2])} ${m[3]}` : text;
+  return out.replace(/\bobservasi\b/g, "pengamatan");
+}
+/** "budget: bukti berkelas 'synthetic' bukan observasi" -> kalimat awam. */
+export function plainReason(text: string): string {
+  text = text.replace(/;\s*[a-z]+(?:_[a-z]+)+\s*$/, "");  // buang kode mesin di ujung kalimat
+  const m = /^(\w+): bukti berkelas '?(\w+)'? bukan observasi$/.exec(text);
+  if (!m) return text;
+  return `${KEY_NAMES[m[1]] ?? humanize(m[1])}: ${KLASS[m[2]] || "bukan hasil pengamatan"}, bukan hasil pengamatan lapangan`;
+}
 export const channelLabel = (v: string) => CHANNELS[v] ?? humanize(v);
 export const reasonLabel = (v: string) => REASONS[v] ?? humanize(v);
 
@@ -135,7 +200,8 @@ export function compactRupiah(value: string): string {
   return "";
 }
 /** Hitungan kecil (1-4) disamarkan pada tampilan umum; nol tetap nol. */
-export const smallCell = (n: number) => (n >= 1 && n < 5 ? "kurang dari 5 (disamarkan)" : String(n));
+/** Tidak diketahui (kosong) berbeda dari nol yang dilaporkan; hitungan kecil 1-4 disamarkan. */
+export const smallCell = (n: number | null | undefined) => n === null || n === undefined ? "Tidak diketahui" : n === 0 ? "0 (dilaporkan)" : n < 5 ? "kurang dari 5 (disamarkan)" : String(n);
 export const dateId = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" }); };
 
 export function download(name: string, mime: string, body: string) {
