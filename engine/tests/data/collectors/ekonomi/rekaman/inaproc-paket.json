@@ -1,0 +1,18 @@
+{
+ "label": "REKAMAN SINTETIS UJI (bukan data nyata)",
+ "paket": [
+  {
+   "kode_paket": "I-1",
+   "nama_paket": "Peningkatan drainase Desa Uji",
+   "satuan_kerja": "Dinas PUPR Uji",
+   "pagu": "700000000",
+   "satuan": "rupiah",
+   "tahun_anggaran": 2020,
+   "lokasi": "Desa Uji",
+   "penyedia": "PT Beton Uji",
+   "realisasi": "690000000",
+   "tahap": "selesai",
+   "data_pra_proyek": "Survei-uji-2019; Podes-uji-2019"
+  }
+ ]
+}

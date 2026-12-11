@@ -1,0 +1,6 @@
+label,kode_pemda,tahun_anggaran,jenis,uraian,anggaran,realisasi,satuan
+sintetis,3324,2024,belanja,Belanja modal uji,"400.000.000.000,00","350.000.000.000,00",rupiah
+sintetis,3324,2024,pendapatan,PAD uji,500000000,,ribu rupiah
+sintetis,3324,2024,belanja,Belanja tanpa satuan uji,1000,900,
+sintetis,3324,,belanja,Belanja tanpa tahun uji,1000,900,rupiah
+sintetis,3301,2024,belanja,Wilayah lain uji,1,1,rupiah

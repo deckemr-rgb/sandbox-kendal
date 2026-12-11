@@ -1,0 +1,6 @@
+label,jenis,kode,nama,tingkat,wilayah_asal,sektor_asal,wilayah_tujuan,sektor_tujuan,nilai,satuan,tahun_harga,dasar_harga
+sintetis,sektor,A,Pertanian Uji,provinsi,,,,,,,,
+sintetis,sektor,B,Pertambangan Uji,provinsi,,,,,,,,
+sintetis,transaksi,,,provinsi,33,A,33,B,12345,juta rupiah,2016,berlaku
+sintetis,transaksi,,,provinsi,33,A,33,B,5,,2016,berlaku
+sintetis,transaksi,,,provinsi,33,B,33,A,7,juta rupiah,,berlaku
