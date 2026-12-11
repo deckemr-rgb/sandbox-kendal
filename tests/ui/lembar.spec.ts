@@ -1,4 +1,4 @@
-﻿import { test, expect, type Page } from "../../web/node_modules/@playwright/test";
+import { test, expect, type Page } from "../../web/node_modules/@playwright/test";
 import AxeBuilder from "../../web/node_modules/@axe-core/playwright";
 
 // Mock API (tests/ui/mock-api.mjs) melayani fixture v4 yang dibekukan; galat dipilih lewat header X-Mock-Error.
@@ -89,7 +89,8 @@ test("aliran: dua jalur, penerima, sensitivitas porsi, galat 422 lintas tahap", 
   await expect(panel.locator("[data-channel=user_saving]")).toContainText("bukan nol");
   // Sensitivitas: porsi pemasok 40% -> 0% menghentikan aliran hilir (nol, bukan kosong).
   await panel.getByLabel("Porsi pemasok-lokal (persen)").fill("0");
-  await expect(pengadaan.getByRole("row", { name: /usaha-lokal.*Rp0.*nol karena porsi 0%/ })).toBeVisible();
+  await expect(pengadaan.getByRole("row", { name: /pemasok-lokal.*Rp0.*Nol karena porsi 0%/ })).toBeVisible();
+  await expect(pengadaan.getByRole("row", { name: /usaha-lokal.*Rp0.*Nol karena langkah sebelumnya bernilai nol/ })).toBeVisible();
   await expect(panel.getByText("disimulasikan di layar")).toBeVisible();
   await panel.getByRole("button", { name: "Kembalikan porsi semula" }).click();
   await expect(pengadaan.getByRole("row", { name: /usaha-lokal.*Rp432\.000\.000/ })).toBeVisible();
@@ -119,7 +120,7 @@ test("lembar: peran tidak berwenang (403) dijelaskan", async ({ page }) => {
   await susun(page);
   await page.route("**/api/v4/kendal/decision-sheets/*/reviews", route =>
     route.continue({ headers: { ...route.request().headers(), "x-mock-error": "error-403-forbidden_role" } }));
-  await page.getByLabel("Peran").selectOption("warga");
+  await page.getByRole("form", { name: "Kirim tinjauan" }).getByLabel("Peran").selectOption("warga");
   await page.getByLabel("Alasan").fill("Uji peran.");
   await page.getByRole("button", { name: "Kirim tinjauan" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "tidak berwenang" })).toBeVisible();

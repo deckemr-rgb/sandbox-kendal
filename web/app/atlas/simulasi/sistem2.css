@@ -77,3 +77,8 @@
 .s2-subnav{display:flex;flex-wrap:wrap;gap:.4rem .5rem;margin-bottom:.9rem}
 .s2-subnav a{border:1px solid #6b7a76;border-radius:3px;padding:.4rem .7rem;font-size:.85rem;font-weight:600;text-decoration:none;color:var(--tinta,#1d2a28)}
 .s2-subnav a[aria-current=page]{background:#0b5a58;border-color:#0b5a58;color:#fff}
+.s2-uang{white-space:nowrap}
+.s2-peran{max-width:20rem;margin-bottom:.9rem}
+.s2-peran small{font-weight:400;color:#51605c;font-size:.78rem}
+.s2-inline-err{color:#6b2418;font-size:.8rem;font-weight:600}
+.s2-page [aria-invalid=true]{border-color:#ae442c!important;box-shadow:0 0 0 1px #ae442c}

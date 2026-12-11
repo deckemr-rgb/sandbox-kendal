@@ -65,10 +65,18 @@ test("API nyata: lembar dimuat dari layanan, bukan dari salinan peramban", async
   await page.goto("/atlas/simulasi/lembar/" + ids.sheet_id);
   await expect(page.getByTestId("status-lembar")).toContainText("Perlu verifikasi lapangan");
   await expect(page.getByText("salinan tersimpan di peramban")).toHaveCount(0);
-  await expect(page.getByTestId("banner-ilustratif")).toContainText("synthetic");
+  await expect(page.getByTestId("banner-ilustratif")).toContainText("bukan observasi lapangan");
+  await expect(page.getByTestId("banner-ilustratif")).not.toContainText("kelas_bukti_tidak_tegas");
   await expect(page.getByTestId("dasar-status")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Yang masih menghambat" })).toBeVisible();
-  await expect(page.getByText("Pagu belum diketahui", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("dasar-status")).toContainText("Pagu kelas buktinya belum jelas");
+  await expect(page.getByText("Pagu anggaran belum cukup kuat sebagai bukti", { exact: true })).toBeVisible();
+  // Tanpa jargon mesin dan tanpa pagu "terverifikasi" sekaligus "belum diketahui".
+  const teks = await page.locator("main").innerText();
+  for (const mentah of ["=None", "status=", "kelas=", "synthetic", "opex", "observation", "vulnerable_route", "kelas_bukti_tidak_tegas"]) expect(teks, mentah).not.toContain(mentah);
+  expect(teks).not.toContain("Pagu belum diketahui");
+  await expect(page.getByTestId("dasar-status").getByText("Ada bukti penentu yang belum terverifikasi")).toHaveCount(1);
+  await expect(page.getByTestId("terdampak").first()).toContainText("0 (dilaporkan)");
   await expect(page.getByRole("table", { name: /Opsi yang dipertimbangkan/ }).getByRole("row", { name: /Bangunan baru.*Rp12\.400\.000\.000/ })).toBeVisible();
   await expect(page.getByTestId("penafian").last()).toContainText("bukan persetujuan resmi");
   await expect(page.getByTestId("panel-aliran").locator("[data-channel=procurement]").getByRole("row")).toHaveCount(5);
@@ -176,4 +184,48 @@ test("API nyata: impor PDF sintetis, bidang ragu kosong, konfirmasi lewat /propo
   await page.getByRole("button", { name: "Konfirmasi 1 nilai" }).click();
   await expect(page.getByTestId("hasil-konfirmasi")).toContainText("draf-");
   await axe(page);
+});
+
+test("API nyata: pemilih peran dipakai; lembar disusun dari UI tanpa mengatur peran lewat route", async ({ page }) => {
+  const ids = setup();
+  const roles: string[] = [];
+  page.on("request", r => { if (r.method() === "POST" && r.url().endsWith("/api/v4/kendal/decision-sheets")) roles.push(r.headers()["x-sandbox-role"] ?? "(tanpa)"); });
+  await page.goto("/atlas/simulasi/lembar");
+  await page.getByLabel("ID run hasil simulasi").fill(ids.run_id_tinjau);
+  await page.getByLabel("Keputusan yang diminta").fill("Apakah usulan dilanjutkan? (uji UI " + Date.now() + ")");
+  await page.getByRole("button", { name: "Susun lembar" }).click();
+  await expect(page).toHaveURL(/\/atlas\/simulasi\/lembar\/lembar-/);
+  await expect(page.getByTestId("status-lembar")).toBeVisible();
+  expect(roles).toEqual(["perencana"]);
+});
+
+test("API nyata: peran warga ditolak 403 dan pesan menyebut peran yang boleh", async ({ page }) => {
+  const ids = setup();
+  await page.goto("/atlas/simulasi/lembar");
+  await page.getByLabel("Peran sesi Anda").selectOption("warga");
+  await page.getByLabel("ID run hasil simulasi").fill(ids.run_id_tinjau);
+  await page.getByLabel("Keputusan yang diminta").fill("Uji peran warga");
+  await page.getByRole("button", { name: "Susun lembar" }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "tidak berwenang" });
+  await expect(alert).toContainText("Peran yang boleh: Perencana, Analis, Penelaah, Wali data, Fasilitator");
+});
+
+test("API nyata: data pribadi pada alasan tinjauan ditolak dengan pesan awam", async ({ page }) => {
+  const ids = setup();
+  await page.goto("/atlas/simulasi/lembar/" + ids.sheet_id_tinjau);
+  await expect(page.getByTestId("status-lembar")).toBeVisible();
+  await page.getByLabel("Alasan").fill("Hubungi 081234567890 untuk konfirmasi.");
+  await page.getByRole("button", { name: "Kirim tinjauan" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "data pribadi" })).toContainText("Hapus bagian itu lalu kirim lagi.");
+});
+
+test("API nyata: angka tanpa jejak dicatat menampilkan pesan awam", async ({ page }) => {
+  const ids = setup();
+  await page.goto("/atlas/simulasi/versi");
+  const t = page.getByTestId("penelusuran-angka");
+  await t.getByLabel("ID run", { exact: true }).fill(ids.run_id);
+  await expect(t.getByLabel("Angka yang ditelusuri").locator("option")).not.toHaveCount(1);
+  await t.getByLabel("Angka yang ditelusuri").selectOption("additional_people_served");
+  await t.getByRole("button", { name: "Telusuri angka" }).click();
+  await expect(page.getByText("Asal angka untuk metrik ini belum dicatat pada run ini.")).toBeVisible();
 });

@@ -34,7 +34,7 @@ test("versi: selisih tapak, legenda tinggi asumsi dan penelusuran angka", async 
   await page.getByLabel("Angka yang ditelusuri").selectOption("additional_people_served");
   await expect(page.getByTestId("definisi-angka")).toContainText("warga");
   await page.getByRole("button", { name: "Telusuri angka" }).click();
-  await expect(page.getByText(/belum tersedia dari layanan/)).toBeVisible();
+  await expect(page.getByText(/Jejak angka belum tersedia dari layanan untuk run ini.*Definisi angka di atas tetap berlaku/)).toBeVisible();
   await noOverflow(page);
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(audit.violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([]);

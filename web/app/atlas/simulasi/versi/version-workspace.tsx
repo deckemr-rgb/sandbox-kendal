@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { errorText, fieldLabel, kindLabel, rupiah, smallCell, v4, type Alternative, type Metric } from "../sistem2";
-import { Kosong, NavSistem2, Pesan, TabelGulir } from "../sistem2-ui";
+import { ApiError, PERAN_BOLEH, errorText, fieldLabel, kindLabel, smallCell, v4, type Alternative, type Metric } from "../sistem2";
+import { Kosong, NavSistem2, Pesan, TabelGulir, Uang } from "../sistem2-ui";
 
 type Preference = {
   result: string; a_shown: boolean; b_shown: boolean; label: string | null; uncapped_result: string | null; reason_codes: string[];
@@ -30,7 +30,7 @@ function Group({ title, items }: { title: string; items: Alternative[] }) {
         <tbody>{items.map(o => <tr key={o.alt_id}>
           <th scope="row">{kindLabel(o.kind)}<small>{o.alt_id}</small></th>
           <td>{o.site_candidate_id ?? "Tanpa tapak baru"}</td>
-          <td>{Object.entries(o.costs).map(([k, v]) => <div key={k}>{fieldLabel(k)}: {v === null ? <Kosong /> : rupiah(v)}</div>)}</td>
+          <td>{Object.entries(o.costs).map(([k, v]) => <div key={k}>{fieldLabel(k)}: {v === null ? <Kosong /> : <Uang value={v} />}</div>)}</td>
           <td>{Object.entries(o.benefits).map(([k, v]) => <div key={k}>{fieldLabel(k)}: {v === null ? <Kosong /> : v.toLocaleString("id-ID")}</div>)}</td>
           <td>{o.affected ? smallCell(o.affected.households) : "Tidak ada relokasi"}</td>
         </tr>)}</tbody></table></TabelGulir>}
@@ -44,37 +44,42 @@ function SiteComparison() {
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [result, setResult] = useState<Comparison | null>(null);
 
   async function run(e: React.FormEvent) {
-    e.preventDefault(); setError(""); setBusy(true);
+    e.preventDefault(); setError("");
+    if (!a.trim() || !b.trim()) { setError("Isi ID alternatif A dan B. ID alternatif adalah kode pilihan yang tampil pada hasil diagnosis atau lembar pertimbangan."); return; }
+    const nums = [tolPeople, tolTime].map(t => (t.trim() === "" ? NaN : Number(t.replace(",", "."))));
+    if (nums.some(n => !Number.isFinite(n) || n < 0)) { setError("Isi kedua toleransi dengan angka nol atau lebih. Toleransi adalah selisih manfaat yang masih dianggap sama, misalnya 10 warga."); return; }
+    if (agreed && (!by.trim() || !at)) { setError("Isi siapa yang menyepakati dan tanggal kesepakatannya, atau hilangkan centang kesepakatan."); return; }
+    setBusy(true);
     try {
       setResult(await v4<Comparison>("/site-comparisons", { method: "POST", body: {
         alt_ids: [a.trim(), b.trim()],
         tolerance_set: {
           set_id: "tol-ui", version: "1",
           items: [
-            { indicator_id: "additional_people_served", tolerance: Number(tolPeople), unit: "warga" },
-            { indicator_id: "travel_time_saving_min", tolerance: Number(tolTime), unit: "menit" },
+            { indicator_id: "additional_people_served", tolerance: Number(tolPeople.replace(",", ".")), unit: "warga" },
+            { indicator_id: "travel_time_saving_min", tolerance: Number(tolTime.replace(",", ".")), unit: "menit" },
           ],
           group_limits: [],
           agreed_by: agreed ? by.trim() : null, agreed_at: agreed ? at : null, label: agreed ? "disepakati" : "usulan",
         },
       } }));
-    } catch (err) { setResult(null); setError(errorText(err)); } finally { setBusy(false); }
+    } catch (err) { setResult(null); setError(errorText(err, PERAN_BOLEH.tulis)); } finally { setBusy(false); }
   }
 
   return <section className="s2-panel" aria-labelledby="selisih" data-testid="pembandingan-tapak">
     <h2 id="selisih">Selisih antar versi tapak</h2>
-    <p className="s2-muted">Membandingkan dua alternatif: A tanpa relokasi dan B yang berpotensi menggusur. Selisih di bawah toleransi dianggap sama.</p>
-    <form onSubmit={e => void run(e)} className="s2-form">
+    <p className="s2-muted">Membandingkan dua alternatif: A tanpa relokasi dan B dengan potensi relokasi. Selisih di bawah toleransi dianggap sama.</p>
+    <form onSubmit={e => void run(e)} className="s2-form" noValidate>
       <div className="s2-fields">
-        <label className="s2-field">ID alternatif A<input required value={a} onChange={e => setA(e.target.value)} autoComplete="off" /></label>
-        <label className="s2-field">ID alternatif B<input required value={b} onChange={e => setB(e.target.value)} autoComplete="off" /></label>
-        <label className="s2-field">Toleransi tambahan warga terlayani (warga)<input required inputMode="decimal" value={tolPeople} onChange={e => setTolPeople(e.target.value)} /></label>
-        <label className="s2-field">Toleransi penghematan waktu (menit)<input required inputMode="decimal" value={tolTime} onChange={e => setTolTime(e.target.value)} /></label>
+        <label className="s2-field">ID alternatif A<input aria-required="true" value={a} onChange={e => setA(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">ID alternatif B<input aria-required="true" value={b} onChange={e => setB(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">Toleransi tambahan warga terlayani (warga)<input aria-required="true" inputMode="decimal" value={tolPeople} onChange={e => setTolPeople(e.target.value)} /></label>
+        <label className="s2-field">Toleransi penghematan waktu (menit)<input aria-required="true" inputMode="decimal" value={tolTime} onChange={e => setTolTime(e.target.value)} /></label>
       </div>
       <label className="s2-check"><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} /> Toleransi ini sudah disepakati</label>
       {agreed && <div className="s2-fields">
-        <label className="s2-field">Disepakati oleh<input required value={by} onChange={e => setBy(e.target.value)} /></label>
-        <label className="s2-field">Tanggal kesepakatan<input type="date" required value={at} onChange={e => setAt(e.target.value)} /></label>
+        <label className="s2-field">Disepakati oleh<input aria-required="true" value={by} onChange={e => setBy(e.target.value)} /></label>
+        <label className="s2-field">Tanggal kesepakatan<input type="date" aria-required="true" value={at} onChange={e => setAt(e.target.value)} /></label>
       </div>}
       {!agreed && <p className="s2-muted">Tanpa kesepakatan, toleransi berlabel <strong>usulan</strong> dan hasilnya tidak melampaui tahap telaah.</p>}
       {error && <Pesan jenis="galat">{error}</Pesan>}
@@ -120,35 +125,37 @@ function Trace() {
   const def = metrics.find(m => m.metric_id === metric);
 
   async function go(e: React.FormEvent) {
-    e.preventDefault(); setTrace(null); setTraceError(""); setBusy(true);
+    e.preventDefault(); setTrace(null); setTraceError("");
+    if (!run.trim() || !metric) { setTraceError("Isi ID run dan pilih angka yang ingin ditelusuri."); return; }
+    setBusy(true);
     try { setTrace(await v4<TraceBody>(`/runs/${encodeURIComponent(run.trim())}/numbers/${encodeURIComponent(metric)}/trace`)); }
-    catch (err) { setTraceError(errorText(err)); } finally { setBusy(false); }
+    catch (err) { setTraceError(err instanceof ApiError && err.status === 404 ? "Jejak angka belum tersedia dari layanan untuk run ini. Periksa ID run." : errorText(err)); } finally { setBusy(false); }
   }
 
   return <section className="s2-panel" aria-labelledby="telusur" data-testid="penelusuran-angka">
     <h2 id="telusur">Penelusuran angka</h2>
     <p className="s2-muted">Pilih sebuah angka untuk melihat dari mana asalnya: masukan, aturan hitung, sumber, dan versi.</p>
     {metricsError && <Pesan jenis="galat">Daftar angka tidak dapat dimuat. {metricsError}</Pesan>}
-    <form onSubmit={e => void go(e)} className="s2-form">
+    <form onSubmit={e => void go(e)} className="s2-form" noValidate>
       <div className="s2-fields">
-        <label className="s2-field">ID run<input required value={run} onChange={e => setRun(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">ID run<input aria-required="true" value={run} onChange={e => setRun(e.target.value)} autoComplete="off" /></label>
         <label className="s2-field">Angka yang ditelusuri
-          <select required value={metric} onChange={e => setMetric(e.target.value)}>
+          <select aria-required="true" value={metric} onChange={e => setMetric(e.target.value)}>
             <option value="">Pilih angka…</option>{metrics.map(m => <option key={m.metric_id} value={m.metric_id}>{m.label}</option>)}
           </select></label>
       </div>
-      <div className="s2-actions"><button type="submit" className="s2-primary" disabled={busy || !run.trim() || !metric}>{busy ? "Menelusuri…" : "Telusuri angka"}</button></div>
+      <div className="s2-actions"><button type="submit" className="s2-primary" disabled={busy}>{busy ? "Menelusuri…" : "Telusuri angka"}</button></div>
     </form>
     {def && <dl className="s2-dl s2-def" data-testid="definisi-angka">
       <div><dt>Satuan</dt><dd>{def.unit}</dd></div><div><dt>Rumus</dt><dd>{def.formula}</dd></div>
       <div><dt>Pembanding</dt><dd>{def.comparator}</dd></div><div><dt>Cara agregasi</dt><dd>{def.aggregation}</dd></div>
       <div><dt>Metode</dt><dd>{def.method_id}</dd></div>
     </dl>}
-    {traceError && <Pesan jenis="peringatan">Jejak untuk angka ini belum tersedia dari layanan ({traceError}). Definisi di atas tetap berlaku.</Pesan>}
+    {traceError && <Pesan jenis="peringatan">{traceError} Definisi angka di atas tetap berlaku.</Pesan>}
     {trace && <div data-testid="jejak-angka">
       <p><strong>Nilai: {trace.value ?? <Kosong alasan="angka belum dapat dihitung" />}</strong>{trace.status ? " · status " + trace.status : ""}{trace.status === "illustrative" ? " (ILUSTRATIF)" : ""}</p>
       {trace.formula && <p>Rumus: {trace.formula}</p>}
-      {trace.reason_codes?.length ? <p>Alasan: {trace.reason_codes.join(", ")}</p> : null}
+      {trace.reason_codes?.includes("metrik_belum_tertelusur_untuk_run") && <Pesan jenis="peringatan">Asal angka untuk metrik ini belum dicatat pada run ini.</Pesan>}
       {trace.trail?.length ? <TabelGulir nama="Langkah penelusuran angka"><table><caption className="s2-sr">Langkah penelusuran dari angka ke sumbernya</caption>
         <thead><tr><th scope="col">Langkah</th><th scope="col">Nilai</th><th scope="col">Asumsi</th><th scope="col">Sumber</th></tr></thead>
         <tbody>{trace.trail.map((t, i) => <tr key={i}><th scope="row">{t.figure_id}</th><td>{t.value ?? <Kosong />}</td>
@@ -171,18 +178,20 @@ function VersionDiff() {
   const [run, setRun] = useState(""); const [before, setBefore] = useState(""); const [after, setAfter] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [diff, setDiff] = useState<DiffBody | null>(null);
   async function go(e: React.FormEvent) {
-    e.preventDefault(); setDiff(null); setError(""); setBusy(true);
+    e.preventDefault(); setDiff(null); setError("");
+    if (!run.trim() || !before.trim() || !after.trim()) { setError("Isi ID run serta ID versi sebelum dan sesudah. ID versi adalah kode yang Anda beri saat mencatat versi tapak pada run itu."); return; }
+    setBusy(true);
     try { setDiff(await v4<DiffBody>(`/runs/${encodeURIComponent(run.trim())}/versions/diff?before=${encodeURIComponent(before.trim())}&after=${encodeURIComponent(after.trim())}`)); }
     catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   }
   return <section className="s2-panel" aria-labelledby="diff-versi" data-testid="selisih-versi">
     <h2 id="diff-versi">Laporan selisih antar versi tapak</h2>
     <p className="s2-muted">Menjelaskan apa yang berubah antara dua versi tapak pada satu run: waktu jaringan, kapasitas, dan jam layanan.</p>
-    <form onSubmit={e => void go(e)} className="s2-form">
+    <form onSubmit={e => void go(e)} className="s2-form" noValidate>
       <div className="s2-fields">
-        <label className="s2-field">ID run<input required value={run} onChange={e => setRun(e.target.value)} autoComplete="off" /></label>
-        <label className="s2-field">ID versi sebelum<input required value={before} onChange={e => setBefore(e.target.value)} autoComplete="off" /></label>
-        <label className="s2-field">ID versi sesudah<input required value={after} onChange={e => setAfter(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">ID run<input aria-required="true" value={run} onChange={e => setRun(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">ID versi sebelum<input aria-required="true" value={before} onChange={e => setBefore(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">ID versi sesudah<input aria-required="true" value={after} onChange={e => setAfter(e.target.value)} autoComplete="off" /></label>
       </div>
       <div className="s2-actions"><button type="submit" className="s2-primary" disabled={busy}>{busy ? "Membandingkan…" : "Lihat selisih versi"}</button></div>
     </form>

@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { DEFAULT_PERAN, ROLES, readPeran, rupiah, writePeran } from "./sistem2";
 
 /** Nilai kosong: selalu dengan alasan, tidak pernah ditampilkan sebagai angka nol. */
 export function Kosong({ alasan }: { alasan?: string }) {
@@ -35,7 +36,27 @@ const TAUTAN = [
 ] as const;
 /** Tautan antar halaman Sistem 2 (dari berkas milik KS-33, tanpa menyentuh workspace.tsx). */
 export function NavSistem2({ aktif }: { aktif: "lembar" | "aliran" | "versi" | "impor" }) {
-  return <nav className="s2-subnav" aria-label="Alat Sistem 2">
-    {TAUTAN.map(([id, href, nama]) => <a key={id} href={href} aria-current={id === aktif ? "page" : undefined}>{nama}</a>)}
-  </nav>;
+  return <>
+    <nav className="s2-subnav" aria-label="Alat Sistem 2">
+      {TAUTAN.map(([id, href, nama]) => <a key={id} href={href} aria-current={id === aktif ? "page" : undefined}>{nama}</a>)}
+    </nav>
+    <PilihPeran />
+  </>;
+}
+
+/** Pemilih peran sesi: dikirim sebagai X-Sandbox-Role pada semua aksi tulis. Label MVP, bukan kontrol akses. */
+export function PilihPeran() {
+  const [role, setRole] = useState(DEFAULT_PERAN);
+  useEffect(() => setRole(readPeran()), []);
+  return <label className="s2-field s2-peran">Peran sesi Anda
+    <select value={role} onChange={e => { setRole(e.target.value); writePeran(e.target.value); }}>
+      {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    </select>
+    <small>Hanya label sesi lokal untuk uji, bukan kontrol akses. Dipakai pada semua aksi simpan di halaman ini.</small>
+  </label>;
+}
+
+/** Rupiah yang tidak patah di tengah angka. */
+export function Uang({ value }: { value: string | null | undefined }) {
+  return <span className="s2-uang">{rupiah(value)}</span>;
 }

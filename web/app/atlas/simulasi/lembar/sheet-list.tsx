@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { errorText, statusLabel, v4, type Sheet } from "../sistem2";
+import { PERAN_BOLEH, errorText, statusLabel, v4, type Sheet } from "../sistem2";
 import { Disclaimer, NavSistem2, Pesan } from "../sistem2-ui";
 import { listEntries, saveEntry } from "./arsip";
 
@@ -23,6 +23,8 @@ export function SheetList() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError("");
+    if (!runId.trim()) { setError("Isi ID run hasil simulasi. ID ini didapat dari hasil simulasi proyek (halaman Simulasi) dan berbentuk kode, bukan nama proyek."); return; }
+    if (!decision.trim()) { setError("Tuliskan keputusan yang diminta, misalnya apakah usulan dilanjutkan ke studi kelayakan."); return; }
     const hasCeiling = ceiling.trim() !== "";
     if (hasCeiling && (!priceYear.trim() || !ceilingSource.trim())) { setError("Pagu perlu disertai tahun harga dan sumbernya, atau kosongkan pagu bila belum diketahui."); return; }
     setBusy(true);
@@ -37,7 +39,7 @@ export function SheetList() {
       } });
       saveEntry(sheet);
       window.location.assign("/atlas/simulasi/lembar/" + encodeURIComponent(sheet.sheet_id));
-    } catch (err) { setError(errorText(err)); setBusy(false); }
+    } catch (err) { setError(errorText(err, PERAN_BOLEH.lembar)); setBusy(false); }
   }
 
   return <div className="s2-page">
@@ -50,9 +52,10 @@ export function SheetList() {
 
     <section className="s2-panel" aria-labelledby="lembar-baru">
       <h2 id="lembar-baru">Susun lembar baru</h2>
-      <form onSubmit={e => void submit(e)} className="s2-form">
-        <label className="s2-field">ID run hasil simulasi<input required value={runId} onChange={e => setRunId(e.target.value)} autoComplete="off" /></label>
-        <label className="s2-field">Keputusan yang diminta<input required value={decision} onChange={e => setDecision(e.target.value)} placeholder="Contoh: apakah usulan dilanjutkan ke studi kelayakan?" /></label>
+      <p className="s2-muted">Lembar disusun dari sebuah run hasil simulasi. Belum punya ID run? Jalankan simulasi di <a href="/atlas/simulasi">halaman Simulasi</a>, lalu salin ID run-nya ke sini. Peran yang boleh menyusun lembar: perencana, analis, penelaah, wali data, dan fasilitator.</p>
+      <form onSubmit={e => void submit(e)} className="s2-form" noValidate>
+        <label className="s2-field">ID run hasil simulasi<input aria-required="true" aria-invalid={!!error && !runId.trim()} value={runId} onChange={e => setRunId(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">Keputusan yang diminta<input aria-required="true" value={decision} onChange={e => setDecision(e.target.value)} placeholder="Contoh: apakah usulan dilanjutkan ke studi kelayakan?" /></label>
         <fieldset className="s2-fieldset">
           <legend>Pagu anggaran (boleh dikosongkan bila belum diketahui)</legend>
           <label className="s2-field">Nilai pagu (rupiah)<input inputMode="numeric" value={ceiling} onChange={e => setCeiling(e.target.value)} /></label>
@@ -78,6 +81,7 @@ export function SheetList() {
 
     <section className="s2-panel" aria-labelledby="lembar-daftar">
       <h2 id="lembar-daftar">Lembar di peramban ini</h2>
+      <p className="s2-muted">Daftar ini hanya memuat lembar yang Anda susun atau buka di peramban ini; layanan belum menyediakan daftar bersama. Untuk lembar lain, tempel ID lembarnya pada kolom di bawah.</p>
       {entries.length === 0 ? <p className="s2-muted">Belum ada lembar yang disusun atau dibuka di peramban ini.</p>
         : <ul className="s2-list">{entries.map(({ sheet }) => <li key={sheet.sheet_id}>
           <a href={"/atlas/simulasi/lembar/" + encodeURIComponent(sheet.sheet_id)}>{sheet.requested_decision}</a>

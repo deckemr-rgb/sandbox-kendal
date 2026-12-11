@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { errorText, fieldLabel, reasonLabel, v4, type Field } from "../sistem2";
+import { PERAN_BOLEH, errorText, fieldLabel, reasonLabel, v4, type Field } from "../sistem2";
 import { Kosong, NavSistem2, Pesan, TabelGulir } from "../sistem2-ui";
 
 type Imported = { import_id: string; fields: Field[]; unconfirmed: string[] };
@@ -46,7 +46,7 @@ export function ImportWorkspace() {
       // Hanya nilai berkeyakinan cukup yang diusulkan; sisanya dibiarkan kosong untuk diisi manusia.
       setValues(Object.fromEntries(r.fields.map(f => [f.field, f.value !== null && f.confidence >= THRESHOLD ? f.value : ""])));
       setChecked({});
-    } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    } catch (err) { setError(errorText(err, PERAN_BOLEH.tulis)); } finally { setBusy(false); }
   }
 
   async function confirm() {
@@ -55,7 +55,7 @@ export function ImportWorkspace() {
     try {
       const list = data.fields.filter(f => checked[f.field] && values[f.field]?.trim()).map(f => ({ field: f.field, value: values[f.field].trim(), unit: f.unit }));
       setConfirmed(await v4<Confirmed>(`/proposals/${encodeURIComponent(data.import_id)}/confirm`, { method: "POST", body: { import_id: data.import_id, confirmed: list } }));
-    } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    } catch (err) { setError(errorText(err, PERAN_BOLEH.tulis)); } finally { setBusy(false); }
   }
 
   const ready = data?.fields.filter(f => checked[f.field] && values[f.field]?.trim()).length ?? 0;
@@ -78,8 +78,9 @@ export function ImportWorkspace() {
 
     {data && <section className="s2-panel" aria-labelledby="hasil-impor" data-testid="hasil-impor">
       <h2 id="hasil-impor">Nilai yang terbaca</h2>
+      {data.fields.length === 0 && <Pesan jenis="peringatan">Tidak ada angka yang terbaca dari berkas ini. Pastikan berkasnya proposal yang berisi tabel atau angka biaya dan kapasitas, atau coba berkas lain.</Pesan>}
       <Pesan jenis="peringatan">Nilai dengan keyakinan di bawah {THRESHOLD * 100}% tidak diisi otomatis. Isi sendiri setelah memeriksa dokumen, lalu centang konfirmasi. Tidak ada nilai yang dipakai sebelum dikonfirmasi.</Pesan>
-      <TabelGulir nama="Tabel nilai hasil impor"><table>
+      {data.fields.length > 0 && <TabelGulir nama="Tabel nilai hasil impor"><table>
         <caption className="s2-sr">Nilai hasil pembacaan proposal beserta kutipan dan halaman asal</caption>
         <thead><tr><th scope="col">Bidang</th><th scope="col">Nilai</th><th scope="col">Kutipan dan halaman</th><th scope="col">Keyakinan</th><th scope="col">Konfirmasi</th></tr></thead>
         <tbody>{data.fields.map(f => {
@@ -95,7 +96,7 @@ export function ImportWorkspace() {
             <td><label className="s2-check"><input type="checkbox" checked={!!checked[f.field]} disabled={!values[f.field]?.trim()}
               onChange={e => setChecked(c => ({ ...c, [f.field]: e.target.checked }))} /> Nilai ini sudah saya periksa</label></td>
           </tr>;
-        })}</tbody></table></TabelGulir>
+        })}</tbody></table></TabelGulir>}
       {waiting.length > 0 && <p className="s2-muted" data-testid="menunggu">Menunggu konfirmasi: {waiting.map(f => fieldLabel(f.field)).join(", ")}.</p>}
       <div className="s2-actions"><button type="button" className="s2-primary" disabled={busy || ready === 0} onClick={() => void confirm()}>Konfirmasi {ready} nilai</button></div>
     </section>}
@@ -104,6 +105,7 @@ export function ImportWorkspace() {
       <h2 id="hasil-konfirmasi">Draf usulan dibuat</h2>
       <p>Rujukan draf: <strong>{confirmed.draft_ref}</strong></p>
       {confirmed.rejected.length > 0 ? <><h3>Ditolak</h3><ul>{confirmed.rejected.map(r => <li key={r.field}>{fieldLabel(r.field)}: {r.reason}</li>)}</ul></> : <p className="s2-muted">Tidak ada nilai yang ditolak.</p>}
+      <p>Langkah berikutnya: <a href="/atlas/simulasi/lembar">susun lembar pertimbangan</a> dari run hasil simulasi, atau <a href="/atlas/simulasi/aliran">lihat aliran dampaknya</a>. Draf ini belum dipakai sebelum Anda memasukkannya ke simulasi.</p>
     </section>}
   </div>;
 }
