@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const read = path => JSON.parse(readFileSync(new URL("../../contracts/" + path, import.meta.url), "utf8"));
@@ -107,6 +107,34 @@ function makeBundle(id, input) {
   return { ...api.comparison_response, run_id: id, status: "partial", baseline_ref: input.baseline_ref, scenarios: cases, comparisons, provenance };
 }
 
+// Respons API v4 dari contracts/fixtures/kendal-v4/api (dibekukan KS-00). Hanya contoh berlabel sintetis.
+const v4 = Object.fromEntries(readdirSync(new URL("../../contracts/fixtures/kendal-v4/api/", import.meta.url))
+  .filter(name => name.endsWith(".json"))
+  .map(name => [name.slice(0, -5), JSON.parse(readFileSync(new URL("../../contracts/fixtures/kendal-v4/api/" + name, import.meta.url), "utf8"))]));
+function v4Route(method, path) {
+  const [, , a, b, c, d] = path;
+  const get = method === "GET", post = method === "POST";
+  if (get && a === "catalog") return "catalog";
+  if (get && a === "coverage") return "coverage";
+  if (get && a === "facilities") return b ? "facility-detail" : "facilities";
+  if (post && a === "collections") return "collections-post";
+  if (get && a === "collections") return "collections-get";
+  if (post && a === "diagnoses") return "diagnoses-post";
+  if (get && a === "diagnoses") return "diagnoses-get";
+  if (post && a === "site-comparisons") return "site-comparisons";
+  if (post && a === "housing-checks") return "housing-checks";
+  if (post && a === "handoff") return "handoff";
+  if (post && a === "proposals" && b === "import") return "proposals-import";
+  if (post && a === "proposals" && b === "confirm") return "proposals-confirm";
+  if (get && a === "runs" && c === "flows") return "run-flows";
+  if (post && a === "decision-sheets") return c === "reviews" ? "decision-sheets-review" : "decision-sheets-post";
+  if (get && a === "decision-sheets" && c === "export") return "decision-sheets-export";
+  if (get && a === "models") return "models";
+  if (get && a === "metrics") return "metrics";
+  if (post && a === "corrections") return "corrections";
+  return null;
+}
+
 createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname.split("/").filter(Boolean).map(decodeURIComponent);
   const json = (payload, status = 200) => res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" }).end(JSON.stringify(payload));
@@ -114,6 +142,14 @@ createServer(async (req, res) => {
   const body = async () => { let value = ""; for await (const chunk of req) value += chunk; return JSON.parse(value); };
   try {
     if (path[0] === "health") return json({ status: "ok" });
+    if (path[0] === "v4" && path[1] === "kendal") {
+      const name = v4Route(req.method, path);
+      if (!name) return fail("Rute v4 tidak dikenal.");
+      // Kasus galat dipilih lewat header X-Mock-Error (mis. error-409-revision_conflict), bukan acak.
+      const wanted = req.headers["x-mock-error"];
+      const sample = wanted && v4[wanted] ? v4[wanted] : v4[name];
+      return json(sample.response, sample.http_status);
+    }
     if (path[1] === "projects") return json([{ ...api.projects[0], ...demo.project, demo_scenarios: demo.scenarios }]);
     if (path[1] === "metrics") return json(metrics);
     if (path[1] === "snapshots") return path[2] === demo.snapshot.snapshot_id ? json(demo.snapshot) : fail("Snapshot tidak ditemukan.");

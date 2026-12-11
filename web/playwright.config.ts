@@ -21,7 +21,7 @@ export default defineConfig({
   testDir: "../tests/ui",
   testMatch: live
     ? ["live.spec.ts", "county-live.spec.ts", "county-map.spec.ts", "katalog-live.spec.ts"]
-    : portfolio ? ["portfolio.spec.ts"] : ["workbench.spec.ts", "kabupaten.spec.ts"],
+    : portfolio ? ["portfolio.spec.ts"] : ["workbench.spec.ts", "kabupaten.spec.ts", "diagnosis*.spec.ts", "lembar*.spec.ts", "versi*.spec.ts", "impor*.spec.ts"],
   outputDir: "test-results",
   workers: 1,
   timeout: live ? 90000 : 50000,
@@ -38,7 +38,8 @@ export default defineConfig({
     { command: portfolio ? `"${resolve(__dirname,"../.venv",process.platform==="win32" ? "Scripts/python.exe" : "bin/python")}" ../tests/ui/portfolio_server.py ${apiPort}` : "node ../tests/ui/mock-api.mjs",
       url: api + (portfolio ? "/v3/kendal/portfolio/state" : "/health"), env: { SB23_MOCK_PORT: String(apiPort) }, timeout: 60000 },
     {
-      command: `node node_modules/next/dist/bin/next dev -H 127.0.0.1 -p ${uiPort}`,
+      // --webpack: Turbopack menolak junction node_modules pada worktree penulis.
+      command: `node node_modules/next/dist/bin/next dev --webpack -H 127.0.0.1 -p ${uiPort}`,
       url: ui,
       env: { SANDBOX_API_URL: api, NEXT_TELEMETRY_DISABLED: "1" },
       timeout: 90000,

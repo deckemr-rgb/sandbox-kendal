@@ -24,6 +24,9 @@ Pemilik: koordinator (sesi utama Claude Code). Sesi baru melanjutkan dari berkas
 | K-3 | Acceptance dan e2e live dijalankan hanya pada worktree bersih di SHA integrasi dengan port kosong (bukan 3020/3040/3041). | task.md KS-99 |
 | K-4 | Lisensi ekspor OSM/ODbL dan batas BIG: lapisan mentah turunan ditahan dari ekspor sampai pemilik memutuskan. | design.md bagian 9 |
 | K-5 | Perluasan proposal v3 ke fasilitas umum di luar lingkup. Handoff diarahkan ke portofolio/county. | design.md bagian 6 |
+| K-7 | `scripts/golden-pelabuhan.py bandingkan` mengabaikan `input_hash`. Bukti: satu berkas kosong sementara di `engine/src/kendal` mengubah `input_hash` pada keenam kasus sementara semua `result_hash` dan `result_sha256` tetap sama dengan BASE; `input_hash` memuat `code_ref` (sidik pohon kode). Hasil pelabuhan tetap identik. | koordinator |
+| K-8 | `web/playwright.config.ts` memakai `next dev --webpack`; Turbopack menolak junction `node_modules` pada worktree (terbukti: `next build` gagal, `next build --webpack` lulus pada `.worktrees\ks-10`). Penulis web di worktree memakai `node node_modules/next/dist/bin/next build --webpack`. | koordinator |
+| K-9 | Konvensi masukan `kendal.regional.chain.run_flows`: kunci `channel` = `procurement` atau `user_saving`; hasil memuat `values` dan `flows`. Dibekukan oleh `engine/tests_handcalc_v4/test_kendal_v4_hand_flow.py`. | koordinator |
 | K-6 | Peran sesi (`X-Sandbox-Role`) hanya label MVP, bukan kontrol akses. | design.md bagian 9 |
 
 Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3152.
@@ -32,10 +35,10 @@ Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3
 
 | Gelombang | Task | Worktree | Branch | Agen | Status | SHA hasil |
 |---|---|---|---|---|---|---|
-| KS-00 | Recon (a) engine | — | — | Explore | belum | — |
-| KS-00 | Recon (b) service | — | — | Explore | belum | — |
-| KS-00 | Recon (c) web/tests | — | — | Explore | belum | — |
-| KS-00 | KS-10 kerangka kolektor | `.worktrees\ks-10` | `ks/ks-10` | penulis | belum | — |
+| KS-00 | Recon (a) engine | — | — | Explore (haiku) | selesai, hasil di bagian 6 | — |
+| KS-00 | Recon (b) service | — | — | Explore (haiku) | selesai, hasil di bagian 6 | — |
+| KS-00 | Recon (c) web/tests | — | — | Explore (haiku) | selesai, hasil di bagian 6 | — |
+| KS-00 | KS-10 kerangka kolektor | `.worktrees\ks-10` | `ks/ks-10` | acdba5249cdf38cbb (sonnet) | selesai; diverifikasi koordinator (diff 12 berkas hanya path KS-10, `git diff --check` bersih, 215 tes kolektor lulus dijalankan ulang setelah merge) dan digabung `--no-ff` | `2194b3e`, merge `b587282` |
 
 BASE_W1: (belum). BASE_W2: (belum). BASE_W3: (belum).
 

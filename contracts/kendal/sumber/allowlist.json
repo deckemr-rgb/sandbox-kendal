@@ -1,0 +1,361 @@
+{
+  "version": "0.1-draf",
+  "status": "draf_menunggu_persetujuan_pemilik",
+  "approved_by": null,
+  "approved_at": null,
+  "aturan": [
+    "Domain di luar daftar ditolak secara bawaan.",
+    "Hanya entri bermode boleh_ambil_setelah_persetujuan atau yang diputuskan pemilik menjadi boleh_ambil yang boleh diambil secara langsung.",
+    "ditahan_*, referensi_saja dan perlu_keputusan_pemilik tidak diambil sampai pemilik memutuskan; pengujian memakai rekaman.",
+    "robots.txt yang tidak ada (404) bukan izin; syarat penggunaan tetap menentukan.",
+    "Satu permintaan aktif per domain; Crawl-Delay dipatuhi."
+  ],
+  "user_agent": {
+    "project": "SandboxKendalCollector/1.0",
+    "contact": null,
+    "contact_note": "Kontak pemilik belum ditetapkan pemilik; tanpa kontak, pengambilan langsung ditolak."
+  },
+  "domains": [
+    {
+      "host": "www.bps.go.id",
+      "include_subdomains": false,
+      "families": [
+        "statistik",
+        "ekonomi"
+      ],
+      "tos_url": "https://www.bps.go.id/id/term-of-use",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbatas",
+      "robots": "bps.go.id/robots.txt HTTP 404",
+      "license": "Gratis, non-eksklusif, komersial dan nonkomersial; syarat: kredit ke BPS (pasal 13). Aturan turunan tidak disebut.",
+      "proposed_mode": "boleh_ambil_setelah_persetujuan",
+      "note": "S&K tidak melarang otomatisasi; ada hak memblokir akses tanpa pemberitahuan. Kutipan wajib memuat judul, tanggal akses, penulis, tautan."
+    },
+    {
+      "host": "webapi.bps.go.id",
+      "include_subdomains": false,
+      "families": [
+        "statistik"
+      ],
+      "tos_url": "https://webapi.bps.go.id/developer",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbatas",
+      "robots": "HTTP 404",
+      "license": "Ikut kebijakan data BPS; atribusi wajib; komersial perlu persetujuan.",
+      "proposed_mode": "perlu_keputusan_pemilik",
+      "note": "Melarang scraping/polling yang membebani dan menghindari rate limit; butuh pendaftaran dan token API milik pemilik (jangan ke repositori). Angka rate limit tidak disebut."
+    },
+    {
+      "host": "kendalkab.bps.go.id",
+      "include_subdomains": false,
+      "families": [
+        "statistik"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": "HTTP 404",
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "S&K bps.go.id belum terbukti berlaku untuk subdomain ini."
+    },
+    {
+      "host": "big.go.id",
+      "include_subdomains": false,
+      "families": [
+        "batas_administrasi",
+        "kelerengan"
+      ],
+      "tos_url": "https://big.go.id/content/produk/demnas",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_ditemukan",
+      "robots": "HTTP 404",
+      "license": null,
+      "proposed_mode": "perlu_keputusan_pemilik",
+      "note": "Tidak ada halaman syarat/lisensi; produk DEMNAS merujuk tides.big.go.id (belum dibaca)."
+    },
+    {
+      "host": "tanahair.indonesia.go.id",
+      "include_subdomains": false,
+      "families": [
+        "batas_administrasi"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
+      "robots": "HTTP 404",
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Portal Ina-Geoportal tanpa tautan syarat yang terbaca."
+    },
+    {
+      "host": "data.go.id",
+      "include_subdomains": false,
+      "families": [
+        "portal_data"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_ditemukan",
+      "robots": "HTTP 200: Allow /, Disallow /private/",
+      "license": null,
+      "proposed_mode": "referensi_saja",
+      "note": "Tidak ada syarat umum; lisensi per dataset harus dicek per halaman dataset."
+    },
+    {
+      "host": "data.kendalkab.go.id",
+      "include_subdomains": false,
+      "families": [
+        "portal_data"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": "HTTP 200",
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "robots: Disallow /api/, /dataset/rate/, /revision/, /dataset/*/history dan Crawl-Delay 10. Lisensi umumnya tidak dinyatakan (PRD 3.2): referensi_saja sampai ada izin."
+    },
+    {
+      "host": "download.geofabrik.de",
+      "include_subdomains": false,
+      "families": [
+        "jaringan",
+        "fasilitas"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Unduhan Java ~0,9 GB hanya bila pemilik menyetujui pembaca PBF."
+    },
+    {
+      "host": "overpass-api.de",
+      "include_subdomains": false,
+      "families": [
+        "jaringan",
+        "fasilitas"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Hanya kueri kecil berbatas kotak, satu permintaan aktif."
+    },
+    {
+      "host": "www.openstreetmap.org",
+      "include_subdomains": false,
+      "families": [
+        "fasilitas",
+        "jaringan"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Lisensi ODbL: turunan mewarisi; ekspor lapisan mentah ditahan (keputusan K-4)."
+    },
+    {
+      "host": "data.worldpop.org",
+      "include_subdomains": false,
+      "families": [
+        "penduduk_grid"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "PRD: CC BY 4.0, estimasi 2020."
+    },
+    {
+      "host": "inarisk.bnpb.go.id",
+      "include_subdomains": false,
+      "families": [
+        "bahaya"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": ""
+    },
+    {
+      "host": "dibi.bnpb.go.id",
+      "include_subdomains": false,
+      "families": [
+        "bahaya"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": ""
+    },
+    {
+      "host": "sirup.inaproc.id",
+      "include_subdomains": false,
+      "families": [
+        "pengadaan"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_ditemukan",
+      "robots": "HTTP 404",
+      "license": null,
+      "proposed_mode": "perlu_keputusan_pemilik",
+      "note": "Beranda tanpa syarat; robots 404 bukan izin."
+    },
+    {
+      "host": "inaproc.id",
+      "include_subdomains": false,
+      "families": [
+        "pengadaan"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_ditemukan",
+      "robots": "HTTP 200: Allow /",
+      "license": null,
+      "proposed_mode": "perlu_keputusan_pemilik",
+      "note": "Footer hanya hak cipta; data.inaproc.id/docs (API) belum dibaca."
+    },
+    {
+      "host": "lpse.kendalkab.go.id",
+      "include_subdomains": false,
+      "families": [
+        "pengadaan"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Galat TLS SSLV3_ALERT_HANDSHAKE_FAILURE; jangan melonggarkan verifikasi TLS."
+    },
+    {
+      "host": "djpk.kemenkeu.go.id",
+      "include_subdomains": false,
+      "families": [
+        "fiskal"
+      ],
+      "tos_url": "https://djpk.kemenkeu.go.id/?page_id=7043",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbaca_sebagian",
+      "robots": "HTTP 404",
+      "license": "Hak cipta DJPK; tanpa lisensi terbuka.",
+      "proposed_mode": "perlu_keputusan_pemilik",
+      "note": "Syarat pengguna: penggunaan komersial seizin DJPK; tidak ada klausul otomatisasi; tidak ada lisensi terbuka."
+    },
+    {
+      "host": "referensi.data.kemdikbud.go.id",
+      "include_subdomains": false,
+      "families": [
+        "pendidikan"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Host tidak ditemukan (ENOTFOUND): alamat di PRD perlu diverifikasi ulang."
+    },
+    {
+      "host": "emis.kemenag.go.id",
+      "include_subdomains": false,
+      "families": [
+        "pendidikan"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_ditemukan",
+      "robots": "HTTP 200: Allow /",
+      "license": null,
+      "proposed_mode": "perlu_keputusan_pemilik",
+      "note": "Tanpa syarat di beranda; robots Allow /."
+    },
+    {
+      "host": "fasyankes.kemkes.go.id",
+      "include_subdomains": false,
+      "families": [
+        "kesehatan"
+      ],
+      "tos_url": null,
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Host tidak ditemukan (ENOTFOUND): alamat registri perlu diverifikasi ulang."
+    },
+    {
+      "host": "peraturan.bpk.go.id",
+      "include_subdomains": false,
+      "families": [
+        "regulasi"
+      ],
+      "tos_url": "https://peraturan.bpk.go.id/",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_ditemukan",
+      "robots": "HTTP 200",
+      "license": null,
+      "proposed_mode": "perlu_keputusan_pemilik",
+      "note": "Akses 'gratis dan tanpa syarat' berlaku untuk layanan, bukan izin otomatisasi; robots hanya melarang /Admin/, /Identity/, /Account/, /Manage/."
+    },
+    {
+      "host": "github.com",
+      "include_subdomains": false,
+      "families": [
+        "bangunan"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Microsoft GlobalMLBuildingFootprints: lisensi dicatat per kumpulan data."
+    },
+    {
+      "host": "overturemaps.org",
+      "include_subdomains": false,
+      "families": [
+        "bangunan"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Tema Buildings/Base/Transportation/Divisions ODbL; Places/Addresses per sumber."
+    },
+    {
+      "host": "gistaru.atrbpn.go.id",
+      "include_subdomains": false,
+      "families": [
+        "tata_ruang"
+      ],
+      "tos_url": null,
+      "tos_read_on": null,
+      "tos_status": "belum_dibaca",
+      "robots": null,
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Zonasi tidak menggantikan verifikasi hak atas tanah."
+    }
+  ]
+}

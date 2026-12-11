@@ -30,7 +30,7 @@ def test_twelve_families_defined():
 
 def test_every_handcalc_fixture_is_labeled_and_present():
     names = {path.stem for path in FIXTURE_FILES}
-    assert names == {"f-acc", "f-alloc", "f-pref", "f-tol", "f-house", "f-flow", "f-sheet", "f-prio", "f-port"}
+    assert names == {"f-acc", "f-acc-2", "f-alloc", "f-pref", "f-tol", "f-house", "f-flow", "f-sheet", "f-prio", "f-port"}
     for path in FIXTURE_FILES:
         data = read_json(path)
         assert data["label"] == "sintetis", path.name

@@ -13,3 +13,8 @@ def two_step(input):
 def allocate(input):
     """Alokasi dua tahap HiGHS (design.md bagian 5 langkah 4). Lihat f-alloc.json."""
     return not_implemented("kendal.access.allocate")
+
+
+def shortest_times(input):
+    """Waktu tempuh terpendek Dijkstra pada graf sparse (design.md bagian 5 langkah 2). Lihat f-acc-2.json bagian network."""
+    return not_implemented("kendal.access.shortest_times")
