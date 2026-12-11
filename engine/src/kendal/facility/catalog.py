@@ -433,8 +433,26 @@ def catalog_summary():
 # Praktik perorangan: nama usaha adalah nama orang (dokter, bidan, perawat). Nama itu tidak disimpan
 # (requirement.md butir 6); fasilitasnya tetap masuk inventaris. Heuristik awalan nama, bukan deteksi pasti.
 _PRACTICE = re.compile(r"^(dr|drg|dokter|bidan|bd|ns|ners|praktik|praktek)(?![a-z0-9])")
+# Pada subtipe praktik/klinik kecil, gelar atau sapaan orang di posisi mana pun menandai nama orang
+# ("Klinik dr. Nur Rochim", "Klinik Dr Henry", "Miago pak joko", "Klinik Hj. Siti"). Rumah sakit, puskesmas dan
+# apotek tidak diperiksa di posisi mana pun karena nama institusi sering memuat gelar tokoh (RS dr. Soeselo).
+_PERSON_TITLE = re.compile(
+    r"(?<![a-z0-9])(dr|drg|dokter|bidan|bd|ns|ners|praktik|praktek|pak|bu|bapak|ibu|h|hj|haji|hajjah)(?![a-z0-9])")
+PRACTICE_SUBTYPES = frozenset({"klinik", "penunjang_kesehatan", "fasilitas_kesehatan_jenis_tidak_diketahui"})
+# Di luar kesehatan, usaha perorangan sering salah dikategorikan (mis. "Miago pak joko" berkategori sekolah di
+# Overture). Sapaan "pak/bapak" di posisi mana pun hampir selalu nama orang, bukan nama lembaga.
+_ADDRESS_TERM = re.compile(r"(?<![a-z0-9])(pak|bapak)(?![a-z0-9])")
 
+def is_personal_practice(name, subtype=None, health=True):
+    """True bila ``name`` tampak nama orang pada praktik perorangan.
 
-def is_personal_practice(name):
-    """True bila ``name`` tampak nama praktik perorangan (mis. "dr. Andi", "Bidan Siti", "Praktek Dokter X")."""
-    return bool(_PRACTICE.search(fold(name)))
+    Awalan gelar ("dr. Andi", "Bidan Siti", "Praktek Dokter X") dikenali untuk semua subjenis kesehatan; gelar/sapaan
+    di posisi mana pun (dr, drg, bidan, pak, bu, H, Hj) dikenali untuk ``PRACTICE_SUBTYPES``. Heuristik, bukan
+    deteksi pasti; yang diragukan disamarkan karena nama orang tidak disimpan.
+    """
+    text = fold(name)
+    if not health:  # keluarga non-kesehatan: hanya sapaan "pak/bapak"
+        return bool(_ADDRESS_TERM.search(text))
+    if _PRACTICE.search(text):
+        return True
+    return subtype in PRACTICE_SUBTYPES and bool(_PERSON_TITLE.search(text))

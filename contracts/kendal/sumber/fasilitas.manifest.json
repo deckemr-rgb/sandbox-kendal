@@ -39,7 +39,7 @@
         "publisher": "Sandbox Kendal REV-C (olahan dari OpenStreetMap/Geofabrik, Overture Maps dan BIG)",
         "sha256": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a",
         "source_id": "revc-geografi-ed6584a15104",
-        "source_uri": "file:///E:/sandbox-kendal/.runtime/dec-revc/geography/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json",
+        "source_uri": "revc-index:sha256/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a",
         "title": "Indeks geografi REV-C kendal-big-atlas-2026-12-03",
         "transformation": "Indeks lokal REV-C dibaca saja dengan ijson; titik dipetakan ke Candidate fasilitas. Atribusi dan lisensi per sumber hulu ada di SourceRecord revc-<id sumber>.",
         "verification_status": "unverified"
@@ -48,8 +48,8 @@
       "tanggal_akses": "2026-12-11",
       "tugas": "revc",
       "ukuran_byte": 188662622,
-      "url": "file:///E:/sandbox-kendal/.runtime/dec-revc/geography/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json",
-      "url_akhir": "file:///E:/sandbox-kendal/.runtime/dec-revc/geography/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json"
+      "url": "revc-index:sha256/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a",
+      "url_akhir": "revc-index:sha256/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a"
     }
   ],
   "format": "kendal-sumber-manifest/1",
