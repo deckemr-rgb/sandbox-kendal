@@ -32,16 +32,35 @@ def horizon(value=None):
     return int(value if value is not None else default("diagnosis_horizon_years"))
 
 
-def consequence(rate, horizon_years, label=None):
-    """``Consequence`` skema: perubahan kesenjangan (pp) bila ditunda H tahun = laju x H."""
+REASON_UNLABELED = "laju_tidak_berlabel"
+REASON_CLIPPED = "proyeksi_dipotong_pada_nol"
+LABELS_OBSERVED = ("deret_waktu", "observasi")
+
+
+def consequence(rate, horizon_years, label=None, gap=None, require_label=False):
+    """``Consequence`` skema: perubahan kesenjangan (pp) bila ditunda H tahun = laju x H.
+
+    ``label``: ``deret_waktu``/``observasi`` -> computed; ``asumsi`` -> illustrative. Tanpa label,
+    ``require_label=True`` (dipakai ``diagnose``) -> missing_input ``laju_tidak_berlabel``; bila False
+    (``prioritize`` murni, fixture sintetis F-PRIO) laju dihitung apa adanya sebagai computed.
+    Kesenjangan proyeksi (gap + perubahan) tidak boleh negatif: perubahan dipotong ke -gap dengan
+    alasan ``proyeksi_dipotong_pada_nol``.
+    """
     rate = num(rate)
     if rate is None:
         return {"value": None, "unit": UNIT, "horizon_years": horizon_years, "status": "missing_input",
                 "reason_codes": [REASON_NO_SERIES]}
-    assumed = label == "asumsi"
-    return {"value": out(rate * horizon_years), "unit": UNIT, "horizon_years": horizon_years,
-            "status": "illustrative" if assumed else "computed",
-            "reason_codes": [REASON_ASSUMPTION] if assumed else []}
+    if label is None and require_label:
+        return {"value": None, "unit": UNIT, "horizon_years": horizon_years, "status": "missing_input",
+                "reason_codes": [REASON_UNLABELED]}
+    value, reasons = rate * horizon_years, []
+    gap = num(gap)
+    if gap is not None and gap + value < 0:
+        value, reasons = -gap, [REASON_CLIPPED]
+    if label == "asumsi":
+        reasons.insert(0, REASON_ASSUMPTION)
+    return {"value": out(value), "unit": UNIT, "horizon_years": horizon_years,
+            "status": "illustrative" if label == "asumsi" else "computed", "reason_codes": reasons}
 
 
 def _ties(rows):
@@ -79,7 +98,8 @@ def prioritize(input):
     for zone in input["zones"]:
         gap, weight = num(zone.get("gap_pp")), num(zone.get("weight"))
         score = None if gap is None or weight is None else gap * weight
-        cons = consequence(zone.get("rate_pp_per_year"), h, zone.get("rate_label"))
+        cons = consequence(zone.get("rate_pp_per_year"), h, zone.get("rate_label"), zone.get("gap_pp"),
+                           input.get("require_rate_label", False))
         key = zone["zone_id"] if not zone.get("family_id") else f"{zone['zone_id']}|{zone['family_id']}"
         rows.append({"key": key, "zone": zone, "gap": gap, "weight": weight, "score": score, "cons": cons,
                      "pop": num(zone.get("target_population"))})

@@ -247,3 +247,36 @@ def test_seri_skor_diputus_konsekuensi_lalu_populasi_lalu_kunci():
     result = prioritize({"zones": zones})
     assert result["order"] == ["C", "A", "B"] and result["tie_broken_by"] == "consequence_if_delayed terbesar"
     assert prioritize({"zones": list(reversed(zones))})["order"] == result["order"]
+
+
+# -- perbaikan review KS-91 --------------------------------------------------------------------------
+
+def test_laju_tanpa_label_di_diagnosis_missing_input_bukan_computed():
+    cat = catalog(rule("t-kes", "kesehatan", 100))
+    result = diagnose(request("demo"), data([GROUP], gap_change_rate={"value": 2}), catalog=cat, policies=POLICY)
+    cons = result["priority_list"][0]["consequence_if_delayed"]
+    assert cons["value"] is None and cons["status"] == "missing_input" and cons["reason_codes"] == ["laju_tidak_berlabel"]
+    observed = diagnose(request("demo"), data([GROUP], gap_change_rate={"value": 2, "label": "deret_waktu"}),
+                        catalog=cat, policies=POLICY)
+    assert observed["priority_list"][0]["consequence_if_delayed"]["status"] == "computed"
+    assert not schema_errors("Diagnosis", result)
+
+
+def test_proyeksi_kesenjangan_tidak_negatif_dipotong_pada_nol_dengan_alasan():
+    result = prioritize({"zones": [{"zone_id": "A", "gap_pp": 2, "weight": 1, "rate_pp_per_year": -1}]})
+    cons = result["entries"][0]["consequence_if_delayed"]
+    assert cons["value"] == -2 and cons["reason_codes"] == ["proyeksi_dipotong_pada_nol"] and cons["status"] == "computed"
+    # tidak terpotong: perubahan -3 dari kesenjangan 12 (kasus F-PRIO) tetap -3
+    assert prioritize({"zones": [{"zone_id": "Z3", "gap_pp": 12, "weight": 2, "rate_pp_per_year": -1}]})[
+        "consequence_if_delayed"]["Z3"]["value"] == -3
+
+
+def test_kebutuhan_nol_terukur_adalah_nol_sah_dan_kebutuhan_tidak_ada_missing_input():
+    cat = catalog(rule("t-kes", "kesehatan", 100))
+    target = resolve(cat, "kesehatan")
+    zero = compute_gap("Z1", "kesehatan", {"group_id": "semua", "need": 0, "effective_access": 0,
+                                           "data_quality": "sintetis"}, target)
+    assert zero["gap_pp"] == 0 and zero["status"] == "illustrative"
+    none = compute_gap("Z1", "kesehatan", {"group_id": "semua", "need": None, "effective_access": 0,
+                                           "data_quality": "sintetis"}, target)
+    assert none["gap_pp"] is None and none["status"] == "missing_input"

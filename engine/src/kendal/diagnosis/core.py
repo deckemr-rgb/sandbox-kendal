@@ -41,10 +41,11 @@ def compute_gap(zone_id, family_id, group, target, decision=True):
     gap = {"zone_id": zone_id, "family_id": family_id, "group_id": group["group_id"], "need": out(need),
            "effective_access": out(access), "target": out(tgt) if unit_ok else None, "gap_pp": None,
            "unit": "poin persen", "data_quality": quality, "status": "missing_input"}
-    if need is None or access is None or not unit_ok or tgt is None or need * tgt == 0:
+    if need is None or access is None or not unit_ok or tgt is None:
         return gap
     required = need * tgt / 100
-    gap["gap_pp"] = out(max(required - access, 0) / required * 100)
+    # kebutuhan (atau target) nol yang terukur = nol sah: tidak ada yang wajib dilayani, tanpa pembagian
+    gap["gap_pp"] = 0 if required == 0 else out(max(required - access, 0) / required * 100)
     gap["status"] = "computed" if decision and quality == "terverifikasi" else "illustrative"
     return gap
 
@@ -131,7 +132,7 @@ def diagnose(request, data, *, catalog=None, policies=None, diagnosis_id=None, a
             hold("kebijakan_prioritas", [REASON_NO_POLICY])
             entries_in = [e for e, z in zip(entries_in, zones_in) if z["weight"] is not None]
             zones_in = [z for z in zones_in if z["weight"] is not None]
-        ranked = prioritize({"zones": zones_in, "horizon_years": h})
+        ranked = prioritize({"zones": zones_in, "horizon_years": h, "require_rate_label": True})
         by_key = {f"{e['zone_id']}|{e['family_id']}": e for e in entries_in}
         for item in ranked["entries"]:
             src = by_key[item["key"]]
