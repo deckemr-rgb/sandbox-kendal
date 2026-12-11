@@ -1,0 +1,7 @@
+{"label": "sintetis", "data": [
+  {"kode_fasyankes": "P3324010001", "nama_fasyankes": "Puskesmas Uji Utara", "jenis_faskes": "Puskesmas", "lintang": -7.0550, "bujur": 110.0550, "kode_desa": "33.24.01.2001", "jumlah_tempat_tidur": 10, "tanggal_data": "2026-06-30", "status_operasional": "aktif", "no_telepon": "0291000001"},
+  {"kode_fasyankes": "P3324010002", "nama_fasyankes": "Pustu Uji Selatan", "jenis_faskes": "Puskesmas Pembantu", "lintang": -7.0650, "bujur": 110.0650, "kode_desa": "33.24.01.2001"},
+  {"kode_fasyankes": "R3324010001", "nama_fasyankes": "RSUD Uji Kendal", "jenis_faskes": "Rumah Sakit", "lintang": -7.0750, "bujur": 110.1250, "kode_desa": "33.24.01.2002", "jumlah_tempat_tidur": 150, "tanggal_data": "2026-06-30"},
+  {"kode_fasyankes": "D3324010001", "nama_fasyankes": "dr. Contoh Perorangan", "jenis_faskes": "Dokter Praktik Perorangan", "lintang": -7.0350, "bujur": 110.0350},
+  {"kode_fasyankes": "A3324010001", "nama_fasyankes": "Apotek Uji Sehat", "jenis_faskes": "Apotek", "lintang": -7.0551, "bujur": 110.0551, "status_operasional": "tutup"}
+]}

@@ -1,0 +1,11 @@
+{"version": 0.6, "generator": "sintetis (rekaman uji)", "elements": [
+  {"type": "node", "id": 9001, "lat": -7.0510, "lon": 110.0510, "tags": {"amenity": "townhall", "name": "Balai Desa Uji", "operator": "Pemerintah Desa", "phone": "081200000002", "opening_hours": "Mo-Fr 08:00-15:00"}},
+  {"type": "way", "id": 9002, "center": {"lat": -7.0520, "lon": 110.0520}, "tags": {"amenity": "place_of_worship", "religion": "muslim", "name": "Masjid Uji", "opening_hours": "24/7"}},
+  {"type": "node", "id": 9003, "lat": -7.0530, "lon": 110.0530, "tags": {"amenity": "place_of_worship", "religion": "christian", "name": "Gereja Uji"}},
+  {"type": "node", "id": 9004, "lat": -7.0540, "lon": 110.0540, "tags": {"leisure": "park", "name": "Taman Uji", "opening_hours": "Mo-Su 06:00-18:00; PH off"}},
+  {"type": "node", "id": 9005, "lat": -7.0560, "lon": 110.0560, "tags": {"emergency": "assembly_point", "name": "Titik Kumpul Uji"}},
+  {"type": "node", "id": 9006, "lat": -7.0570, "lon": 110.0570, "tags": {"amenity": "restaurant", "name": "Warung Uji"}},
+  {"type": "relation", "id": 9007, "tags": {"amenity": "fire_station", "name": "Pos Damkar Uji"}},
+  {"type": "node", "id": 9008, "lat": -7.0580, "lon": 110.0580, "tags": {"amenity": "toilets", "name": "Toilet Umum 081200000009"}},
+  {"type": "node", "id": 9009, "lat": -7.0590, "lon": 110.0590, "tags": {"amenity": "shelter"}}
+]}

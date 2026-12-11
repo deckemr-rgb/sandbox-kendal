@@ -1,0 +1,122 @@
+{
+  "berkas": [
+    {
+      "atribusi": {
+        "atribusi": "© OpenStreetMap contributors (ODbL 1.0); Overture Maps Foundation (CDLA-Permissive-2.0 dan lisensi per sumber); batas administrasi BIG/Atlas",
+        "geometri_bukan_titik_dilewati": 0,
+        "lapisan_dibaca": {
+          "health": 44,
+          "market": 6,
+          "poi": 1496,
+          "school": 310
+        },
+        "lapisan_dilewati": {
+          "shop": 423
+        },
+        "sumber_hulu": [
+          "revc-osm-java-20261129",
+          "revc-overture-places-20261118"
+        ]
+      },
+      "content_type": "application/json",
+      "etag": null,
+      "jumlah_baris": 1856,
+      "kelas_bukti": "derived",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "CDLA-Permissive-2.0; Apache-2.0 (Foursquare); CC0-1.0 (AllThePlaces); ODbL 1.0",
+      "nama": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json",
+      "sha256": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a",
+      "source_record": {
+        "access": "public",
+        "accessed_date": "2026-12-11",
+        "evidence_class": "derived",
+        "geography_id": "33.24",
+        "license": "CDLA-Permissive-2.0; Apache-2.0 (Foursquare); CC0-1.0 (AllThePlaces); ODbL 1.0",
+        "locator": "features[].properties.layer dalam poi, school, health, market",
+        "observed_period": "dipotong 2026-11-30 (cutoff REV-C)",
+        "original_unit": "fitur titik per objek",
+        "publisher": "Sandbox Kendal REV-C (olahan dari OpenStreetMap/Geofabrik, Overture Maps dan BIG)",
+        "sha256": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a",
+        "source_id": "revc-geografi-ed6584a15104",
+        "source_uri": "file:///E:/sandbox-kendal/.runtime/dec-revc/geography/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json",
+        "title": "Indeks geografi REV-C kendal-big-atlas-2026-12-03",
+        "transformation": "Indeks lokal REV-C dibaca saja dengan ijson; titik dipetakan ke Candidate fasilitas. Atribusi dan lisensi per sumber hulu ada di SourceRecord revc-<id sumber>.",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-12-11",
+      "tugas": "revc",
+      "ukuran_byte": 188662622,
+      "url": "file:///E:/sandbox-kendal/.runtime/dec-revc/geography/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json",
+      "url_akhir": "file:///E:/sandbox-kendal/.runtime/dec-revc/geography/ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json"
+    }
+  ],
+  "format": "kendal-sumber-manifest/1",
+  "kelompok": "fasilitas",
+  "kesenjangan": [
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Daftar FKTP dan FKRTL mitra BPJS Kendal: nama, jenis, titik [pengambilan langsung belum dijalankan; allowlist: host www.bpjs-kesehatan.go.id tidak terdaftar; alamat berkas belum terverifikasi]",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "bpjs",
+      "url": "https://www.bpjs-kesehatan.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Daftar satuan pendidikan Kendal: NPSN, nama, jenjang, titik, kode desa, jumlah ruang kelas [pengambilan langsung belum dijalankan; allowlist: ditahan_tos_belum_dibaca; alamat berkas belum terverifikasi]",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kemdikbud",
+      "url": "https://referensi.data.kemdikbud.go.id/pendidikan/dikdas/032400/3"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Daftar madrasah Kendal: NSM, nama, jenjang (RA/MI/MTs/MA), titik, kode desa [pengambilan langsung belum dijalankan; allowlist: perlu_keputusan_pemilik; alamat berkas belum terverifikasi]",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kemenag",
+      "url": "https://emis.kemenag.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Daftar fasyankes Kendal: kode, nama, jenis, titik, kode desa, jumlah tempat tidur [pengambilan langsung belum dijalankan; allowlist: ditahan_tos_belum_dibaca; alamat berkas belum terverifikasi]",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kemenkes",
+      "url": "https://fasyankes.kemkes.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "POI OSM berbatas kotak Kendal: pemerintahan, olahraga, budaya, sosial, keselamatan, ibadah, taman, terminal, utilitas [pengambilan langsung belum dijalankan; allowlist: ditahan_tos_belum_dibaca]",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "osm-overpass",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%3B%28nwr%5B%22amenity%22~%22%5E%28arts_centre%7Cbus_station%7Cclinic%7Ccollege%7Ccommunity_centre%7Ccourthouse%7Cdoctors%7Cdrinking_water%7Cferry_terminal%7Cfire_station%7Chospital%7Ckindergarten%7Clibrary%7Cmarketplace%7Cpharmacy%7Cplace_of_worship%7Cpolice%7Cschool%7Cshelter%7Csocial_facility%7Ctheatre%7Ctoilets%7Ctownhall%7Cuniversity%29%24%22%5D%28-7.20176%2C109.92268%2C-6.83631%2C110.36639%29%3Bnwr%5B%22leisure%22~%22%5E%28fitness_centre%7Cgarden%7Cpark%7Cpitch%7Cplayground%7Csports_centre%7Cstadium%7Cswimming_pool%29%24%22%5D%28-7.20176%2C109.92268%2C-6.83631%2C110.36639%29%3Bnwr%5B%22tourism%22%3D%22museum%22%5D%28-7.20176%2C109.92268%2C-6.83631%2C110.36639%29%3Bnwr%5B%22railway%22%3D%22station%22%5D%28-7.20176%2C109.92268%2C-6.83631%2C110.36639%29%3Bnwr%5B%22aeroway%22%3D%22aerodrome%22%5D%28-7.20176%2C109.92268%2C-6.83631%2C110.36639%29%3Bnwr%5B%22emergency%22%3D%22assembly_point%22%5D%28-7.20176%2C109.92268%2C-6.83631%2C110.36639%29%3B%29%3Bout%20center%20tags%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Daftar pasar rakyat dan TPI Kendal: nama, jenis, titik, jumlah kios atau lapak, hari pasar [pengambilan langsung belum dijalankan; allowlist: host www.kemendag.go.id tidak terdaftar; alamat berkas belum terverifikasi]",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "pasar",
+      "url": "https://www.kemendag.go.id/"
+    }
+  ],
+  "kolom_pribadi_dibuang": [],
+  "ringkasan": {
+    "jumlah_baris": 1856,
+    "jumlah_berkas": 1,
+    "jumlah_kesenjangan": 6,
+    "per_status": {
+      "kontak_belum_ditetapkan": 6
+    }
+  }
+}
