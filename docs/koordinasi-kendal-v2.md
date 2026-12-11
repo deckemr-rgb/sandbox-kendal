@@ -30,6 +30,8 @@ Pemilik: koordinator (sesi utama Claude Code). Sesi baru melanjutkan dari berkas
 | K-10 | Verifikasi KS-10 menemukan dua kekurangan yang tidak ada di laporan agen: allowlist belum ditegakkan dan User-Agent tanpa kontak. Diperbaiki (`f485437`, merge `a7c76cd`; 251 tes kolektor). Pengambilan langsung ditolak (`allowlist_belum_disetujui`) sampai pemilik mengisi `approved_by` dan `user_agent.contact`. | koordinator |
 | K-11 | ToS hanya terbaca untuk sebagian domain (agen pembaca kehabisan giliran). Domain yang ToS-nya belum terbaca berstatus `ditahan_tos_belum_dibaca` di draf allowlist, bukan ditebak. 24 domain: 1 boleh_ambil_setelah_persetujuan, 7 perlu_keputusan_pemilik, 1 referensi_saja, 15 ditahan. Dua host PRD tidak resolve (`referensi.data.kemdikbud.go.id`, `fasyankes.kemkes.go.id`). | koordinator |
 | K-12 | F-ACC-2: kernel `linear` didefinisikan fixture sebagai `w=1-t/t0` bila `t<=t0` (design.md hanya menyebut "tersedia"). Nilai Gaussian dihitung Decimal 60 digit. | koordinator |
+| K-13 | Jawaban pemilik "Lanjut dengan semua pilihan pertama" ditafsirkan: allowlist draf 0.1 disetujui (`approved_by` terisi, mode tidak diubah), ToS yang belum terbaca dibaca (selesai sebagian), kontak User-Agent TIDAK diisi karena tidak ada nilai yang diberikan dan email pemilik tidak dipakai tanpa izin eksplisit. Akibat: pengambilan langsung tetap ditolak (`kontak_belum_ditetapkan`); Wave 1 bekerja dari data lokal dan rekaman sintetis. `BASE_W1` = `60eb839`. | koordinator |
+| K-14 | Temuan robots yang membatasi rencana: overpass-api.de melarang `/api/`, download.geofabrik.de melarang `*.osm.pbf`, openstreetmap.org melarang `/api/`. Penyangga lintas batas nyata dan ekstrak Java tidak dapat diambil secara sah; dilaporkan sebagai kesenjangan, bukan dicari jalan memutarnya. | koordinator |
 | K-6 | Peran sesi (`X-Sandbox-Role`) hanya label MVP, bukan kontrol akses. | design.md bagian 9 |
 
 Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3152.
@@ -42,6 +44,12 @@ Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3
 | KS-00 | Recon (b) service | — | — | Explore (haiku) | selesai, hasil di bagian 6 | — |
 | KS-00 | Recon (c) web/tests | — | — | Explore (haiku) | selesai, hasil di bagian 6 | — |
 | KS-00 | KS-10 kerangka kolektor | `.worktrees\ks-10` | `ks/ks-10` | acdba5249cdf38cbb (sonnet) | selesai; diverifikasi koordinator (diff 12 berkas hanya path KS-10, `git diff --check` bersih, 215 tes kolektor lulus dijalankan ulang setelah merge) dan digabung `--no-ff` | `2194b3e`, merge `b587282` |
+| W1 | KS-11 Statistik dan wilayah | `.worktrees\ks-11` | `ks/ks-11` | ab455e78243b6e06f | berjalan | — |
+| W1 | KS-12 Fasilitas | `.worktrees\ks-12` | `ks/ks-12` | a61cc3c7e3465e05b | berjalan | — |
+| W1 | KS-13 Jaringan, lahan, bahaya | `.worktrees\ks-13` | `ks/ks-13` | a18069a7feef03c17 | berjalan (dikoreksi: robots melarang Overpass /api/ dan Geofabrik *.osm.pbf) | — |
+| W1 | KS-14 Ekonomi dan proyek | `.worktrees\ks-14` | `ks/ks-14` | ac59a76b404161bc3 | berjalan | — |
+| W1 | KS-15 Katalog teori dan aturan | `.worktrees\ks-15` | `ks/ks-15` | a2c9bf16d8371f4a3 | berjalan | — |
+| W1 | Pembaca ToS (3 agen web-fetch, baca-saja) | — | — | a8c27a4a9a79018c4, a0b0a5ec7b3e8640c, adb5016b946be90e6 | selesai, hasil di allowlist.json | — |
 
 BASE_W1: (belum). BASE_W2: (belum). BASE_W3: (belum).
 
