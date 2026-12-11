@@ -46,17 +46,21 @@ Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3
 | KS-00 | Recon (b) service | — | — | Explore (haiku) | selesai, hasil di bagian 6 | — |
 | KS-00 | Recon (c) web/tests | — | — | Explore (haiku) | selesai, hasil di bagian 6 | — |
 | KS-00 | KS-10 kerangka kolektor | `.worktrees\ks-10` | `ks/ks-10` | acdba5249cdf38cbb (sonnet) | selesai; diverifikasi koordinator (diff 12 berkas hanya path KS-10, `git diff --check` bersih, 215 tes kolektor lulus dijalankan ulang setelah merge) dan digabung `--no-ff` | `2194b3e`, merge `b587282` |
-| W1 | KS-11 Statistik dan wilayah | `.worktrees\ks-11` | `ks/ks-11` | ab455e78243b6e06f | berjalan | — |
-| W1 | KS-12 Fasilitas | `.worktrees\ks-12` | `ks/ks-12` | a61cc3c7e3465e05b | berjalan | — |
+| W1 | KS-11 Statistik dan wilayah | `.worktrees\ks-11` | `ks/ks-11` | ab455e78243b6e06f | selesai, diverifikasi: diff hanya path milik, koleksi kolektor 513 lulus, regresi 1218 lulus/17 skip; pengambilan langsung belum jalan (kontak UA kosong); penduduk kabupaten 2021-2025 dan umur x kelamin 2025 (47/48 sel) terisi, kecamatan/desa tahun lain kosong beralasan | `ddc0f13` (merge `3f3cc93`) |
+| W1 | KS-12 Fasilitas | `.worktrees\ks-12` | `ks/ks-12` | a61cc3c7e3465e05b | selesai, diverifikasi: 138 tes, 840 fasilitas dari REV-C (kapasitas tak diketahui), 7 keluarga kosong beralasan; digabung | `0f61e3c` (merge `31cdf38`) |
 | W1 | KS-13 Jaringan, lahan, bahaya | `.worktrees\ks-13` | `ks/ks-13` | a18069a7feef03c17 | selesai, diverifikasi koordinator (39 tes lulus; diff hanya path milik; graf Kendal 293.656 simpul, 99,3% di komponen utama, 286 desa terhubung; penyangga lintas batas nyata tidak dapat diambil), digabung | `a1afb0b`, merge, rapikan `b43a9ae` |
 | W1 | KS-14 Ekonomi dan proyek | `.worktrees\ks-14` | `ks/ks-14` | ac59a76b404161bc3 | selesai, diverifikasi (105 tes lulus, diff hanya path milik): 1 kandidat proyek nyata terkumpul, 0 memenuhi syarat dari target 6; pengambilan langsung belum jalan; digabung | `deaf54c`, merge `436e125` |
 | W1 | KS-15 Katalog teori dan aturan | `.worktrees\ks-15` | `ks/ks-15` | a2c9bf16d8371f4a3 | SEBAGIAN, diverifikasi koordinator: 98 tes lulus dijalankan ulang di worktree; infrastruktur lengkap tetapi katalog nyata KOSONG (0 aturan, 0 persetujuan) karena tidak ada sumber regulasi yang dapat dibaca; digabung `--no-ff`; regresi penuh 809 lulus, golden identik | `40756c1`, merge `cc8dc9a` |
 | W1 | Pembaca ToS (3 agen web-fetch, baca-saja) | — | — | a8c27a4a9a79018c4, a0b0a5ec7b3e8640c, adb5016b946be90e6 | selesai, hasil di allowlist.json | — |
 | W2 | KS-21 Akses dan alokasi | `.worktrees\ks-21` | `ks/ks-21` | ac9b8a4c97755de3e | selesai, diverifikasi: tes hitung tangan akses hijau (25 bersama aliran), digabung. Data nyata: 286/286 desa terhitung HANYA dengan kecepatan usulan (illustrative); penduduk per desa tidak ada di snapshot | `630fe26`, merge `95a69b4` |
 | W2 | KS-25 Aliran dampak dan paket | `.worktrees\ks-25` | `ks/ks-25` | a0152dda914592ace | selesai, diverifikasi: F-FLOW dan F-PORT hijau, golden identik, digabung | `2e03cfb`, merge |
-| W2 | KS-22 Diagnosis | `.worktrees\ks-22` | `ks/ks-22` | a9e690c19296fd2a6 | berjalan (basis `a766dab`) | — |
-| W2 | KS-23 Tapak dan hunian | `.worktrees\ks-23` | `ks/ks-23` | adf4133f59f1e5df6 | berjalan (basis `a766dab`) | — |
+| W2 | KS-22 Diagnosis | `.worktrees\ks-22` | `ks/ks-22` | a9e690c19296fd2a6 | selesai, diverifikasi: 23 tes + F-PRIO hijau, regresi 1175 lulus, golden identik; katalog teori kosong ⇒ diagnosis nyata `missing_input` sampai aturan disetujui | `fec191c` (merge `3f03528`) |
+| W2 | KS-23 Tapak dan hunian | `.worktrees\ks-23` | `ks/ks-23` | adf4133f59f1e5df6 | selesai, diverifikasi: 41 tes (18 hitung tangan siting) hijau, digabung | `e85b048` (merge `b5f0bf5`) |
 | W2 | KS-32 UI Sistem 1 | `.worktrees\ks-32` | `ks/ks-32` | a119f55db1fc7cb12 | berjalan (basis `a766dab`, port 3151/3161) | — |
+| W3 | KS-26 Lembar pertimbangan | `.worktrees\ks-26` | `ks/ks-26` | af396e9ac8d41e47f | selesai, diverifikasi: F-SHEET 13 tes + 21 tes, seluruh handcalc v4 (81) hijau; digabung. `theta` tetap kosong (missing_input) ⇒ perbandingan opsi operasional tak aktif | `8694d70` |
+| W3 | KS-31 API v4 | `.worktrees\ks-31` | `ks/ks-31` | a2ade83b190275d2d | berjalan (basis `b5f0bf5`) | — |
+| W3 | KS-33 UI Sistem 2 | `.worktrees\ks-33` | `ks/ks-33` | ae500b0b0c715d196 | berjalan (basis `3f03528`, port 3152/3162) | — |
+| W3 | KS-34 Impor proposal | `.worktrees\ks-34` | `ks/ks-34` | ab2eb15161004beb0 | berjalan (basis `3f3cc93`) | — |
 
 BASE_W1: (belum). BASE_W2: (belum). BASE_W3: (belum).
 
