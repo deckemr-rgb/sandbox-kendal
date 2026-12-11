@@ -165,11 +165,14 @@ def test_error_fixtures_codes_and_status(env):
     assert "group" in invalid["fields"]
 
 
-def test_single_channel_sum_is_allowed(env):
+def test_single_step_sum_allowed_and_four_chain_steps_forbidden(env):
     seed(env)
-    r = env.client.get(f"{P}/runs/run-sintetis-1/flows", params={"aggregate": "sum", "channel": "procurement",
-                                                                  "phase_id": "konstruksi"})
-    assert r.status_code == 200 and r.json()["aggregate"]["count"] == 4
+    one = env.client.get(f"{P}/runs/run-sintetis-1/flows", params={"aggregate": "sum", "payee": "pemasok-lokal"})
+    assert one.status_code == 200 and one.json()["aggregate"] == {"value": "2880000000", "count": 1}
+    four = env.client.get(f"{P}/runs/run-sintetis-1/flows",
+                          params={"aggregate": "sum", "channel": "procurement", "phase_id": "konstruksi"})
+    assert four.status_code == 422 and four.json()["code"] == "cross_stage_sum_forbidden"
+    assert four.json()["fields"] == {"flows": "cross_stage"}
 
 
 def test_idempotent_requests(env):
