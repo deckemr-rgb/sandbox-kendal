@@ -137,7 +137,9 @@ def test_allowlist_repo_bawaan_dimuat_relatif_ke_akar_repo_bukan_cwd(tmp_path, m
     client = HttpClient(tmp_path / "data")
     assert client.allowlist.error is None and client.allowlist.project == "SandboxKendalCollector/1.0"
     artifact = client.get(task("https://www.bps.go.id/id/statistics-table"))
-    assert artifact.status is Status.ALLOWLIST_BELUM_DISETUJUI, "draf repo + pengambilan langsung"
+    # Gerbang pengambilan langsung pada repo: tertutup oleh persetujuan yang belum ada atau kontak yang belum ditetapkan.
+    assert artifact.status in (Status.ALLOWLIST_BELUM_DISETUJUI, Status.KONTAK_BELUM_DITETAPKAN), "repo + pengambilan langsung"
+    assert artifact.robots == "tidak_diperiksa", "ditolak sebelum permintaan jaringan apa pun"
     client.close()
 
 

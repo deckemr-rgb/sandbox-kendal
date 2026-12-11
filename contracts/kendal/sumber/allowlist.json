@@ -51,13 +51,14 @@
       "families": [
         "statistik"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
+      "tos_url": "https://kendalkab.bps.go.id/id/term-of-use",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbatas",
       "robots": "HTTP 404",
-      "license": null,
+      "license": "Sama dengan bps.go.id: gratis, non-eksklusif, kredit ke BPS wajib; BPS berhak memblokir akses pada pola lalu lintas tidak biasa.",
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "S&K bps.go.id belum terbukti berlaku untuk subdomain ini."
+      "note": "S&K bps.go.id belum terbukti berlaku untuk subdomain ini.",
+      "tos_findings": "Ketentuan 14-16: hak memblokir/membatasi akses tanpa pemberitahuan. Usulan koordinator: setara www.bps.go.id; menunggu keputusan pemilik (mode tidak diubah)."
     },
     {
       "host": "big.go.id",
@@ -108,13 +109,14 @@
       "families": [
         "portal_data"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": "HTTP 200",
+      "tos_url": "https://data.kendalkab.go.id/about",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_disebut",
+      "robots": "HTTP 200: Disallow /api/, /dataset/rate/, /revision/, /dataset/*/history; Crawl-Delay 10",
       "license": null,
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "robots: Disallow /api/, /dataset/rate/, /revision/, /dataset/*/history dan Crawl-Delay 10. Lisensi umumnya tidak dinyatakan (PRD 3.2): referensi_saja sampai ada izin."
+      "note": "robots: Disallow /api/, /dataset/rate/, /revision/, /dataset/*/history dan Crawl-Delay 10. Lisensi umumnya tidak dinyatakan (PRD 3.2): referensi_saja sampai ada izin.",
+      "tos_findings": "Halaman Tentang: data publik 'gratis dan terbuka' tetapi tanpa nama lisensi; footer 'Hak Cipta Dilindungi'. Jangan anggap bebas pakai ulang tanpa konfirmasi pengelola."
     },
     {
       "host": "download.geofabrik.de",
@@ -123,13 +125,14 @@
         "jaringan",
         "fasilitas"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": null,
-      "license": null,
+      "tos_url": "https://download.geofabrik.de/technical.html",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbatas",
+      "robots": "HTTP 200: Disallow *.osm.pbf, *.osm.bz2, *.osc.gz, *.shp.zip, *updates*, *.md5",
+      "license": "ODbL 1.0; atribusi 'Geofabrik GmbH and OpenStreetMap Contributors'",
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "Unduhan Java ~0,9 GB hanya bila pemilik menyetujui pembaca PBF."
+      "note": "Unduhan Java ~0,9 GB hanya bila pemilik menyetujui pembaca PBF.",
+      "tos_findings": "robots.txt MELARANG unduhan berkas data (*.osm.pbf); hanya indeks index-v1.json yang tampak terbuka. Unduhan ekstrak Java oleh KS-13 bertentangan dengan robots: tidak boleh dilakukan tanpa keputusan pemilik."
     },
     {
       "host": "overpass-api.de",
@@ -138,13 +141,14 @@
         "jaringan",
         "fasilitas"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": null,
-      "license": null,
+      "tos_url": "https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
+      "robots": "HTTP 200: Disallow /api/, /munin/",
+      "license": "ODbL (data OSM)",
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "Hanya kueri kecil berbatas kotak, satu permintaan aktif."
+      "note": "Hanya kueri kecil berbatas kotak, satu permintaan aktif.",
+      "tos_findings": "Halaman kebijakan penggunaan diblokir tantangan Anubis (tidak terbaca). robots.txt MELARANG /api/, jalur kueri Overpass: kueri penyangga lintas batas tidak boleh diambil otomatis."
     },
     {
       "host": "www.openstreetmap.org",
@@ -153,13 +157,14 @@
         "fasilitas",
         "jaringan"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": null,
-      "license": null,
+      "tos_url": "https://osmfoundation.org/wiki/Terms_of_Use",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbatas",
+      "robots": "HTTP 200: Disallow /api/, /search, /node/, /way/, /relation/, /changeset/, dll.",
+      "license": "ODbL; turunan mewarisi (share-alike) menurut praktik ODbL",
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "Lisensi ODbL: turunan mewarisi; ekspor lapisan mentah ditahan (keputusan K-4)."
+      "note": "Lisensi ODbL: turunan mewarisi; ekspor lapisan mentah ditahan (keputusan K-4).",
+      "tos_findings": "Syarat III: dilarang membebani layanan atau menyimpan data untuk menghindari syarat. robots.txt menyarankan planet.openstreetmap.org untuk data massal. Kebijakan API (operations.osmfoundation.org/policies) belum dibaca."
     },
     {
       "host": "data.worldpop.org",
@@ -167,13 +172,14 @@
       "families": [
         "penduduk_grid"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": null,
+      "tos_url": "https://www.worldpop.org/",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
+      "robots": "data.worldpop.org HTTP 404",
       "license": null,
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "PRD: CC BY 4.0, estimasi 2020."
+      "note": "PRD: CC BY 4.0, estimasi 2020.",
+      "tos_findings": "Lisensi per dataset tidak terbaca dari beranda; banner jeda unduhan 15-18 Des 2026. Perlu baca /datacatalog/ per dataset."
     },
     {
       "host": "inarisk.bnpb.go.id",
@@ -181,13 +187,14 @@
       "families": [
         "bahaya"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": null,
+      "tos_url": "https://inarisk.bnpb.go.id/",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
+      "robots": "HTTP 200: User-agent * tanpa Disallow",
       "license": null,
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": ""
+      "note": "",
+      "tos_findings": "Beranda adalah shell JavaScript tanpa teks syarat."
     },
     {
       "host": "dibi.bnpb.go.id",
@@ -195,13 +202,14 @@
       "families": [
         "bahaya"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": null,
+      "tos_url": "https://dibi.bnpb.go.id/",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbatas",
+      "robots": "HTTP 200: Content-Signal search=yes, ai-train=no, use=reference; Allow /",
       "license": null,
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": ""
+      "note": "",
+      "tos_findings": "Content-Signal: penggunaan 'reference' diizinkan, pelatihan AI dilarang. Syarat resmi tidak terbaca."
     },
     {
       "host": "sirup.inaproc.id",
@@ -321,13 +329,14 @@
       "families": [
         "bangunan"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
-      "robots": null,
-      "license": null,
+      "tos_url": "https://github.com/microsoft/GlobalMLBuildingFootprints",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "terbatas",
+      "robots": "HTTP 200: Disallow antara lain /*/raw/, /*/archive/, */zipball/, */tarball/",
+      "license": "CDLA Permissive 2.0 (bukan ODbL) menurut README; teks LICENSE belum dibaca",
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "Microsoft GlobalMLBuildingFootprints: lisensi dicatat per kumpulan data."
+      "note": "Microsoft GlobalMLBuildingFootprints: lisensi dicatat per kumpulan data.",
+      "tos_findings": "robots GitHub melarang jalur raw/archive; pengambilan data besar harus lewat sumber yang disediakan pemilik data, bukan scraping GitHub."
     },
     {
       "host": "overturemaps.org",
@@ -335,13 +344,14 @@
       "families": [
         "bangunan"
       ],
-      "tos_url": null,
-      "tos_read_on": null,
+      "tos_url": "https://overturemaps.org/",
+      "tos_read_on": "2026-12-11",
       "tos_status": "belum_dibaca",
-      "robots": null,
+      "robots": "HTTP 200: Disallow /wp-admin/ saja",
       "license": null,
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "Tema Buildings/Base/Transportation/Divisions ODbL; Places/Addresses per sumber."
+      "note": "Tema Buildings/Base/Transportation/Divisions ODbL; Places/Addresses per sumber.",
+      "tos_findings": "Lisensi per tema belum terbaca (halaman attribution/licensing)."
     },
     {
       "host": "gistaru.atrbpn.go.id",
@@ -349,14 +359,30 @@
       "families": [
         "tata_ruang"
       ],
+      "tos_url": "https://gistaru.atrbpn.go.id/",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_disebut",
+      "robots": "HTTP 404",
+      "license": null,
+      "proposed_mode": "ditahan_tos_belum_dibaca",
+      "note": "Zonasi tidak menggantikan verifikasi hak atas tanah.",
+      "tos_findings": "Footer hanya 'Copyright 2018 All Right Reserved'; syarat dan lisensi data tidak ditemukan di beranda."
+    },
+    {
+      "host": "tides.big.go.id",
+      "include_subdomains": false,
+      "families": [
+        "kelerengan"
+      ],
       "tos_url": null,
-      "tos_read_on": null,
-      "tos_status": "belum_dibaca",
+      "tos_read_on": "2026-12-11",
+      "tos_status": "tidak_dapat_dibaca",
       "robots": null,
       "license": null,
       "proposed_mode": "ditahan_tos_belum_dibaca",
-      "note": "Zonasi tidak menggantikan verifikasi hak atas tanah."
+      "note": "Host tidak resolve (ENOTFOUND); alamat DEMNAS perlu diverifikasi."
     }
   ],
-  "approval_scope": "Disetujui sesuai draf 0.1: hanya domain bermode boleh_ambil_setelah_persetujuan yang dapat diambil; perlu_keputusan_pemilik, referensi_saja dan ditahan tetap tidak diambil sampai pemilik memutuskan per domain."
+  "approval_scope": "Disetujui sesuai draf 0.1: hanya domain bermode boleh_ambil_setelah_persetujuan yang dapat diambil; perlu_keputusan_pemilik, referensi_saja dan ditahan tetap tidak diambil sampai pemilik memutuskan per domain.",
+  "catatan_pembacaan_tos": "Pembacaan ToS 2026-12-11 oleh agen pembaca; sebagian domain tetap tidak terbaca. Mode TIDAK diubah setelah persetujuan pemilik; usulan perubahan dilaporkan di G1."
 }
