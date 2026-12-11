@@ -22,6 +22,7 @@ from .store import ApiError
 from .v4_schema import request_hash, require_role, role_of, slug, validate, WRITE_ROLES
 from .v4_store import V4Store
 
+INTERNAL = ("family_ids", "restored_from", "restore_reason")
 FAMILIES = tuple(facility_catalog.FAMILY_ORDER)
 
 
@@ -177,7 +178,7 @@ def facility_router(json_body, *, collector=None):
         cards = [row["payload"] for row in v4_store(request).latest_all("model_card")]
         if family_id:
             cards = [c for c in cards if family_id in (c.get("family_ids") or [family_id])]
-        return _json({"cards": [{k: v for k, v in c.items() if k != "family_ids"} for c in cards]})
+        return _json({"cards": [{k: v for k, v in c.items() if k not in INTERNAL} for c in cards]})
 
     @router.get("/models/{card_id}")
     def model(request: Request, card_id: str):
@@ -185,7 +186,33 @@ def facility_router(json_body, *, collector=None):
         row = v4_store(request).latest("model_card", card_id)
         if row is None:
             raise ApiError(404, "model_not_found", "Kartu model tidak ditemukan.")
-        return _json({k: v for k, v in row["payload"].items() if k != "family_ids"})
+        return _json({k: v for k, v in row["payload"].items() if k not in INTERNAL})
+
+    @router.post("/models/{card_id}/restore", status_code=201)
+    async def restore_model(request: Request, card_id: str):
+        """Pulihkan revisi lama kartu model sebagai revisi baru (append-only): {revision, reason}."""
+        _require_local(request)
+        require_role(request, WRITE_ROLES, "memulihkan versi model")
+        body = await json_body(request)
+        fields = {}
+        if not isinstance(body, dict) or not isinstance(body.get("revision"), int) or isinstance(body.get("revision"), bool):
+            fields["revision"] = "bilangan bulat diperlukan"
+        if not isinstance(body, dict) or not isinstance(body.get("reason"), str) or not body["reason"].strip():
+            fields["reason"] = "wajib"
+        if fields:
+            raise ApiError(422, "invalid_input", "Isian tidak sah.", fields)
+        store = v4_store(request)
+        history = store.history("model_card", card_id)
+        if not history:
+            raise ApiError(404, "model_not_found", "Kartu model tidak ditemukan.")
+        source = next((r for r in history if r["revision"] == body["revision"]), None)
+        if source is None:
+            raise ApiError(404, "model_revision_not_found", "Revisi kartu model tidak ditemukan.",
+                           {"revision": str(body["revision"])})
+        row = store.append("model_card", card_id, dict(source["payload"], restored_from=source["revision"],
+                                                       restore_reason=body["reason"]),
+                           expected_revision=history[-1]["revision"])
+        return _json({"card_id": card_id, "restored_from": source["revision"], "revision": row["revision"]}, status=201)
 
     @router.get("/metrics")
     def metrics(request: Request):

@@ -15,7 +15,6 @@ from .kendal_api import _json, _require_local
 from .store import ApiError
 from .v4_schema import (HOUSING_ROLES, WRITE_ROLES, request_hash, require_role, role_of, slug, validate)
 
-ENTRY_NAMES = ("diagnose", "run_diagnosis", "build_diagnosis")
 
 
 def _fallback(run_id, body, reason="BELUM_DIIMPLEMENTASIKAN"):
@@ -30,17 +29,38 @@ def _fallback(run_id, body, reason="BELUM_DIIMPLEMENTASIKAN"):
             "evidence": [], "data_quality": "tidak_ada"}
 
 
-def compute_diagnosis(run_id, body):
-    import kendal.diagnosis as module
+def supply_data(body):
+    """Masukan `diagnose` dari data lokal nyata. Kosong tetap kosong dengan alasan (tidak ada data karangan).
 
-    for name in ENTRY_NAMES:
-        function = getattr(module, name, None)
-        if function is not None:
-            result = dict(function(dict(body)), diagnosis_id=run_id)
-            if not contract_v4.schema_errors("Diagnosis", result, api=True):
-                return result
-            return _fallback(run_id, body, "HASIL_MODUL_TIDAK_SESUAI_KONTRAK")
-    return _fallback(run_id, body)
+    Penduduk per desa (KS-16, `kendal.data.penduduk`) dimuat malas; selama modul/fungsinya belum ada, tiap sel
+    zona x keluarga tidak membawa kelompok kebutuhan sehingga kesenjangannya `missing_input`.
+    Akses (kendal.access.adapter) memerlukan kecepatan jalan yang masih `missing_input` di defaults.json, jadi
+    tidak diisi; fasilitas dari snapshot KS-12 baru dipakai bila akses dapat dihitung.
+    """
+    try:
+        import kendal.data.penduduk as penduduk
+        demand = getattr(penduduk, "demand_by_zone", None)
+    except ImportError:
+        penduduk, demand = None, None
+    zones = {}
+    if demand is not None:
+        try:
+            zones = demand(body["zone_ids"], body["family_ids"]) or {}
+        except Exception:  # sumber penduduk gagal: tetap kosong, bukan karangan
+            zones = {}
+    return {"zones": zones, "profiles": {}, "target_indicators": {}, "evidence": [body["snapshot_id"]]}
+
+
+def compute_diagnosis(run_id, body):
+    from kendal.diagnosis import diagnose
+
+    try:
+        result = diagnose(dict(body), supply_data(body), diagnosis_id=run_id)
+    except Exception as error:
+        return _fallback(run_id, body, f"GALAT_{type(error).__name__}".upper())
+    if contract_v4.schema_errors("Diagnosis", result, api=True):
+        return _fallback(run_id, body, "HASIL_MODUL_TIDAK_SESUAI_KONTRAK")
+    return result
 
 
 def process_diagnosis(store, run_id):

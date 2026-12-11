@@ -10,12 +10,15 @@ from datetime import date, datetime, timedelta
 from html import escape
 import io
 import os
+from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
 from kendal import contract_v4
 from kendal.contract import canonical_json
+from kendal.decision import (RevisionConflict, compare_realization, make_review, realization_record,
+                             trace_figure)
 from kendal.regional import chain as regional_chain
 from kendal.regional.flow_ledger import CrossStageSumForbidden, FlowLedgerError, sum_flows
 
@@ -31,7 +34,6 @@ DISCLAIMER = ("Hasil ini bukan persetujuan resmi dan bukan pengganti kajian resm
 OSM_ATTRIBUTION = "© OpenStreetMap contributors (https://www.openstreetmap.org/copyright)"
 BANNER = "ILUSTRATIF — bukti sintetis atau diestimasi"
 FORMATS = ("json", "csv", "html")
-SHEET_ENTRIES = ("compose_sheet", "build_sheet", "draft_sheet")
 
 
 def _require_run(store, run_id):
@@ -43,33 +45,31 @@ def _flows_of(store, run_id):
     return [row for row in store.latest_all("flows") if row["key"].startswith(run_id + ":")]
 
 
-def compose_sheet(store, run_id, sheet_id, revision, body):
-    import kendal.decision as module
+def run_dict(store, run_id):
+    """Kamus run untuk modul keputusan: run v4 tersimpan, alternatifnya, dan aliran yang tercatat."""
+    row = store.latest("run", run_id)
+    run = dict(row["payload"]) if row else {}
+    run["run_id"] = run_id
+    if not run.get("alternatives"):
+        diagnosis = next((r["payload"]["result"] for r in store.latest_all("diagnosis")
+                          if r["key"] == run_id and r["payload"].get("result")), None)
+        run["alternatives"] = diagnosis["options"] if diagnosis else []
+    flows = [f for r in _flows_of(store, run_id) for f in r["payload"].get("flows", [])]
+    if flows:
+        run["flows"] = flows
+    return run
 
-    diagnosis = next((r["payload"]["result"] for r in store.latest_all("diagnosis")
-                      if r["key"] == run_id and r["payload"].get("result")), None)
-    options = diagnosis["options"] if diagnosis else []
-    policy = diagnosis["policy_version"] if diagnosis else "belum_ditetapkan"
-    for name in SHEET_ENTRIES:
-        function = getattr(module, name, None)
-        if function is not None:
-            sheet = dict(function({"run_id": run_id, "inputs": body["inputs"], "options": options,
-                                   "follow_ups": body["follow_ups"]}),
-                         sheet_id=sheet_id, run_id=run_id, revision=revision,
-                         requested_decision=body["requested_decision"], follow_ups=body["follow_ups"])
-            if not contract_v4.schema_errors("DecisionSheet", sheet, api=True):
-                return sheet
-    status = module.decide_status({"run_id": run_id, "inputs": body["inputs"]})
-    reason = (status.get("diagnostics") or {}).get("reason_codes", ["BELUM_DIIMPLEMENTASIKAN"])[0]
-    return {"sheet_id": sheet_id, "run_id": run_id, "revision": revision,
-            "requested_decision": body["requested_decision"], "status": "verifikasi_lapangan",
-            "status_basis": [{"rule": "modul_keputusan_belum_tersedia", "metric_id": None,
-                              "detail": f"aturan status belum dapat dijalankan ({reason})"}],
-            "mode": "illustrative", "illustrative_reasons": ["modul keputusan belum tersedia"],
-            "safe_next_steps": ["verifikasi bukti penentu di lapangan"],
-            "blockers": ["modul_keputusan_belum_tersedia"], "options": options, "affected_parties": [],
-            "reversal_evidence": [], "authority": "belum_ditetapkan", "follow_ups": body["follow_ups"],
-            "objections": [], "realization_plan": None, "policy_version": policy}
+
+def compose_sheet(store, run_id, sheet_id, revision, body):
+    from kendal.decision import compose_sheet as compose
+
+    run = run_dict(store, run_id)
+    try:
+        return compose(run, body["inputs"], body["requested_decision"], body["follow_ups"],
+                       sheet_id=sheet_id, revision=revision, authority=run.get("authority"),
+                       parameters=run.get("parameters"))
+    except ValueError as error:
+        raise ApiError(422, "invalid_input", "Isian tidak sah.", {"inputs": str(error)[:240]}) from None
 
 
 def process_sheet_view(store, sheet_id, revision=None):
@@ -202,16 +202,92 @@ def decision_router(json_body):
         for row in _flows_of(store, run_id):
             values = row["payload"].get("values", {})
             if metric_id in values:
-                index = steps.index(metric_id)
-                trail = row["payload"]["flows"][:index + 1]
+                flows = row["payload"]["flows"]
+                step_flow = flows[steps.index(metric_id)]
+                figure = {"value": values[metric_id], "parent": step_flow["flow_id"], "source_ids": [],
+                          "assumptions": [f"{metric_id} = nilai aliran {step_flow['flow_id']}"]}
+                trail = trace_figure({"flows": flows, "figures": {metric_id: figure}}, metric_id)
                 return _json({"run_id": run_id, "metric_id": metric_id, "value": values[metric_id],
                               "status": "illustrative" if row["payload"].get("illustrative") else "computed",
                               "reason_codes": [], "trail": trail,
-                              "evidence_ids": sorted({e for f in trail for e in f["evidence_ids"]}),
+                              "evidence_ids": sorted({s for n in trail for s in n["source_ids"]}),
                               "formula": "nilai induk x rasio pada tiap langkah (FlowLedger)"})
         return _json({"run_id": run_id, "metric_id": metric_id, "value": None, "status": "missing_input",
                       "reason_codes": ["metrik_belum_tertelusur_untuk_run"], "trail": [], "evidence_ids": [],
                       "formula": None})
+
+    @router.post("/runs", status_code=201)
+    async def create_run(request: Request):
+        """Run v4 dari alternatif tersimpan: {alt_ids, proposed_alt_id?, parameters?, evidence?, authority?}."""
+        _require_local(request)
+        require_role(request, WRITE_ROLES, "membuat run")
+        body = await json_body(request)
+        fields = {}
+        if not isinstance(body, dict):
+            raise ApiError(422, "invalid_input", "Isian tidak sah.", {"$": "objek JSON diperlukan"})
+        ids = body.get("alt_ids")
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids):
+            fields["alt_ids"] = "daftar alt_id tidak kosong diperlukan"
+        for name in ("parameters", "evidence"):
+            if name in body and not isinstance(body[name], dict):
+                fields[name] = "objek diperlukan"
+        if body.get("proposed_alt_id") not in (None, *(ids if isinstance(ids, list) else [])):
+            fields["proposed_alt_id"] = "harus salah satu alt_ids"
+        extra = set(body) - {"alt_ids", "proposed_alt_id", "parameters", "evidence", "authority", "relocation"}
+        fields.update({k: "tidak dikenal" for k in sorted(extra)})
+        if fields:
+            raise ApiError(422, "invalid_input", "Isian tidak sah.", fields)
+        store = v4_store(request)
+        rows = []
+        for alt_id in ids:
+            row = store.latest("alternative", alt_id)
+            if row is None:
+                raise ApiError(404, "alternative_not_found", "Alternatif tidak ditemukan.", {"alt_ids": alt_id})
+            rows.append(row["payload"])
+        locks = {(r.get("snapshot_id"), r.get("rule_version"), r.get("policy_version")) for r in rows}
+        if len(locks) != 1 or None in next(iter(locks)):
+            raise ApiError(422, "invalid_input", "Isian tidak sah.",
+                           {"alt_ids": "alternatif harus berasal dari snapshot, aturan dan kebijakan yang sama"})
+        snapshot_id, rule_version, policy_version = next(iter(locks))
+        digest = request_hash(body)
+        run_id = slug("run", digest)
+        run = {"source": "alternatives", "alt_ids": ids, "snapshot_id": snapshot_id, "rule_version": rule_version,
+               "policy_version": policy_version, "alternatives": [r["alternative"] for r in rows],
+               "proposed_alt_id": body.get("proposed_alt_id"), "parameters": body.get("parameters") or {},
+               "evidence": body.get("evidence") or {}, "authority": body.get("authority"),
+               "relocation": any(r["alternative"]["relocation"] == "berpotensi" for r in rows)}
+        row, created = store.idempotent("run", run_id, digest, lambda: run)
+        return _json({"run_id": run_id, "alt_ids": ids, "snapshot_id": snapshot_id, "rule_version": rule_version,
+                      "policy_version": policy_version, "status": "ready", "idempotent_replay": not created},
+                     status=201 if created else 200)
+
+    @router.post("/realizations", status_code=201)
+    async def post_realization(request: Request):
+        """Catatan realisasi (K17): {sheet_id, metric_id, target, unit, realized?, recorded_at?} dan pembandingannya."""
+        _require_local(request)
+        require_role(request, WRITE_ROLES, "mencatat realisasi")
+        body = await json_body(request)
+        if not isinstance(body, dict):
+            raise ApiError(422, "invalid_input", "Isian tidak sah.", {"$": "objek JSON diperlukan"})
+        fields = {k: "wajib" for k in ("sheet_id", "metric_id", "target", "unit") if body.get(k) in (None, "")}
+        for name in ("target", "realized"):
+            if body.get(name) is not None:
+                try:
+                    Decimal(str(body[name]))
+                except InvalidOperation:
+                    fields[name] = "bilangan desimal diperlukan"
+        if fields:
+            raise ApiError(422, "invalid_input", "Isian tidak sah.", fields)
+        store = v4_store(request)
+        sheet = process_sheet_view(store, body["sheet_id"])["payload"]["sheet"]
+        if body["metric_id"] not in {m["metric_id"] for m in contract_v4.metrics()}:
+            raise ApiError(404, "metric_not_found", "Metrik tidak ada di katalog v4.", {"metric_id": body["metric_id"]})
+        record = realization_record(sheet, body["metric_id"], body["target"], body["unit"],
+                                    realized=body.get("realized"), recorded_at=body.get("recorded_at") or now())
+        digest = request_hash(record)
+        row, created = store.idempotent("realization", slug("realisasi", digest), digest, lambda: record)
+        return _json({"record": row["payload"], "comparison": compare_realization(row["payload"]),
+                      "idempotent_replay": not created}, status=201)
 
     @router.post("/decision-sheets", status_code=201)
     async def post_sheet(request: Request):
@@ -254,15 +330,16 @@ def decision_router(json_body):
         scan_personal(body["reason"], "reason")
         store = v4_store(request)
         sheet = process_sheet_view(store, sheet_id)
-        if body["expected_revision"] != sheet["revision"]:
-            raise ApiError(409, "revision_conflict", "Revisi lembar sudah berubah.", {"expected_revision": "stale"})
         digest = request_hash([sheet_id, body])
         existing = store.by_hash("review", digest)
-        if existing is not None:
+        if existing is not None and body["expected_revision"] == sheet["revision"]:
             return _json(existing["payload"], status=201)
-        review_id = slug("tinjau", digest)
-        record = {"review_id": review_id, "sheet_id": sheet_id, "revision": body["expected_revision"],
-                  "role": role, "decision": body["decision"], "reason": body["reason"], "at": now()}
+        try:
+            record = make_review(sheet["payload"]["sheet"], role, body["decision"], body["reason"], now(),
+                                 slug("tinjau", digest), body["expected_revision"])
+        except RevisionConflict:
+            raise ApiError(409, "revision_conflict", "Revisi lembar sudah berubah.",
+                           {"expected_revision": "stale"}) from None
         store.append("review", sheet_id, record, request_hash=digest)
         return _json(record, status=201)
 
