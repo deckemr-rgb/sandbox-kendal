@@ -48,7 +48,33 @@ def test_sum_across_channels_is_forbidden_but_same_stage_is_allowed():
     procurement = chain.run_flows(BASE)
     with pytest.raises(CrossStageSumForbidden):
         flow_ledger.sum_flows([procurement["flows"][0], saving["flows"][0]])
-    assert flow_ledger.sum_flows([procurement["flows"][1], procurement["flows"][1]]) == "5760000000"
+    assert flow_ledger.sum_flows([procurement["flows"][1]]) == "2880000000"
+
+
+def test_sum_rejects_chain_steps_parent_child_and_duplicates_but_accepts_siblings():
+    flows = chain.run_flows(BASE)["flows"]
+    for subset in (flows, flows[:2], [flows[0], flows[3]], [flows[1], flows[1]], [flows[2], flows[2]]):
+        with pytest.raises(CrossStageSumForbidden) as caught:
+            flow_ledger.sum_flows(subset)
+        assert caught.value.code == "cross_stage_sum_forbidden" and caught.value.status == 422
+    messages = {}
+    for name, subset in (("child", flows[:2]), ("duplicate", [flows[1], flows[1]])):
+        with pytest.raises(CrossStageSumForbidden) as caught:
+            flow_ledger.sum_flows(subset)
+        messages[name] = str(caught.value)
+    assert "turunan" in messages["child"] and "duplikat" in messages["duplicate"]
+    ledger = FlowLedger()
+    common = dict(scenario_version_id="S", phase_id="konstruksi", channel="procurement", from_geo="a", to_geo="b",
+                  payer="x", payee="y", period="konstruksi")
+    ledger.add("S-1", ratio="0.5", base_value="100", **common)
+    ledger.add("S-2", ratio="0.2", parent_flow_id="S-1", **common)
+    ledger.add("S-3", ratio="0.3", parent_flow_id="S-1", **common)
+    siblings = [entry for entry in ledger.entries if entry["flow_id"] in ("S-2", "S-3")]
+    assert flow_ledger.sum_flows(siblings) == "25"
+    ledger.add("S-4", ratio="0.5", parent_flow_id="S-2", **common)
+    cousins = [entry for entry in ledger.entries if entry["flow_id"] in ("S-3", "S-4")]
+    with pytest.raises(CrossStageSumForbidden, match="tahap"):
+        flow_ledger.sum_flows(cousins)
 
 
 def test_ledger_rejects_wrong_base_missing_parent_and_duplicates():
