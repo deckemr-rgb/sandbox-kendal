@@ -45,6 +45,10 @@ type MapExtensions = {
   highlightedIds?: readonly string[];
   regionLayer?: Omit<IndirectLayer, "level">;
   maxZoom?: number;
+  /** Dipanggil dengan instans MapLibre saat siap (dan null saat dilepas); untuk penanda HTML dan kamera dari luar. */
+  onMap?: (map: MapLibreMap | null) => void;
+  /** Warna isian per id wilayah; menimpa warna bawaan dan menaikkan keburaman isian. */
+  regionColors?: Readonly<Record<string, string>>;
 };
 const zeroColor = "#557483", missingColor = "#263a49", negativeColor = "#ef9d91";
 const outsideEvidenceColor = "#c5cdd1";
@@ -87,7 +91,7 @@ function fallbackShape(geometry: Geometry) {
 }
 
 export function WilayahMap({level, rows, dimension, chosen, site, onSelect, presentation, overlay = emptyOverlay,
-  onObjectSelect, onPoint, onSiteDrag, onViewport, focus, atlasBuildings = false, imagery = false, condition = false, highlightedIds, regionLayer, maxZoom = 17}: {
+  onObjectSelect, onPoint, onSiteDrag, onViewport, focus, atlasBuildings = false, imagery = false, condition = false, highlightedIds, regionLayer, maxZoom = 17, onMap, regionColors}: {
   level: Level; rows: MapRow[]; dimension: Dimension; chosen: string;
   site?: [number, number]; onSelect: (id: string) => void; presentation?: Presentation;
 } & MapExtensions) {
@@ -96,6 +100,8 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
   const marker = useRef<maplibregl.Marker | null>(null);
   const markerDragging = useRef(false);
   const handlers = useRef({onSelect, onObjectSelect, onPoint, onSiteDrag, onViewport});
+  const onMapRef = useRef(onMap);
+  useEffect(() => { onMapRef.current = onMap; }, [onMap]);
   const lastFocus = useRef<string | number | undefined>(undefined);
   useEffect(() => { handlers.current = {onSelect, onObjectSelect, onPoint, onSiteDrag, onViewport}; },
     [onSelect, onObjectSelect, onPoint, onSiteDrag, onViewport]);
@@ -126,13 +132,13 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
       id: String(feature.id),
       properties: {
         ...feature.properties,
-        color: regionLayer && values.has(String(feature.id)) ?
+        color: regionColors ? regionColors[String(feature.id)] ?? "#d9e1de" : (regionLayer && values.has(String(feature.id)) ?
           regionLayer.showQuality ? qualityColors[regionLayer.quality?.[String(feature.id)] ?? "missing"] : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color)
           : regionLayer?.showQuality ? outsideEvidenceColor : highlightedIds?.includes(String(feature.id)) ? "#fac865"
-            : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color),
+            : condition ? "#94c8aa" : scaleColor(values.get(String(feature.id)) ?? null, max, spec.color)),
       },
     })),
-  }), [data, values, max, spec.color, condition, highlightedIds, regionLayer]);
+  }), [data, values, max, spec.color, condition, highlightedIds, regionLayer, regionColors]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -312,6 +318,13 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || offline) return;
+    onMapRef.current?.(map);
+    return () => onMapRef.current?.(null);
+  }, [ready, offline]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || offline) return;
     map.getSource<GeoJSONSource>(sourceId)?.setData(marked);
     map.setPaintProperty(lineId, "line-color", ["case", ["==", ["id"], chosen], "#ffffff", condition ? "#427b74" : "#8ea9b7"]);
     map.setPaintProperty(lineId, "line-width", ["case", ["==", ["id"], chosen], 2.5, level === "desa" ? .55 : 1.05]);
@@ -448,10 +461,11 @@ export function WilayahMap({level, rows, dimension, chosen, site, onSelect, pres
   }, [ready, offline, imagery]);
 
   const thematic = Boolean(regionLayer);
+  const colored = Boolean(regionColors);
   useEffect(() => {
     if (!ready || offline) return;
-    mapRef.current?.setPaintProperty(fillId, "fill-opacity", thematic ? .69 : imagery ? .19 : condition ? .4 : .58);
-  }, [ready, offline, imagery, condition, thematic]);
+    mapRef.current?.setPaintProperty(fillId, "fill-opacity", colored ? .86 : thematic ? .69 : imagery ? .19 : condition ? .4 : .58);
+  }, [ready, offline, imagery, condition, thematic, colored]);
 
   useEffect(() => {
     const map = mapRef.current;

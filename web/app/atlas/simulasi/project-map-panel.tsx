@@ -80,7 +80,8 @@ export function ImpactMapDistrict({ name, villages, metric, values, selectedVill
       <tbody>{villages.map(village => {
         const value = values.get(village.id);
         const isSelected = selectedVillage === village.id;
-        return <tr key={village.id} data-village-id={village.id} data-selected={isSelected || undefined}>
+        return <tr key={village.id} data-village-id={village.id} data-selected={isSelected || undefined}
+          data-impact-level="desa" data-region-id={village.id} data-impact-value={impactValue(value) ?? ""} data-impact-status={value?.status ?? "unknown"}>
           <th scope="row"><button type="button" aria-pressed={isSelected} onClick={() => onVillage(village.id)}>
             {village.nama}<small>{village.kind} · {village.id}</small></button></th>
           {!population && <td>{residents[village.id] !== undefined && <EvidenceValue evidence={{title:"Penduduk " + village.nama,kind:"source",artifacts:[populationSource],note:"Kode desa " + village.id}}>{residents[village.id].toLocaleString("id-ID")} jiwa</EvidenceValue>}</td>}

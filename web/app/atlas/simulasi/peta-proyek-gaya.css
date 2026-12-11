@@ -70,3 +70,27 @@
 @media (prefers-reduced-motion: reduce) {
   .sp-dashboard .sim-project-map__marker span { transition: none; animation: none; }
 }
+
+/* Peta proyek 3D (MapLibre): kanvas memenuhi panggung, penanda HTML diposisikan dari kamera */
+.sp-dashboard .sim-project-map__stage--gl { background: #0d2420; }
+.sim-project-map__canvas { position: absolute; inset: 0; z-index: 0; }
+.sim-project-map__canvas .kc-map-frame { height: 100%; border-radius: 0; }
+.sim-project-map__stage--gl .sim-project-map__marker { z-index: 3; }
+.sim-project-map__stage--gl .sim-project-map__popover { z-index: 5; }
+.sim-project-map__stage--gl .sim-project-map__guide, .sim-project-map__stage--gl .sim-project-map__status,
+.sim-project-map__stage--gl .sim-project-map__county-view, .sim-project-map__stage--gl .sim-project-map__legend { z-index: 4; }
+.sim-project-map__stage--gl .sim-project-map__guide { top: 56px; }
+/* Pemilihan titik: klik langsung pada peta; tombol keyboard tetap ada tetapi tidak menutupi peta */
+.sim-project-map__stage--gl .sim-project-map__placement { inset: auto; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sim-project-map__stage--gl .sim-project-map__placement:focus-visible + .sim-project-map__aim { outline: 3px solid #fff; outline-offset: 4px; }
+.sim-project-map__stage--gl .sim-project-map__aim { z-index: 4; }
+.sim-project-map__regions { padding: 8px 14px 12px; border-top: 1px solid #dce3ee; font-size: .8rem; color: #263649; }
+.sim-project-map__regions summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; color: #185678; }
+.sim-project-map__regions table { border-collapse: collapse; width: 100%; max-width: 520px; margin-top: 6px; }
+.sim-project-map__regions th, .sim-project-map__regions td { padding: 4px 10px 4px 0; border-bottom: 1px solid #e4eaf1; text-align: left; font-weight: 400; }
+.sim-project-map__regions thead th { font-weight: 600; }
+.sim-project-map__regions tbody th button { background: none; border: 0; padding: 0; min-height: 28px; font: inherit; color: #185678; text-decoration: underline; cursor: pointer; }
+.sim-project-map__regions tbody th button[aria-pressed="true"] { font-weight: 700; }
+/* Legenda di panggung 3D: di atas tombol atribusi peta, boleh turun baris pada layar sempit */
+.sp-dashboard .sim-project-map__stage--gl .sim-project-map__legend { left: 10px; right: auto; bottom: 58px; max-width: calc(100% - 20px); flex-wrap: wrap; }
+@media (min-width: 861px) { .sp-dashboard .sim-project-map__stage--gl .sim-project-map__legend { left: auto; right: 12px; bottom: 36px; } }

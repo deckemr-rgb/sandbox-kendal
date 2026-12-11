@@ -5,15 +5,16 @@ test("peta proyek menampilkan contoh, menyimpan titik, dan memperbarui hasil", a
   const map = page.getByRole("region", {name:"Peta lokasi proyek Kabupaten Kendal"});
   const markers = map.locator("button[data-project-id]");
   await expect(markers).toHaveCount(1);
-  await expect(map.locator("path.sim-project-map__district")).toHaveCount(20);
-  // Peta proyek tetap SVG tanpa WebGL; canvas hanya milik Ruang peta di bagian atas halaman.
-  await expect(map.locator("canvas")).toHaveCount(0);
+  // Peta proyek 3D MapLibre: satu kanvas milik peta proyek, satu lagi milik Ruang peta di atas halaman.
+  // Dua puluh kecamatan tersedia juga sebagai tabel pengganti peta.
+  await expect(map.locator('tr[data-impact-level="kecamatan"]')).toHaveCount(20);
+  await expect(map.locator("canvas")).toHaveCount(1);
   await expect(page.getByTestId("ruang-peta").locator("canvas")).toHaveCount(1);
   const example = map.getByRole("button", {name:"Pelabuhan Kendal", exact:true});
-  if (info.project.name === "desktop") await example.hover();
+  if (info.project.name === "desktop" || info.project.name === "chromium-desktop") await example.hover();
   else await example.tap();
   const exampleCard = map.getByRole("region", {name:"Ringkasan Pelabuhan Kendal", exact:true});
-  if (info.project.name !== "desktop") await exampleCard.getByLabel("Dasar angka Pelabuhan").selectOption("study");
+  if (info.project.name !== "desktop" && info.project.name !== "chromium-desktop") await exampleCard.getByLabel("Dasar angka Pelabuhan").selectOption("study");
   await expect(exampleCard.getByText(/750.000 ton/)).toBeVisible({timeout:20000});
   await expect(exampleCard.getByText("Belum tersedia").first()).toBeVisible();
   await exampleCard.getByRole("button", {name:/Rp481.511.500/}).click();
