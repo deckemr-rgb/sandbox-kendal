@@ -13,7 +13,9 @@ from kendal.siting import check_housing, diff_versions, prefer
 from .facility_api import v4_store
 from .kendal_api import _json, _require_local
 from .store import ApiError
-from .v4_schema import (HOUSING_ROLES, WRITE_ROLES, request_hash, require_role, role_of, slug, validate)
+from .v4_schema import (HOUSING_ROLES, PUBLIC_ROLES, WRITE_ROLES, request_hash, require_role, role_of, slug,
+                        suppress_public, validate)
+from .v4_store import JOB_LEASE_SECONDS
 
 
 
@@ -67,21 +69,19 @@ def compute_diagnosis(run_id, body):
     return result
 
 
-def process_diagnosis(store, run_id):
-    row = store.latest("diagnosis", run_id)
-    if row is None or row["payload"]["job_status"] in ("done", "failed"):
-        return row
-    request = row["payload"]["request"]
-    store.append("diagnosis", run_id, dict(row["payload"], job_status="running"))
+def process_diagnosis(store, run_id, *, lease_seconds=JOB_LEASE_SECONDS):
+    """Hitung diagnosis setelah klaim atomik (satu pemenang); polling `running` tidak menghitung ulang."""
+    claimed = store.claim("diagnosis", run_id, lease_seconds=lease_seconds)
+    if claimed is None:
+        return store.latest("diagnosis", run_id)
+    request = claimed["payload"]["request"]
     try:
         result = compute_diagnosis(run_id, request)
-        status = "done"
     except Exception as error:  # modul hilir tidak boleh menjatuhkan antrean
-        result, status = None, "failed"
-        store.append("diagnosis", run_id, {"request": request, "job_status": status,
+        store.append("diagnosis", run_id, {"request": request, "job_status": "failed",
                                            "error": type(error).__name__, "result": None})
         return store.latest("diagnosis", run_id)
-    store.append("diagnosis", run_id, {"request": request, "job_status": status, "result": result,
+    store.append("diagnosis", run_id, {"request": request, "job_status": "done", "result": result,
                                        "supply": supply_report(request)})
     snapshot = {k: result[k] for k in ("snapshot_id", "rule_version", "policy_version")}
     for option in result.get("options", []):
@@ -91,9 +91,18 @@ def process_diagnosis(store, run_id):
     return store.latest("diagnosis", run_id)
 
 
-def recover(store):
-    for row in store.pending("diagnosis"):
-        process_diagnosis(store, row["key"])
+MAX_KEYS, MAX_DEPTH = 200, 6
+
+
+def _too_big(value, depth=1, counter=None):
+    """True bila JSON melebihi batas jumlah kunci atau kedalaman."""
+    counter = counter if counter is not None else [0]
+    if depth > MAX_DEPTH:
+        return True
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    if isinstance(value, dict):
+        counter[0] += len(value)
+    return counter[0] > MAX_KEYS or any(_too_big(v, depth + 1, counter) for v in items)
 
 
 def _alternatives(store, alt_ids):
@@ -138,11 +147,15 @@ def diagnosis_router(json_body):
         if row is None:
             raise ApiError(404, "diagnosis_not_found", "Diagnosis tidak ditemukan.")
         if row["payload"]["job_status"] in ("queued", "running"):
-            row = process_diagnosis(store, diagnosis_id)  # pemulihan setelah restart pekerja
+            row = process_diagnosis(store, diagnosis_id)  # klaim atomik; running dalam lease: no-op
         payload = row["payload"]
         if payload["job_status"] == "failed":
             raise ApiError(500, "diagnosis_failed", "Diagnosis gagal dihitung.", run_id=diagnosis_id)
-        return _json(payload["result"])
+        if payload["job_status"] != "done":
+            return _json({"run_id": diagnosis_id, "status": payload["job_status"], "idempotent_replay": False},
+                         status=202)
+        result = payload["result"]
+        return _json(suppress_public(result) if role_of(request) in PUBLIC_ROLES else result)
 
     @router.post("/site-comparisons")
     async def site_comparisons(request: Request):
@@ -186,7 +199,7 @@ def diagnosis_router(json_body):
                     "panel_b_reason": None if shown_b else (preference["reason_codes"] or ["disembunyikan"])[0]}
         digest = request_hash(body)
         store.idempotent("site_comparison", slug("banding", digest), digest, lambda: response)
-        return _json(response)
+        return _json(suppress_public(response) if role_of(request) in PUBLIC_ROLES else response)
 
     @router.post("/housing-checks")
     async def housing_checks(request: Request):
@@ -232,6 +245,9 @@ def diagnosis_router(json_body):
         body = await json_body(request)
         if not isinstance(body, dict) or not isinstance(body.get("version_id"), str) or not body["version_id"]:
             raise ApiError(422, "invalid_input", "Isian tidak sah.", {"version_id": "wajib"})
+        if _too_big(body):
+            raise ApiError(422, "invalid_input", "Isian tidak sah.",
+                           {"$": f"maksimal {MAX_KEYS} kunci dan kedalaman {MAX_DEPTH}"})
         digest = request_hash(body)
         row, _ = v4_store(request).idempotent("site_version", f"{run_id}:{body['version_id']}", digest,
                                               lambda: body)
@@ -247,6 +263,7 @@ def diagnosis_router(json_body):
             if row is None:
                 raise ApiError(404, "version_not_found", "Versi tapak tidak ditemukan.", {name: version})
             rows.append(row["payload"])
-        return _json({"run_id": run_id, "before": before, "after": after, "report": diff_versions(*rows)})
+        out = {"run_id": run_id, "before": before, "after": after, "report": diff_versions(*rows)}
+        return _json(suppress_public(out) if role_of(request) in PUBLIC_ROLES else out)
 
     return router
