@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Scale } from "lucide-react";
 import {
-  KIND_LABEL, WRITE_ROLES, apiPost, indicatorLabel, num, reasonLabel, rupiah, useResource,
+  KIND_LABEL, WRITE_ROLES, affectedText, apiPost, indicatorLabel, num, reasonLabel, rupiah, useResource,
   type Alternative, type PreferenceName, type Role, type SiteComparisonResponse, type ToleranceSet,
 } from "../v4-api";
 import { Chip, ErrorBox, Loading, NotAvailable, PageHead, RolePicker, Scroller, SyntheticBanner, type Tone } from "../parts";
@@ -18,7 +18,7 @@ const DEFAULT_ALTS = ["alt-a-sintetis", "alt-b-sintetis"];
 const unitHint: Record<string, string> = { additional_people_served: "warga", travel_time_saving_min: "menit" };
 
 export function SiteWorkspace() {
-  const [form, setForm] = useState({ alts: DEFAULT_ALTS.join(", "), people: "10", minutes: "2", limit: "0", agreedBy: "fixture-sintetis", role: "perencana" as Role });
+  const [form, setForm] = useState({ alts: DEFAULT_ALTS.join(", "), people: "10", minutes: "2", limit: "0", agreedBy: "", role: "perencana" as Role });
   // ?alt_ids=a,b mengisi kode pilihan dari diagnosis nyata (kode di mock hanya contoh sintetis).
   useEffect(() => {
     const given = new URLSearchParams(window.location.search).get("alt_ids");
@@ -43,10 +43,10 @@ export function SiteWorkspace() {
       <form className="k4-panel" aria-label="Toleransi perbandingan" onSubmit={event => { event.preventDefault(); setSubmitted(form); }}>
         <div className="k4-form">
           <label>Kode pilihan (pisahkan koma)<input value={form.alts} onChange={e => setForm({ ...form, alts: e.currentTarget.value })} required /></label>
-          <label>Toleransi warga terlayani<input type="number" min={0} step="any" value={form.people} onChange={e => setForm({ ...form, people: e.currentTarget.value })} required /></label>
-          <label>Toleransi waktu tempuh (menit)<input type="number" min={0} step="any" value={form.minutes} onChange={e => setForm({ ...form, minutes: e.currentTarget.value })} required /></label>
-          <label>Batas dampak kelompok rentan (fraksi)<input type="number" step="any" value={form.limit} onChange={e => setForm({ ...form, limit: e.currentTarget.value })} required /></label>
-          <label>Disepakati oleh (kosong = usulan)<input value={form.agreedBy} onChange={e => setForm({ ...form, agreedBy: e.currentTarget.value })} /></label>
+          <label>Toleransi warga terlayani<small className="k4-hint">Selisih warga tambahan terlayani yang masih dianggap setara. Nilai awal 10 adalah usulan contoh.</small><input type="number" min={0} step="any" value={form.people} onChange={e => setForm({ ...form, people: e.currentTarget.value })} required /></label>
+          <label>Toleransi waktu tempuh (menit)<small className="k4-hint">Selisih penghematan waktu tempuh yang masih dianggap setara. Nilai awal 2 adalah usulan contoh.</small><input type="number" min={0} step="any" value={form.minutes} onChange={e => setForm({ ...form, minutes: e.currentTarget.value })} required /></label>
+          <label>Batas dampak kelompok rentan (fraksi 0–1)<small className="k4-hint">Bagian dampak tambahan yang boleh ditanggung kelompok rentan; 0 berarti tidak boleh ada dampak tambahan.</small><input type="number" step="any" value={form.limit} onChange={e => setForm({ ...form, limit: e.currentTarget.value })} required /></label>
+          <label>Disepakati oleh (kosong = usulan)<small className="k4-hint">Isi hanya bila toleransi di atas sudah disepakati pihak berwenang. Kosong: hasil berlabel usulan dan paling jauh &ldquo;perlu ditelaah&rdquo;.</small><input value={form.agreedBy} onChange={e => setForm({ ...form, agreedBy: e.currentTarget.value })} /></label>
           <RolePicker value={form.role} roles={WRITE_ROLES} onChange={role => setForm({ ...form, role })} />
           <button type="submit" className="k4-primary" disabled={result.state.phase === "loading"}><Scale size={15} aria-hidden="true" /> Bandingkan</button>
         </div>
@@ -54,15 +54,15 @@ export function SiteWorkspace() {
       </form>
       {result.state.phase === "loading" && <section className="k4-panel" data-state="loading" aria-label="Perbandingan"><Loading what="perbandingan tapak" /></section>}
       {result.state.phase === "error" && <>
-        <ErrorBox error={result.state.error} onRetry={result.reload} what="Perbandingan tapak" />
+        <ErrorBox error={result.state.error} onRetry={result.reload} what="Perbandingan tapak" roles={WRITE_ROLES} />
         {result.state.error.code === "alternative_not_found" && <p className="k4-meta" data-testid="petunjuk-opsi">Kode pilihan belum ada di layanan. Jalankan diagnosis yang menghasilkan pilihan intervensi, lalu buka halaman ini dengan ?alt_ids=kode1,kode2 atau isi kolom kode di atas.</p>}
       </>}
-      {result.state.phase === "ok" && <Comparison r={result.state.data} tolerance={{ people: Number(submitted.people), minutes: Number(submitted.minutes) }} />}
+      {result.state.phase === "ok" && <Comparison r={result.state.data} agreed={submitted.agreedBy.trim() !== ""} tolerance={{ people: Number(submitted.people), minutes: Number(submitted.minutes) }} />}
     </div>
   );
 }
 
-function Comparison({ r, tolerance }: { r: SiteComparisonResponse; tolerance: { people: number; minutes: number } }) {
+function Comparison({ r, tolerance, agreed }: { r: SiteComparisonResponse; tolerance: { people: number; minutes: number }; agreed: boolean }) {
   const p = r.preference;
   const info = PREFERENCE[p.result];
   const illustrative = [...r.a_group, ...r.b_group].length > 0 || p.label !== null;
@@ -70,10 +70,11 @@ function Comparison({ r, tolerance }: { r: SiteComparisonResponse; tolerance: { 
     <>
       {illustrative && <SyntheticBanner>Pilihan pada halaman ini berasal dari fixture sintetis atau usulan; bukan rekomendasi keputusan.</SyntheticBanner>}
       <section className="k4-result" data-result={p.result} data-testid="hasil-preferensi" aria-labelledby="pref-h">
-        <h2 id="pref-h">Hasil preferensi: {info.title} <span className="k4-meta">({p.result})</span></h2>
+        <h2 id="pref-h">Hasil preferensi: {info.title}</h2>
         <p>{info.text}</p>
         <div className="k4-row">
           <Chip tone={info.tone}>{info.title}</Chip>
+          {!agreed && <Chip tone="warn">Toleransi usulan, belum disepakati</Chip>}
           {p.label && <Chip tone="warn">{p.label}</Chip>}
           <Chip tone={p.a_shown ? "ok" : "na"}>A {p.a_shown ? "ditampilkan" : "disembunyikan"}</Chip>
           <Chip tone={p.b_shown ? "ok" : "na"}>B {p.b_shown ? "ditampilkan" : "tidak ditampilkan"}</Chip>
@@ -120,12 +121,13 @@ function Panel({ title, group, empty, reason }: { title: string; group: Alternat
       {group.length === 0 ? <p data-testid="panel-kosong"><NotAvailable>{reason ?? empty}</NotAvailable></p> : group.map(o => (
         <article key={o.alt_id} className="k4-card">
           <h3>{KIND_LABEL[o.kind]}</h3>
+          {o.kind === "tanpa_proyek" && <p className="k4-meta" data-testid="catatan-baseline">Bernilai nol karena tanpa proyek (baseline), bukan data kosong.</p>}
           <p className="k4-meta">{o.alt_id}{o.site_candidate_id ? " · tapak " + o.site_candidate_id : ""}</p>
           <p><Chip tone={o.relocation === "tanpa" ? "ok" : "warn"}>{o.relocation === "tanpa" ? "Tanpa relokasi" : "Berpotensi relokasi"}</Chip></p>
           <dl className="k4-dl">
             {Object.entries(o.costs).map(([k, v]) => <div key={"c" + k} style={{ display: "contents" }}><dt>{indicatorLabel(k)}</dt><dd>{rupiah(v) ?? <NotAvailable>belum tersedia</NotAvailable>}</dd></div>)}
             {Object.entries(o.benefits).map(([k, v]) => <div key={"b" + k} style={{ display: "contents" }}><dt>{indicatorLabel(k)}</dt><dd>{v === null ? <NotAvailable>belum tersedia</NotAvailable> : num(v, 1) + " " + (unitHint[k] ?? "")}</dd></div>)}
-            {o.affected && <><dt>Terdampak</dt><dd>{o.affected.households} rumah tangga · {o.affected.tenants} penyewa · {o.affected.businesses} usaha (per {o.affected.as_of})</dd></>}
+            {o.affected && <><dt>Terdampak</dt><dd>{affectedText(o.affected)}</dd></>}
           </dl>
           {o.excluded_reasons.length > 0 && <p className="k4-meta">Dikeluarkan karena: {o.excluded_reasons.map(reasonLabel).join(", ")}</p>}
         </article>

@@ -173,7 +173,8 @@ test.describe("Perbandingan tapak", () => {
     await page.goto("/atlas/simulasi/diagnosis/tapak");
     const result = page.getByTestId("hasil-preferensi");
     await expect(result).toContainText("Dahulukan A");
-    await expect(result).toContainText("DAHULUKAN_A");
+    await expect(result).toHaveAttribute("data-result", "DAHULUKAN_A");
+    await expect(result).not.toContainText("DAHULUKAN_A");
     await expect(result.getByTestId("alasan")).toBeVisible();
     await expect(result).toContainText("Dalam toleransi");
     await expect(page.getByTestId("panel-a")).toContainText("Pakai aset tersedia");

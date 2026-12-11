@@ -47,7 +47,7 @@ export function HousingWorkspace() {
       </form>
       {result.state.phase === "loading" && <section className="k4-panel" data-state="loading" aria-label="Pemeriksaan"><Loading what="pemeriksaan hunian" /></section>}
       {result.state.phase === "error" && <>
-        <ErrorBox error={result.state.error} onRetry={result.reload} what="Pemeriksaan hunian" />
+        <ErrorBox error={result.state.error} onRetry={result.reload} what="Pemeriksaan hunian" roles={HOUSING_ROLES} />
         {result.state.error.code === "alternative_not_found" && <p className="k4-meta">Pilihan intervensi {altId} belum ada di layanan; buka halaman ini dengan ?alt_id=kode dari hasil diagnosis.</p>}
       </>}
       {result.state.phase === "ok" && <Outcome r={result.state.data} candidates={candidates} />}

@@ -4,7 +4,7 @@ import { Info, Play } from "lucide-react";
 import {
   CAUSE_LABEL, DEFAULT_POLICY_VERSION, DEFAULT_RULE_VERSION, DEFAULT_SNAPSHOT, DEFAULT_ZONE, WRITE_ROLES, KIND_LABEL, QUALITY_LABEL, RESULT_LABEL,
   apiGet, familyLabel, indicatorLabel, num, reasonLabel, rupiah, resolveSnapshot, runDiagnosis, useResource, withSnapshot,
-  type Alternative, type Cause, type Role, type DataQuality, type Diagnosis, type FacilitiesResponse, type Family, type Gap, type PriorityEntry,
+  affectedText, type Alternative, type Cause, type Role, type DataQuality, type Diagnosis, type FacilitiesResponse, type Family, type Gap, type PriorityEntry,
 } from "./v4-api";
 import { Chip, ErrorBox, Loading, NotAvailable, PageHead, PartialNotice, RolePicker, Scroller, SyntheticBanner, type Tone } from "./parts";
 
@@ -34,10 +34,14 @@ const valueOf = (indicator: IndicatorId, gap: Gap, entry: PriorityEntry | undefi
   indicator === "score" ? (entry?.score ?? null) : gap[indicator];
 const dqTone = (q: DataQuality): Tone => (q === "terverifikasi" ? "ok" : q === "diestimasi" ? "warn" : q === "sintetis" ? "synthetic" : "na");
 
+// Format kode administrasi Kendal; layanan tetap sumber kebenaran terakhir.
+const zoneError = (zone: string) => (/^33\.24\.\d{2}(\.\d{4})?$/.test(zone.trim()) ? null : "Kode zona tidak sah. Gunakan format 33.24.KK (kecamatan) atau 33.24.KK.DDDD (desa), mis. 33.24.01.2001.");
+
 function bins(values: number[]) {
+  const empty = values.length === 0;
   const max = Math.max(1e-9, ...values);
   const edges = [0, max / 4, max / 2, (3 * max) / 4, max];
-  return { edges, index: (v: number) => Math.min(3, Math.max(0, Math.floor((v / max) * 4 - 1e-9))) };
+  return { empty, edges, index: (v: number) => Math.min(3, Math.max(0, Math.floor((v / max) * 4 - 1e-9))) };
 }
 
 export function DiagnosisWorkspace() {
@@ -47,6 +51,7 @@ export function DiagnosisWorkspace() {
   const [zoneFilter, setZoneFilter] = useState("semua");
   const [selected, setSelected] = useState<string | null>(null);
   const [demoSnapshot, setDemoSnapshot] = useState(false);
+  const [zoneTouched, setZoneTouched] = useState(false);
 
   // Snapshot nyata ditentukan server (coverage tanpa parameter). Snapshot sintetis hanya lewat pilihan demo yang berlabel.
   const snap = useResource(resolveSnapshot, "snapshot");
@@ -63,9 +68,10 @@ export function DiagnosisWorkspace() {
     <div className="k4-root" id="k4-root" data-testid="halaman-diagnosis">
       <PageHead active="/atlas/simulasi/diagnosis" title="Diagnosis kesenjangan dan prioritas" lead="Peta dan tabel menampilkan indikator yang sama: pilih indikator dan legenda serta satuan ikut berubah. Penyebab, pilihan intervensi dan konsekuensi bila ditunda tercantum untuk tiap zona." />
       <PartialNotice failed={failed} />
-      <form className="k4-panel" onSubmit={event => { event.preventDefault(); setSubmitted(form); setSelected(null); setZoneFilter("semua"); }} aria-label="Parameter diagnosis">
+      <form className="k4-panel" noValidate onSubmit={event => { event.preventDefault(); if (zoneError(form.zone)) { setZoneTouched(true); return; } setZoneTouched(false); setSubmitted(form); setSelected(null); setZoneFilter("semua"); }} aria-label="Parameter diagnosis">
         <div className="k4-form">
-          <label>Zona (kode administrasi)<input value={form.zone} onChange={e => setForm({ ...form, zone: e.currentTarget.value })} required /></label>
+          <label>Zona (kode administrasi)<input value={form.zone} onChange={e => setForm({ ...form, zone: e.currentTarget.value })} aria-invalid={zoneTouched && zoneError(form.zone) !== null} aria-describedby="zona-bantuan" data-testid="zona" />
+            <small id="zona-bantuan" className="k4-hint" role={zoneTouched && zoneError(form.zone) ? "alert" : undefined} data-testid="zona-bantuan">{zoneTouched && zoneError(form.zone) ? zoneError(form.zone) : "Format 33.24.KK (kecamatan) atau 33.24.KK.DDDD (desa), mis. 33.24.01.2001."}</small></label>
           <label>Keluarga layanan<select value={form.family} onChange={e => setForm({ ...form, family: e.currentTarget.value as Family })}>{FAMILIES.map(f => <option key={f} value={f}>{familyLabel(f)}</option>)}</select></label>
           <label>Moda akses<select value={form.access} onChange={e => setForm({ ...form, access: e.currentTarget.value })}>{MODES.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
           <label>Mode<select value={form.mode} onChange={e => setForm({ ...form, mode: e.currentTarget.value as "demo" | "keputusan" })}><option value="demo">Demo (ilustratif)</option><option value="keputusan">Keputusan</option></select></label>
@@ -84,7 +90,7 @@ export function DiagnosisWorkspace() {
       )}
       {demoSnapshot && <SyntheticBanner>Snapshot sintetis {DEFAULT_SNAPSHOT} dipakai sebagai contoh demo, bukan data Kendal nyata.</SyntheticBanner>}
       {snapshotId && diagnosis.state.phase === "loading" && <section className="k4-panel" data-state="loading" aria-label="Diagnosis"><Loading what="diagnosis (menunggu proses selesai)" /></section>}
-      {snapshotId && diagnosis.state.phase === "error" && <ErrorBox error={diagnosis.state.error} onRetry={diagnosis.reload} what="Diagnosis" />}
+      {snapshotId && diagnosis.state.phase === "error" && <ErrorBox error={diagnosis.state.error} onRetry={diagnosis.reload} what="Diagnosis" roles={WRITE_ROLES} />}
       {snapshotId && diagnosis.state.phase === "ok" && (
         <Result d={diagnosis.state.data} indicator={indicator} setIndicator={setIndicator} zoneFilter={zoneFilter} setZoneFilter={setZoneFilter}
           selected={selected} setSelected={setSelected} facilities={facilities.state.phase === "ok" ? facilities.state.data : null} />
@@ -120,7 +126,7 @@ function Result({ d, indicator, setIndicator, zoneFilter, setZoneFilter, selecte
 
   return (
     <>
-      {synthetic && <SyntheticBanner>{d.mode === "demo" ? "Mode demo: " : ""}status hasil: {RESULT_LABEL[d.status]}; kualitas data: {QUALITY_LABEL[d.data_quality]}. Jangan dipakai sebagai dasar keputusan.</SyntheticBanner>}
+      {synthetic && <SyntheticBanner>{d.mode === "demo" ? "Mode demo. " : ""}Nyata: inventaris fasilitas dari snapshot {d.snapshot_id} (belum dicek di lapangan). Ilustratif: parameter, aturan dan hasil diagnosis ini (status {RESULT_LABEL[d.status]}; kualitas data {QUALITY_LABEL[d.data_quality]}). Jangan dipakai sebagai dasar keputusan.</SyntheticBanner>}
       {d.status === "missing_input" && (
         <div className="k4-partial" role="status" data-testid="belum-dihitung">
           <Info size={18} aria-hidden="true" />
@@ -147,7 +153,7 @@ function Result({ d, indicator, setIndicator, zoneFilter, setZoneFilter, selecte
           <div className="k4-map-wrap">
             <ZoneMap rows={shown} coords={coords} scale={scale} unit={unit.text} selected={selectedZone} onSelect={setSelected} label={meta.label} />
             <ul className="k4-legend" aria-label={"Legenda " + meta.label + ", satuan " + unit.text} data-testid="legenda">
-              {SHADES.map((color, i) => <li key={color}><span className="k4-swatch" style={{ background: color }} aria-hidden="true" />{num(scale.edges[i], 1)}–{num(scale.edges[i + 1], 1)}</li>)}
+              {scale.empty ? <li data-testid="legenda-kosong"><strong>Belum tersedia:</strong> tidak ada nilai terhitung untuk indikator ini (bukan nol).</li> : SHADES.map((color, i) => <li key={color}><span className="k4-swatch" style={{ background: color }} aria-hidden="true" />{num(scale.edges[i], 1)}–{num(scale.edges[i + 1], 1)}</li>)}
               <li><span className="k4-swatch k4-hatch" aria-hidden="true" />Belum tersedia (bukan nol)</li>
               <li>Satuan: {unit.text}</li>
             </ul>
@@ -228,12 +234,14 @@ function ZoneMap({ rows, coords, scale, unit, selected, onSelect, label }: {
           const text = r.value === null ? "belum tersedia" : num(r.value, 1) + " " + unit;
           const active = selected === r.gap.zone_id;
           return (
-            <g key={r.key} role="button" tabIndex={0} aria-pressed={active} aria-label={`Zona ${r.gap.zone_id}, ${label}: ${text}`} data-testid="titik-zona"
-              onClick={() => onSelect(r.gap.zone_id)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(r.gap.zone_id); } }}
-              transform={`translate(${x(c.lon)},${y(c.lat)})`}>
-              <circle className="k4-ring" r={26} fill={cls < 0 ? "url(#hatch)" : SHADES[cls]} stroke={active ? "#b45309" : "#13222a"} strokeWidth={active ? 4 : 2} />
-              <text x={0} y={5} textAnchor="middle" style={{ fill: cls < 0 ? "#13222a" : SHADE_TEXT[cls] }}>{r.value === null ? "n/a" : num(r.value, 0)}</text>
-              <text x={0} y={46} textAnchor="middle">{r.gap.zone_id}</text>
+            <g key={r.key} transform={`translate(${x(c.lon)},${y(c.lat)})`}>
+              <g role="button" tabIndex={0} aria-pressed={active} aria-label={`Zona ${r.gap.zone_id}, ${label}: ${text}`} data-testid="titik-zona"
+                onClick={() => onSelect(r.gap.zone_id)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(r.gap.zone_id); } }}>
+                <circle className="k4-ring" r={26} fill={cls < 0 ? "url(#hatch)" : SHADES[cls]} stroke={active ? "#b45309" : "#13222a"} strokeWidth={active ? 4 : 2} />
+              </g>
+              {/* Teks pada peta hanya penanda visual; nama aksesibel ada pada tombol di atas, nilai lengkap di tabel padanan. */}
+              <text aria-hidden="true" pointerEvents="none" x={0} y={5} textAnchor="middle" style={{ fill: cls < 0 ? "#13222a" : SHADE_TEXT[cls] }}>{r.value === null ? "n/a" : num(r.value, 0)}</text>
+              <text aria-hidden="true" pointerEvents="none" x={0} y={46} textAnchor="middle">{r.gap.zone_id}</text>
             </g>
           );
         })}
@@ -278,12 +286,13 @@ function OptionView({ o }: { o: Alternative }) {
   return (
     <>
       <h3>{KIND_LABEL[o.kind]}</h3>
+      {o.kind === "tanpa_proyek" && <p className="k4-meta" data-testid="catatan-baseline">Bernilai nol karena tanpa proyek (baseline), bukan data kosong.</p>}
       <p className="k4-meta">{o.alt_id}{o.site_candidate_id ? " · tapak " + o.site_candidate_id : ""}</p>
       <p><Chip tone={o.relocation === "tanpa" ? "ok" : "warn"}>{o.relocation === "tanpa" ? "Tanpa relokasi" : "Berpotensi relokasi"}</Chip></p>
       <dl className="k4-dl">
         {Object.entries(o.costs).map(([k, v]) => <Fragment key={"c" + k}><dt>{indicatorLabel(k)}</dt><dd>{rupiah(v) ?? <NotAvailable>belum tersedia</NotAvailable>}</dd></Fragment>)}
         {Object.entries(o.benefits).map(([k, v]) => <Fragment key={"b" + k}><dt>{indicatorLabel(k)}</dt><dd>{v === null ? <NotAvailable>belum tersedia</NotAvailable> : num(v, 1)}</dd></Fragment>)}
-        {o.affected && <><dt>Terdampak</dt><dd>{o.affected.households} rumah tangga (per {o.affected.as_of})</dd></>}
+        {o.affected && <><dt>Terdampak</dt><dd>{affectedText(o.affected)}</dd></>}
       </dl>
       {o.excluded_reasons.length > 0 && <p className="k4-meta">Dikeluarkan karena: {o.excluded_reasons.map(reasonLabel).join(", ")}</p>}
     </>

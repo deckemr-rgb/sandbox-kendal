@@ -5,7 +5,7 @@ import {
   apiGet, familyLabel, num, reasonLabel, supportLabel, useResource, withSnapshot,
   type CatalogResponse, type CoverageCell, type CoverageColumn, type CoverageResponse, type CoverageRow, type FacilitiesResponse, type FacilityDetail, type Family, type ServiceUnit,
 } from "../diagnosis/v4-api";
-import { Chip, NotAvailable, PageHead, PartialNotice, Scroller, Section, SyntheticBanner, type Tone } from "../diagnosis/parts";
+import { Chip, InfoNote, NotAvailable, PageHead, PartialNotice, Scroller, Section, SyntheticBanner, type Tone } from "../diagnosis/parts";
 
 const PAGE = 12;
 const FAMILY_ORDER: Family[] = ["pendidikan", "kesehatan", "pasar_rakyat", "pemerintahan", "pelayanan_sosial", "budaya", "olahraga", "keselamatan", "kebencanaan", "transportasi", "utilitas", "rth"];
@@ -41,6 +41,7 @@ export function DataWorkspace() {
     <div className="k4-root" id="k4-root" data-testid="halaman-data">
       <PageHead active="/atlas/simulasi/data" title="Data dan cakupan fasilitas" lead="Katalog 12 keluarga layanan, cakupan data per subjenis, dan registri fasilitas. Setiap sel yang kosong menyebut alasannya; kosong tidak pernah ditulis sebagai nol." />
       <PartialNotice failed={failed} />
+      <InfoNote testId="catatan-status"><strong>Apa yang nyata:</strong> inventaris fasilitas berasal dari sumber terbuka dan belum dicek di lapangan. <strong>Arti status:</strong> Teramati = tercatat langsung di sumber; Diestimasi = diturunkan atau dihitung; Asumsi = belum diverifikasi lapangan. Hanya baris berlabel &ldquo;Sintetis (ilustratif)&rdquo; yang berupa contoh demo.</InfoNote>
       {synthetic && <SyntheticBanner>Cakupan di bawah memuat baris berkelas bukti sintetis (fixture); angka bukan hasil pengumpulan data nyata.</SyntheticBanner>}
 
       <Section id="katalog" title="Katalog 12 keluarga layanan" state={catalog.state} reload={catalog.reload}>

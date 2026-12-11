@@ -103,6 +103,9 @@ export class ApiError extends Error {
   }
 }
 
+// Pesan galat dari layanan: satu baris, tanpa jejak tumpukan, dibatasi panjangnya.
+const clean = (message: unknown) => (typeof message === "string" && message.trim() ? message.split(/\r?\n/)[0].replace(/[A-Za-z]:[\\/][^\s]*/g, "").trim().slice(0, 240) || null : null);
+
 async function request<T>(method: "GET" | "POST", path: string, body: unknown, signal?: AbortSignal, role?: Role): Promise<T> {
   let response: Response;
   try {
@@ -120,7 +123,7 @@ async function request<T>(method: "GET" | "POST", path: string, body: unknown, s
   try { payload = text ? JSON.parse(text) : null; } catch { payload = null; }
   if (!response.ok) {
     const envelope = (payload ?? {}) as { code?: string; message?: string; fields?: Record<string, string>; run_id?: string | null };
-    throw new ApiError(envelope.message ?? "Permintaan gagal (" + response.status + ").", envelope.code ?? "http_" + response.status, response.status, envelope.fields ?? {}, envelope.run_id ?? null);
+    throw new ApiError(clean(envelope.message) ?? (response.status >= 500 ? "Layanan sedang mengalami gangguan (HTTP " + response.status + "). Coba lagi beberapa saat lagi." : "Permintaan gagal (HTTP " + response.status + ")."), envelope.code ?? "http_" + response.status, response.status, envelope.fields ?? {}, envelope.run_id ?? null);
   }
   if (payload === null) throw new ApiError("Respons layanan kosong atau bukan JSON.", "respons_tidak_sah", response.status);
   return payload as T;
@@ -227,5 +230,11 @@ export function rupiah(value: string | null | undefined) {
   if (Math.abs(n) >= 1e9) return "Rp" + nf(2).format(n / 1e9) + " miliar";
   if (Math.abs(n) >= 1e6) return "Rp" + nf(1).format(n / 1e6) + " juta";
   return "Rp" + nf(0).format(n);
+}
+// Hitungan kosong bukan nol: tanpa sumber tercatat, angka 0 dibaca "tidak diketahui".
+export function affectedText(a: Affected) {
+  const known = a.source_ids.length > 0;
+  const count = (value: number, label: string) => (value === 0 && !known ? label + " tidak diketahui" : value + " " + label);
+  return [a.households + " rumah tangga" + (known ? "" : " (perkiraan, sumber belum tercatat)"), count(a.tenants, "penyewa"), count(a.businesses, "usaha")].join(" · ") + " (per " + a.as_of + ")";
 }
 export const indicatorLabel = (id: string) => INDICATOR_LABEL[id] ?? humanize(id);
