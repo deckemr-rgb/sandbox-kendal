@@ -92,7 +92,7 @@ def _run(**evidence):
     }
 
 
-GOOD = {"budget_ceiling": {"value": "15000000000", "price_year": 2026, "source": "dokumen anggaran uji"},
+GOOD = {"budget_ceiling": {"value": "15000000000", "price_year": 2026, "source": "dokumen anggaran uji", "evidence_class": "official"},
         "financial_feasibility": "computed", "vulnerable_route_verified": True}
 FOLLOW = [{"owner": "Bappeda uji", "due": "2027-01-31"}]
 
@@ -106,7 +106,8 @@ def test_sheet_valid_schema_and_aggregate_only():
     assert schema_errors("DecisionSheet", sheet) == {}
     assert sheet["status"] == "pertimbangkan_penganggaran" and sheet["mode"] == "keputusan"
     assert sheet["realization_plan"] and decision.banner(sheet) is None
-    assert any("rumah tangga" in p and "18" in p for p in sheet["affected_parties"])
+    assert any("rumah tangga" in p and "lihat agregat" in p for p in sheet["affected_parties"])
+    assert sheet["options"][1]["affected"]["households"] == 18
     assert all(a["alt_id"] for a in sheet["options"]) and sheet["authority"]
 
 
@@ -121,7 +122,7 @@ def test_default_theta_is_missing_so_operational_comparison_cannot_activate():
 
 
 def test_synthetic_budget_source_makes_sheet_illustrative_with_banner():
-    inputs = dict(GOOD, budget_ceiling={"value": "15000000000", "price_year": 2026, "source": "sintetis"})
+    inputs = dict(GOOD, budget_ceiling={"value": "15000000000", "price_year": 2026, "source": "sintetis", "evidence_class": "synthetic"})
     sheet = _sheet(inputs=inputs)
     assert sheet["mode"] == "illustrative" and sheet["status"] == "verifikasi_lapangan"
     assert sheet["illustrative_reasons"] and decision.banner(sheet).startswith("ILUSTRATIF")
@@ -195,7 +196,7 @@ def test_review_does_not_carry_over_and_revisions_are_ordered():
 
 
 def test_illustrative_sheet_cannot_be_raised_above_verifikasi_lapangan_by_review():
-    inputs = dict(GOOD, budget_ceiling={"value": "15000000000", "price_year": 2026, "source": "sintetis"})
+    inputs = dict(GOOD, budget_ceiling={"value": "15000000000", "price_year": 2026, "source": "sintetis", "evidence_class": "synthetic"})
     sheet = _sheet(inputs=inputs)
     review = decision.make_review(sheet, "penelaah", "ubah_status", "x", "2026-12-11T10:00:00+07:00", "tinjau-4", 1)
     with pytest.raises(ValueError):
@@ -210,3 +211,54 @@ def test_realization_record_shape_and_comparison():
     assert decision.compare_realization(record) is None
     done = dict(record, realized="270")
     assert decision.compare_realization(done) == {"difference": "-30", "ratio": "0.9"}
+
+
+@pytest.mark.parametrize("small", [1, 2, 3, 4])
+def test_small_counts_appear_only_in_options_affected(small):
+    import json
+    import re
+    run = _run()
+    aggregate = run["alternatives"][1]["affected"]
+    for key in ("households", "tenants", "owners", "businesses", "local_services", "livelihood_networks"):
+        aggregate[key] = small
+    sheet = _sheet(run)
+    assert sheet["options"][1]["affected"]["households"] == small
+    stripped = copy.deepcopy(sheet)
+    for option in stripped["options"]:
+        option.pop("affected", None)
+    text = json.dumps(stripped, ensure_ascii=False).replace("2026-12-11", "")
+    labels = r"(rumah tangga|penyewa|pemilik|usaha|layanan lokal|jejaring penghidupan)"
+    assert not re.search(labels + r'[^"]{0,80}\b' + str(small) + r"\b", text)
+    assert not any(re.search(r"\d", p.replace("2026-12-11", "")) for p in sheet["affected_parties"])
+
+
+@pytest.mark.parametrize("source", ["asumsi analis (belum ada dokumen)", "perkiraan kasar", "dugaan", "draft usulan OPD",
+                                    "dokumen anggaran resmi"])
+@pytest.mark.parametrize("kelas", [None, "assumption", "estimated", "imputed", "synthetic", "bebas", 7, "observation_x"])
+def test_budget_class_only_from_explicit_field_never_from_source_text(source, kelas):
+    ceiling = {"value": "15000000000", "price_year": 2026, "source": source}
+    if kelas is not None:
+        ceiling["evidence_class"] = kelas
+    sheet = _sheet(inputs=dict(GOOD, budget_ceiling=ceiling))
+    assert sheet["status"] == "verifikasi_lapangan" and sheet["mode"] == "illustrative"
+    assert sheet["blockers"] == ["budget"] and sheet["illustrative_reasons"]
+
+
+def test_budget_without_explicit_class_states_kelas_bukti_tidak_tegas():
+    ceiling = {"value": "15000000000", "price_year": 2026, "source": "dokumen anggaran resmi"}
+    sheet = _sheet(inputs=dict(GOOD, budget_ceiling=ceiling))
+    assert any("kelas_bukti_tidak_tegas" in r for r in sheet["illustrative_reasons"])
+
+
+@pytest.mark.parametrize("kelas", ["observation", "official", "survey"])
+def test_budget_explicit_observed_class_allows_decision_mode(kelas):
+    ceiling = dict(GOOD["budget_ceiling"], evidence_class=kelas)
+    sheet = _sheet(inputs=dict(GOOD, budget_ceiling=ceiling))
+    assert (sheet["status"], sheet["mode"]) == ("pertimbangkan_penganggaran", "keputusan")
+
+
+def test_vulnerable_route_class_absent_is_not_assumed_observation():
+    run = _run()
+    del run["evidence"]["vulnerable_route"]
+    sheet = _sheet(run)
+    assert sheet["mode"] == "illustrative" and sheet["blockers"] == ["vulnerable_route"]
