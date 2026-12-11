@@ -24,8 +24,9 @@ def env(tmp_path):
     clock = FakeClock()
     site = serve_all(Site(clock))
     data = tmp_path / "data"
+    # pii_gate=False: fixture berisi data pribadi untuk menguji lapis kedua (normalize); gerbang klien diuji di test_kendal_v4_ks10_rev_privasi.py
     client = HttpClient(data, transport=site.transport, clock=clock.now, sleep=clock.sleep,
-                        allowlist_path=write_allowlist(tmp_path / "allowlist.json"))
+                        allowlist_path=write_allowlist(tmp_path / "allowlist.json"), pii_gate=False)
     return SimpleNamespace(clock=clock, site=site, data=data, client=client, tmp=tmp_path,
                            manifest=tmp_path / "out" / "fasilitas.manifest.json")
 
@@ -238,7 +239,8 @@ def test_host_di_luar_allowlist_atau_ditahan_ditolak_tanpa_permintaan(tmp_path):
     clock, site = FakeClock(), serve_all(Site(FakeClock()))
     allow = write_allowlist(tmp_path / "a.json", hosts=(HOSTS["kemdikbud"], HOSTS["kemenkes"]),
                             modes={HOSTS["kemenkes"]: "ditahan_tos_belum_dibaca"})
-    client = HttpClient(tmp_path / "data", transport=site.transport, clock=clock.now, sleep=clock.sleep, allowlist_path=allow)
+    client = HttpClient(tmp_path / "data", transport=site.transport, clock=clock.now, sleep=clock.sleep, allowlist_path=allow,
+                        pii_gate=False)  # fixture Kemdikbud memuat PII (uji lapis kedua)
     tasks = FasilitasCollector([KemdikbudCollector(client, url=URLS["kemdikbud"]), KemenkesCollector(client, url=URLS["kemenkes"]),
                                 BpjsCollector(client, url=URLS["bpjs"])])
     result = run_collector(tasks, clock=clock.now)

@@ -22,8 +22,9 @@ pytestmark = pytest.mark.usefixtures("no_network")
 def env(tmp_path):
     clock = FakeClock()
     site = serve_all(Site(clock))
+    # pii_gate=False: fixture berisi data pribadi untuk menguji lapis kedua (normalize); gerbang klien diuji di test_kendal_v4_ks10_rev_privasi.py
     client = HttpClient(tmp_path / "data", transport=site.transport, clock=clock.now, sleep=clock.sleep,
-                        allowlist_path=write_allowlist(tmp_path / "allowlist.json"))
+                        allowlist_path=write_allowlist(tmp_path / "allowlist.json"), pii_gate=False)
     geo = make_revc(tmp_path / "geo")
     manifest = tmp_path / "out" / "fasilitas.manifest.json"
 

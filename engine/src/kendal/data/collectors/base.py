@@ -61,6 +61,8 @@ class Status(StrEnum):
     DOMAIN_DITAHAN = "domain_ditahan"
     ALLOWLIST_BELUM_DISETUJUI = "allowlist_belum_disetujui"
     KONTAK_BELUM_DITETAPKAN = "kontak_belum_ditetapkan"
+    # Isi memuat data pribadi: tidak disimpan di mentah/, hanya metadata di karantina/.
+    DITOLAK = "ditolak"
 
 
 USABLE_STATUSES = frozenset({Status.DIAMBIL, Status.TIDAK_BERUBAH})

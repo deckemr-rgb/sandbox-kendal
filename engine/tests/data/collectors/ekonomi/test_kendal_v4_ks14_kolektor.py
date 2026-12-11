@@ -31,8 +31,9 @@ def env(tmp_path):
     paket = buat_paket_bps(tmp_path / "paket")
 
     def jalan(*, transport=None, **kunci):
+        # pii_gate=False: fixture berisi data pribadi untuk menguji lapis kedua (normalize); gerbang klien diuji di test_kendal_v4_ks10_rev_privasi.py
         klien = HttpClient(data, transport=transport or site.transport, clock=clock.now, sleep=clock.sleep,
-                           allowlist_path=kunci.pop("allowlist", allowlist))
+                           allowlist_path=kunci.pop("allowlist", allowlist), pii_gate=False)
         kolektor = EkonomiCollector(klien, paket_bps=kunci.pop("paket_bps", paket.parent),
                                     tugas_jauh=kunci.pop("tugas_jauh", tugas_uji()))
         with klien:

@@ -48,7 +48,8 @@ def env(tmp_path):
 def run(env, items, **kw):
     return jalankan(manifest_path=env.manifest, data_dir=env.data, transport=env.site.transport,
                     allowlist_path=env.allowlist, roots=env.roots, sumber=items, tanpa_url=[],
-                    clock=env.clock.now, sleep=env.clock.sleep, **kw)
+                    clock=env.clock.now, sleep=env.clock.sleep,
+                    **{"pii_gate": False, **kw})  # fixture memuat PII: uji lapis kedua
 
 
 def semua(result):
