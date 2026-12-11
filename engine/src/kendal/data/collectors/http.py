@@ -8,6 +8,18 @@ dan ``sleep`` dapat disuntik agar jeda tidak memperlambat tes.
 
 Yang ditegakkan pada setiap ``HttpClient.get(task)``:
 
+* Allowlist ``contracts/kendal/sumber/allowlist.json`` (jalur dapat disuntik lewat
+  ``allowlist_path``; bawaan relatif ke akar repo, bukan cwd). Allowlist tidak terbaca atau
+  bentuknya rusak = tolak semua (``domain_tidak_diizinkan``, gagal tertutup). Host di luar daftar
+  = ``domain_tidak_diizinkan``; ``proposed_mode`` selain ``boleh_ambil`` atau
+  ``boleh_ambil_setelah_persetujuan`` = ``domain_ditahan``; ``include_subdomains`` dihormati.
+  Setiap lompatan pengalihan (dan pengalihan robots.txt) diperiksa ulang. Semua penolakan tanpa
+  permintaan jaringan dan tercatat di log (termasuk ``proposed_mode``). Pengambilan LANGSUNG
+  (tanpa ``transport`` suntikan) ditolak selama ``approved_by`` null
+  (``allowlist_belum_disetujui``) atau ``user_agent.contact`` null
+  (``kontak_belum_ditetapkan``); transport suntikan (tes) tetap berjalan. User-Agent =
+  ``<user_agent.project> (+<contact>)``, tanpa kontak hanya nama proyek.
+
 * ``robots.txt`` per origin, diambil lewat klien yang sama (jeda, kunci dan log yang sama),
   disimpan di cache dalam proses. Dihormati lewat ``urllib.robotparser``: ``Disallow`` (juga
   ``/api/``) menghasilkan ``dilarang_robots`` TANPA permintaan data. ``robots.txt`` 404 atau
@@ -50,6 +62,7 @@ import email.utils
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import time
 from urllib import robotparser
@@ -74,6 +87,76 @@ _CAPTCHA = re.compile(rb"g-recaptcha|h-captcha|cf-turnstile|cf-challenge|data-si
 _RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)),
              *(f"lpt{i}" for i in range(1, 10))}
 _REDIRECTS = (301, 302, 303, 307, 308)
+
+
+DEFAULT_ALLOWLIST = Path(__file__).resolve().parents[5] / "contracts" / "kendal" / "sumber" / "allowlist.json"
+ALLOWED_MODES = frozenset({"boleh_ambil", "boleh_ambil_setelah_persetujuan"})
+
+
+class Allowlist:
+    """Allowlist domain (``contracts/kendal/sumber/allowlist.json``). Gagal tertutup bila rusak."""
+
+    def __init__(self, data=None, error=None):
+        self.error = error
+        self.approved_by = None
+        self.project = None
+        self.contact = None
+        self._entries = []
+        if error is None:
+            self._parse(data)
+
+    @classmethod
+    def load(cls, path):
+        try:
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return cls(error=type(exc).__name__)
+        return cls(data)
+
+    def _parse(self, data):
+        try:
+            agent, domains = data["user_agent"], data["domains"]
+            project = agent["project"]
+            if not isinstance(project, str) or not project.strip():
+                raise ValueError("project")
+            contact = agent.get("contact")
+            if contact is not None and (not isinstance(contact, str) or not contact.strip()):
+                raise ValueError("contact")
+            entries = []
+            for row in domains:
+                host = row["host"]
+                if not isinstance(host, str) or not host.strip():
+                    raise ValueError("host")
+                entries.append({**row, "host": host.strip().lower(),
+                                "include_subdomains": row.get("include_subdomains") is True})
+            approved = data.get("approved_by")
+        except (KeyError, TypeError, AttributeError, ValueError) as exc:
+            self.error = f"bentuk_tidak_sah:{type(exc).__name__}"
+            return
+        self.project, self.contact = project.strip(), contact.strip() if contact else None
+        self.approved_by = approved.strip() if isinstance(approved, str) and approved.strip() else None
+        self._entries = entries
+
+    def user_agent_string(self):
+        """``Proyek/versi (+kontak)``; hanya nama proyek bila kontak belum ditetapkan."""
+        if self.project is None:
+            return None
+        return f"{self.project} (+{self.contact})" if self.contact else self.project
+
+    def match(self, host):
+        """Entri untuk ``host`` (persis, atau subdomain bila ``include_subdomains``), atau ``None``."""
+        if self.error or not host:
+            return None
+        host = host.lower().rstrip(".")
+        best = None
+        for entry in self._entries:
+            name = entry["host"]
+            if host == name:
+                return entry
+            if entry["include_subdomains"] and host.endswith("." + name):
+                if best is None or len(name) > len(best["host"]):
+                    best = entry
+        return best
 
 
 class _TooBig(Exception):
@@ -142,12 +225,16 @@ class HttpClient:
     """Klien HTTP sinkron yang patuh robots, jeda, kunci domain dan idempotensi."""
 
     def __init__(self, data_dir=None, *, transport=None, limiter=None, clock=time.time,
-                 sleep=time.sleep, user_agent=USER_AGENT, default_delay=DEFAULT_DELAY,
+                 sleep=time.sleep, allowlist_path=None, default_delay=DEFAULT_DELAY,
                  max_bytes=DEFAULT_MAX_BYTES, max_retries=3, backoff_base=5.0,
                  max_backoff=300.0, timeout=30.0, robots_retry_seconds=300.0):
         self.data_dir = resolve_data_dir(data_dir)
         self.clock, self.sleep = clock, sleep
-        self.user_agent = user_agent
+        # Tanpa transport suntikan = pengambilan langsung ke internet (dikenai gerbang persetujuan).
+        self.direct = transport is None
+        self.allowlist = Allowlist.load(DEFAULT_ALLOWLIST if allowlist_path is None else allowlist_path)
+        self.robots_agent = self.allowlist.project or USER_AGENT
+        self.user_agent = self.allowlist.user_agent_string() or USER_AGENT
         self.default_delay = default_delay
         self.max_bytes = max_bytes
         self.max_retries = max_retries
@@ -158,8 +245,40 @@ class HttpClient:
         self._robots = {}
         self._http = httpx.Client(
             transport=transport, follow_redirects=False, trust_env=False, timeout=timeout,
-            headers={"User-Agent": user_agent, "Accept": "*/*"},
+            headers={"User-Agent": self.user_agent, "Accept": "*/*"},
         )
+
+    # -- allowlist ------------------------------------------------------------------------
+
+    def preflight(self):
+        """Gerbang global sebelum permintaan apa pun: ``None`` bila lolos, selain itu ``(Status, detail)``.
+
+        Allowlist tidak terbaca = tolak semua. Pengambilan langsung (tanpa transport suntikan)
+        ditolak selama allowlist belum disetujui atau kontak User-Agent belum ditetapkan.
+        """
+        if self.allowlist.error:
+            return Status.DOMAIN_TIDAK_DIIZINKAN, f"allowlist_tidak_terbaca:{self.allowlist.error}"
+        if self.direct:
+            if not self.allowlist.approved_by:
+                return Status.ALLOWLIST_BELUM_DISETUJUI, "approved_by_null_draf_allowlist"
+            if not self.allowlist.contact:
+                return Status.KONTAK_BELUM_DITETAPKAN, "user_agent_contact_null"
+        return None
+
+    def _host_gate(self, url):
+        """Keputusan allowlist untuk host ``url``: ``None`` bila boleh, selain itu ``(Status, detail, mode)``."""
+        entry = self.allowlist.match(urlsplit(url).hostname)
+        if entry is None:
+            return Status.DOMAIN_TIDAK_DIIZINKAN, "domain_tidak_terdaftar", None
+        mode = entry.get("proposed_mode")
+        if mode not in ALLOWED_MODES:
+            return Status.DOMAIN_DITAHAN, f"domain_ditahan:{mode}", mode
+        return None
+
+    def _gated(self, task, url, status, detail, mode=None):
+        self._log(url=url, status=None, hasil=status.value, robots="tidak_diperiksa",
+                  group=task.group, keterangan=detail, proposed_mode=mode)
+        return self._artifact(task, status, final_url=url, detail=detail)
 
     # -- siklus hidup -------------------------------------------------------------------
 
@@ -175,9 +294,10 @@ class HttpClient:
     # -- log ------------------------------------------------------------------------------
 
     def _log(self, *, url, status, hasil, robots, group="", jeda=None, menunggu=None,
-             percobaan=1, ukuran=None, keterangan=""):
+             percobaan=1, ukuran=None, keterangan="", proposed_mode=None):
         now = self.clock()
         line = {
+            "proposed_mode": proposed_mode,
             "waktu_utc": utc_iso(now), "url": url, "domain": urlsplit(url).hostname,
             "kelompok": group, "metode": "GET", "status": status, "hasil": hasil,
             "robots": robots, "jeda_detik": jeda, "menunggu_detik": menunggu,
@@ -226,6 +346,8 @@ class HttpClient:
                 url = urljoin(url, headers["location"])
                 if _url_problem(url):
                     return retry("robots_pengalihan_tidak_sah")
+                if self._host_gate(url):
+                    return retry("robots_pengalihan_host_tidak_diizinkan")
                 continue
             break
         else:
@@ -234,7 +356,7 @@ class HttpClient:
             parser = robotparser.RobotFileParser()
             parser.parse(body.decode("utf-8", "replace").splitlines())
             parser.modified()  # tanpa ini can_fetch() selalu False
-            delay = parser.crawl_delay(self.user_agent)
+            delay = parser.crawl_delay(self.robots_agent)
             return _Robots("ada", parser, float(delay) if delay is not None else None)
         if status in (401, 403):
             return _Robots("dilarang", detail=f"robots_{status}_ditolak")
@@ -258,7 +380,7 @@ class HttpClient:
         if robots.verdict == "bebas":
             return True, robots, "robots_tidak_ada"
         if robots.verdict == "ada":
-            if robots.parser.can_fetch(self.user_agent, url):
+            if robots.parser.can_fetch(self.robots_agent, url):
                 return True, robots, "diizinkan"
             robots.detail = "robots_disallow"
             return False, robots, "dilarang"
@@ -309,6 +431,9 @@ class HttpClient:
             self._log(url=task.url.split("@")[-1], status=None, hasil=Status.GAGAL.value,
                       robots="tidak_diperiksa", group=task.group, keterangan=problem)
             return self._artifact(task, Status.GAGAL, detail=problem)
+        refusal = self.preflight()
+        if refusal:
+            return self._gated(task, task.url, *refusal)
         filename = safe_filename(task.filename) if task.filename else derive_filename(task.url)
         prev = self._previous(task.group, filename, task.url)
         current = task.url
@@ -321,6 +446,9 @@ class HttpClient:
                               detail="terlalu_banyak_pengalihan")
 
     def _attempt(self, task, url, filename, prev):
+        refusal = self._host_gate(url)  # tiap lompatan, termasuk pengalihan, diperiksa ulang
+        if refusal:
+            return _Hop(artifact=self._gated(task, url, *refusal))
         allowed, robots, decision = self._check_robots(url, task.group)
         delay = max(self.default_delay, robots.crawl_delay or 0.0)
         if not allowed:

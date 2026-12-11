@@ -107,6 +107,22 @@ class EndlessStream(httpx.SyncByteStream):
             yield self.chunk
 
 
+TEST_CONTACT = "uji@example.invalid"
+
+
+def write_allowlist(path, hosts=("data.example.go.id",), *, approved_by=None, contact=TEST_CONTACT,
+                    mode="boleh_ambil_setelah_persetujuan", include_subdomains=False, extra=(),
+                    project="SandboxKendalCollector/1.0"):
+    """Tulis allowlist sintetis ke ``path`` (kontak sintetis; tidak ada identitas nyata)."""
+    domains = [{"host": h, "include_subdomains": include_subdomains, "proposed_mode": mode}
+               for h in hosts] + list(extra)
+    document = {"version": "uji", "approved_by": approved_by, "approved_at": None,
+                "user_agent": {"project": project, "contact": contact}, "domains": domains}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
 def read_log(data_dir):
     lines = []
     for path in sorted((data_dir / "log").glob("permintaan-*.jsonl")):

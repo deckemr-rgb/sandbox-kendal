@@ -14,7 +14,7 @@ from kendal.data.collectors import (
     Collector, FetchTask, HttpClient, Record, Status, build_source_record, dump_manifest,
     run_collector,
 )
-from test_framework_support import FakeClock, Site, no_network  # noqa: F401
+from test_framework_support import FakeClock, Site, no_network, write_allowlist  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -54,7 +54,8 @@ def env(tmp_path):
     clock = FakeClock()
     site = Site(clock)
     data = tmp_path / "data"
-    client = HttpClient(data, transport=site.transport, clock=clock.now, sleep=clock.sleep)
+    client = HttpClient(data, transport=site.transport, clock=clock.now, sleep=clock.sleep,
+                        allowlist_path=write_allowlist(tmp_path / "allowlist.json"))
     return SimpleNamespace(clock=clock, site=site, data=data, client=client,
                            manifest=tmp_path / "keluaran" / "uji.manifest.json")
 
