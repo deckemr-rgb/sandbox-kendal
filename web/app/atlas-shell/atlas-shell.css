@@ -321,7 +321,7 @@ html:has(.atlas-sandbox) { font-size: 16px; }
   .studio-nav { flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 0 16px; }
   .studio-nav .merek { padding: 11px 0; }
   .studio-nav nav { order: 3; width: 100%; }
-  .studio-nav nav a { justify-content: center; flex: 1; min-height: 40px; }
+  .studio-nav nav a { justify-content: center; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 .35rem; gap: .3rem; font-size: .85rem; }
   .studio-menu { font-size: .8rem; }
   .atlas-sandbox .isi-utama { padding: 20px 14px 0; }
 }

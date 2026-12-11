@@ -135,7 +135,7 @@ export function AtlasSandboxShell({ children, active = "simulasi" }: { children:
               <a aria-current={active.startsWith("simulasi/diagnosis") || active === "simulasi/data" ? "page" : undefined} href={`/atlas/simulasi/diagnosis${query}`}><Map size={17}/>Diagnosis</a>
               <a aria-current={active === "simulasi/lembar" ? "page" : undefined} href={`/atlas/simulasi/lembar${query}`}><Layers3 size={17}/>Lembar</a>
             </nav>
-            <button className="studio-menu" ref={tombol} type="button" aria-label="Buka menu Atlas" aria-haspopup="dialog" aria-controls={idMenu} onClick={() => dialog.current?.showModal()}><Menu size={18}/><span>Jelajahi Atlas</span></button>
+            <button className="studio-menu" ref={tombol} type="button" aria-label="Jelajahi Atlas, buka menu" aria-haspopup="dialog" aria-controls={idMenu} onClick={() => dialog.current?.showModal()}><Menu size={18}/><span>Jelajahi Atlas</span></button>
           </header>
           <main id="isi-utama" className="isi-utama" tabIndex={-1}>
             {children}
