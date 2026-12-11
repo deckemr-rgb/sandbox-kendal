@@ -10,3 +10,5 @@ ijson==3.4.0.post0
 jsonschema-rs==0.64.1
 openpyxl==3.1.5
 defusedxml==0.7.1
+scipy==1.18.1
+pypdf==7.3.1
