@@ -27,6 +27,9 @@ Pemilik: koordinator (sesi utama Claude Code). Sesi baru melanjutkan dari berkas
 | K-7 | `scripts/golden-pelabuhan.py bandingkan` mengabaikan `input_hash`. Bukti: satu berkas kosong sementara di `engine/src/kendal` mengubah `input_hash` pada keenam kasus sementara semua `result_hash` dan `result_sha256` tetap sama dengan BASE; `input_hash` memuat `code_ref` (sidik pohon kode). Hasil pelabuhan tetap identik. | koordinator |
 | K-8 | `web/playwright.config.ts` memakai `next dev --webpack`; Turbopack menolak junction `node_modules` pada worktree (terbukti: `next build` gagal, `next build --webpack` lulus pada `.worktrees\ks-10`). Penulis web di worktree memakai `node node_modules/next/dist/bin/next build --webpack`. | koordinator |
 | K-9 | Konvensi masukan `kendal.regional.chain.run_flows`: kunci `channel` = `procurement` atau `user_saving`; hasil memuat `values` dan `flows`. Dibekukan oleh `engine/tests_handcalc_v4/test_kendal_v4_hand_flow.py`. | koordinator |
+| K-10 | Verifikasi KS-10 menemukan dua kekurangan yang tidak ada di laporan agen: allowlist belum ditegakkan dan User-Agent tanpa kontak. Diperbaiki (`f485437`, merge `a7c76cd`; 251 tes kolektor). Pengambilan langsung ditolak (`allowlist_belum_disetujui`) sampai pemilik mengisi `approved_by` dan `user_agent.contact`. | koordinator |
+| K-11 | ToS hanya terbaca untuk sebagian domain (agen pembaca kehabisan giliran). Domain yang ToS-nya belum terbaca berstatus `ditahan_tos_belum_dibaca` di draf allowlist, bukan ditebak. 24 domain: 1 boleh_ambil_setelah_persetujuan, 7 perlu_keputusan_pemilik, 1 referensi_saja, 15 ditahan. Dua host PRD tidak resolve (`referensi.data.kemdikbud.go.id`, `fasyankes.kemkes.go.id`). | koordinator |
+| K-12 | F-ACC-2: kernel `linear` didefinisikan fixture sebagai `w=1-t/t0` bila `t<=t0` (design.md hanya menyebut "tersedia"). Nilai Gaussian dihitung Decimal 60 digit. | koordinator |
 | K-6 | Peran sesi (`X-Sandbox-Role`) hanya label MVP, bukan kontrol akses. | design.md bagian 9 |
 
 Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3152.
@@ -46,7 +49,7 @@ BASE_W1: (belum). BASE_W2: (belum). BASE_W3: (belum).
 
 | Gerbang | Status | Catatan |
 |---|---|---|
-| G0 | belum | tes kontrak + tes lama hijau |
+| G0 | LULUS 2026-12-11 | `pytest engine/tests tests/service`: 711 lulus, 17 dilewati (opt-in FS/Atlas), 0 gagal (444 lama + 16 tes kontrak v4 + 251 tes kolektor); golden pelabuhan `Identik: 6 kasus`; `npm run check` dan `npm run build` exit 0; e2e dasar 18 lulus (port 3150/3160); `pytest engine/tests_handcalc_v4` 60 gagal SENGAJA (merah sampai modul masuk). `BASE_W1` = SHA commit ledger ini (lihat `git log`). Wave 1 TIDAK dimulai: menunggu persetujuan pemilik atas allowlist. |
 | G1 | belum | titik berhenti manusia |
 | G2 | belum | |
 | G3 | belum | |
