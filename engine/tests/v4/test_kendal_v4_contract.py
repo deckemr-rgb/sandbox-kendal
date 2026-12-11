@@ -158,6 +158,6 @@ def test_fixture_admin_codes_are_valid():
 
 
 def test_stubs_return_missing_input_not_numbers():
-    from kendal import access
-    result = access.two_step({})
+    from kendal import validation  # KS-27 dimundurkan: tetap stub sampai diimplementasikan
+    result = validation.run()
     assert result["metrics"] == [] and result["diagnostics"]["status"] == "missing_input"
