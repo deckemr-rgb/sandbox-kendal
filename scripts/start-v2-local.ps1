@@ -37,7 +37,8 @@ function Wait-Http($Address, $Process) {
 
 if (-not $SkipBuild) {
     Push-Location (Join-Path $Root 'web')
-    try { & npx next build --webpack; if ($LASTEXITCODE) { throw 'Build web gagal.' } } finally { Pop-Location }
+    $Ep = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try { & node node_modules/next/dist/bin/next build --webpack 2>&1 | Select-Object -Last 3; if ($LASTEXITCODE) { throw 'Build web gagal.' } } finally { $ErrorActionPreference = $Ep; Pop-Location }
 }
 $Python = Join-Path $Root '.venv\Scripts\python.exe'
 $Node = (Get-Command node.exe).Source
