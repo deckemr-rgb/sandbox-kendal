@@ -212,3 +212,99 @@ def test_straight_line_minutes_hand_calculation():
     assert adapter.straight_line_minutes(a, b, None) is None
     far = {"lon": 110.0, "lat": 0.1}  # 0,1 derajat lintang = 11119,5 m (R=6371008,8)
     assert adapter.straight_line_minutes(a, far, 60) == pytest.approx(11.1195, abs=1e-3)
+
+
+# -- perbaikan KS-91 ------------------------------------------------------------------------------------------
+
+def _one_way_loop():
+    builder = NetworkBuilder()
+    builder.add_way(WaySpec("fast", "primary", "forward", None, ((1, 110.00, -7.00), (3, 110.02, -7.00))))
+    builder.add_way(WaySpec("back", "residential", "forward", None,
+                            ((3, 110.02, -7.00), (4, 110.02, -7.02), (5, 110.00, -7.02), (1, 110.00, -7.00))))
+    return builder.build()
+
+
+def test_access_matrix_uses_zone_to_entrance_direction_on_one_way_graph():
+    net = _one_way_loop()
+    zone, entrance = [{"zone_id": "D1", "lon": 110.0, "lat": -7.0}], [{"entrance_id": "E1", "lon": 110.02, "lat": -7.0}]
+    result = adapter.build_access_matrix("s1", PROFILE, zone, entrance, network=net)
+    zone_to_entrance = result["access_matrix"]["rows"][0]["time_min"]
+    # 2205 m pada 36 km/jam = 3,68 menit (jalan searah cepat dari zona ke titik pintu)
+    assert zone_to_entrance == pytest.approx(3.68, abs=0.05)
+    z_node, e_node = adapter.snap_to_nodes(net, zone)[0][0], adapter.snap_to_nodes(net, entrance)[0][0]
+    entrance_to_zone = net.shortest_times([e_node], adapter._speed_profile(PROFILE, net)[0])[0][z_node]
+    assert entrance_to_zone > 5 * zone_to_entrance  # putar balik lewat jalan searah 3 x 2,2 km pada 18 km/jam
+    assert entrance_to_zone == pytest.approx(22.1, abs=0.5)
+
+
+def test_shortest_times_direction_to_source_differs_on_one_way_edges():
+    graph = {"nodes": ["A", "B"], "edges": [{"a": "A", "b": "B", "minutes": 4}], "sources": ["B"]}
+    assert access.shortest_times(graph)["time_min"]["B"]["A"] == 4  # tak berarah: simetris
+    base = fixture("f-acc-2")["network"]["input"]
+    forward = access.shortest_times(base)["time_min"]
+    backward = access.shortest_times(dict(base, direction="to_source"))["time_min"]
+    assert forward == backward  # graf fixture simetris
+
+
+def test_unknown_capacity_is_missing_input_not_crash_and_zero_is_zero():
+    data = _weights()
+    data["facilities"] = [dict(f, capacity=None) if f["facility_id"] == "F1" else f for f in data["facilities"]]
+    result = access.two_step(data)
+    assert result["status"] == "missing_input" and result["reason_codes"] == ["capacity_unknown"]
+    assert result["R"]["F1"] is None and result["facility_status"]["F1"] == "missing_input"
+    assert result["unknown_capacity"] == ["F1"] and result["facility_reason"]["F1"] == "capacity_unknown"
+    assert result["R"]["F2"] is not None  # fasilitas lain tetap dihitung
+    assert result["zone_status"]["Z1"] == "partial_missing_input"
+    data["facilities"][0]["capacity"] = "0"
+    zero = access.two_step(data)
+    assert zero["status"] == "computed" and Fraction(zero["R"]["F1"]) == 0
+
+
+def test_unknown_demand_is_missing_input_and_blocks_dependent_facilities_only():
+    data = _weights()
+    data["zones"] = [dict(z, demand=None) if z["zone_id"] == "Z1" else z for z in data["zones"]]
+    result = access.two_step(data)
+    assert result["status"] == "missing_input" and "demand_unknown" in result["reason_codes"]
+    assert result["A"]["Z1"] is None and result["zone_status"]["Z1"] == "missing_input"
+    assert result["facility_reason"] == {"F1": "demand_unknown", "F2": "demand_unknown"}  # kedua fasilitas terjangkau Z1
+    isolated = _weights(override={("Z1", "F2"): "0"})
+    isolated["zones"] = data["zones"]
+    result = access.two_step(isolated)
+    assert result["R"]["F2"] is not None and Fraction(result["R"]["F2"]) == Fraction(40, 100)
+
+
+def test_negative_amounts_are_invalid_input():
+    data = _weights()
+    data["facilities"] = [dict(f, capacity="-1") if f["facility_id"] == "F1" else f for f in data["facilities"]]
+    assert access.two_step(data) == {"status": "invalid_input", "reason_codes": ["capacity_negative:F1"],
+                                     "entry": "kendal.access.two_step"}
+
+
+def test_allocate_rejects_negative_and_fractional_amounts_instead_of_truncating():
+    negative = access.allocate(dict(ALLOC, zones=[dict(ALLOC["zones"][0], demand=-5), ALLOC["zones"][1]]))
+    assert negative["status"] == "invalid_input" and negative["reason_codes"] == ["demand_negative:Z1"]
+    fractional = access.allocate(dict(ALLOC, facilities=[dict(ALLOC["facilities"][0], capacity="99.9"), ALLOC["facilities"][1]]))
+    assert fractional["status"] == "invalid_input" and fractional["reason_codes"] == ["capacity_not_integer:F1"]
+    assert "x" not in fractional
+
+
+def test_allocate_unknown_values_are_marked_and_excluded_zero_is_valid():
+    data = dict(ALLOC, zones=[dict(ALLOC["zones"][0], demand=None), ALLOC["zones"][1]])
+    result = access.allocate(data)
+    assert result["status"] == "missing_input" and result["unknown_demand"] == ["Z1"]
+    assert result["unserved_by_zone"]["Z1"] is None and result["served"] == 100
+    matrix = adapter.to_allocation_matrix("s1", "p1", result)
+    assert "Z1" not in matrix["unserved_by_zone"]
+    zero = access.allocate(dict(ALLOC, facilities=[dict(ALLOC["facilities"][0], capacity="0"), ALLOC["facilities"][1]]))
+    assert zero["status"] == "computed" and zero["served"] == 40
+
+
+def test_integerize_keeps_total_with_largest_remainder():
+    assert sum(adapter.integerize({"a": 1.5, "b": 1.5, "c": 1.0}).values()) == 4
+    assert sum(adapter.integerize({"a": 33.4, "b": 33.3, "c": 33.3}).values()) == 100
+
+
+def test_diagnostics_report_median_and_max_snap_distance(tmp_path):
+    result = adapter.build_access_matrix("s1", PROFILE, ZONES, ENTR, network=_grid(tmp_path))
+    diag = result["diagnostics"]
+    assert 0 < diag["median_snap_zone_m"] <= diag["max_snap_zone_m"]

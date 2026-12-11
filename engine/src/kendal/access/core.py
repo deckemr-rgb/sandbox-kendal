@@ -9,6 +9,7 @@ from fractions import Fraction
 
 import numpy as np
 from scipy import sparse
+from scipy.sparse import csgraph
 from scipy.optimize import linprog
 
 from kendal.data.collectors.jaringan.graf import RoadNetwork
@@ -34,6 +35,21 @@ def _decimal_text(value, digits=DIGITS):
         whole += 1
     text = str(whole).rjust(digits + 1, "0")
     return f"{sign}{text[:-digits]}.{text[-digits:]}"
+
+
+def _amount(value):
+    """(Fraction | None, galat | None). None atau teks kosong = tidak diketahui (BUKAN nol); negatif = galat."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None, None
+    try:
+        number = _frac(value)
+    except (ValueError, ZeroDivisionError):
+        return None, "not_a_number"
+    return (None, "negative") if number < 0 else (number, None)
+
+
+def _invalid(entry, reasons, **extra):
+    return dict({"status": "invalid_input", "reason_codes": list(reasons), "entry": entry}, **extra)
 
 
 def _missing(entry, reasons, **extra):
@@ -137,43 +153,75 @@ def two_step(input):
         if "time_min" not in input:
             return _missing(entry, ["time_min_tidak_diberikan"])
     zones, facilities = input["zones"], input["facilities"]
+    demand, capacity, bad = {}, {}, []
+    for z in zones:
+        demand[z["zone_id"]], error = _amount(z.get("demand"))
+        if error:
+            bad.append(f"demand_{error}:{z['zone_id']}")
+    for f in facilities:
+        capacity[f["facility_id"]], error = _amount(f.get("capacity"))
+        if error:
+            bad.append(f"capacity_{error}:{f['facility_id']}")
+    if bad:
+        return _invalid(entry, bad)
     matrix, excluded, known_time = _weights(input, zones, facilities)
-    demand = {z["zone_id"]: _frac(z["demand"]) for z in zones}
-    capacity = {f["facility_id"]: _frac(f["capacity"]) for f in facilities}
+    unknown_demand = [zid for zid, v in demand.items() if v is None]
+    unknown_capacity = [fid for fid, v in capacity.items() if v is None]
 
-    R, facility_status = {}, {}
+    R, facility_status, facility_reason = {}, {}, {}
     for facility in facilities:
         fid = facility["facility_id"]
-        denominator = sum((demand[zid] * matrix[zid][fid] for zid in demand), Fraction(0))
+        if capacity[fid] is None:
+            R[fid], facility_status[fid], facility_reason[fid] = None, "missing_input", "capacity_unknown"
+            continue
+        if any(demand[zid] is None and matrix[zid][fid] > 0 for zid in demand):
+            R[fid], facility_status[fid], facility_reason[fid] = None, "missing_input", "demand_unknown"
+            continue
+        denominator = sum((demand[zid] * matrix[zid][fid] for zid in demand if demand[zid] is not None), Fraction(0))
         if denominator == 0:
             R[fid], facility_status[fid] = None, "di_luar_daerah_tangkapan"
         else:
             R[fid], facility_status[fid] = capacity[fid] / denominator, "computed"
 
-    A, zone_status = {}, {}
+    A, zone_status, zone_reason = {}, {}, {}
     for zone in zones:
         zid = zone["zone_id"]
+        if demand[zid] is None:
+            A[zid], zone_status[zid], zone_reason[zid] = None, "missing_input", "demand_unknown"
+            continue
         A[zid] = sum((R[fid] * matrix[zid][fid] for fid in capacity if R[fid] is not None), Fraction(0))
+        incomplete = [fid for fid in capacity if R[fid] is None and facility_status[fid] == "missing_input"
+                      and matrix[zid][fid] > 0]
         if any(matrix[zid].values()):
-            zone_status[zid] = "computed"
+            zone_status[zid] = "partial_missing_input" if incomplete else "computed"
+            if incomplete:
+                zone_reason[zid] = "supply_unknown:" + ",".join(incomplete)
         elif "weights" in input or not known_time[zid]:
             zone_status[zid] = "unreachable"
         else:
             zone_status[zid] = "di_luar_daerah_tangkapan"
 
-    total = sum((demand[zid] * A[zid] for zid in demand), Fraction(0))
+    known_demand = [zid for zid in demand if demand[zid] is not None]
+    total = sum((demand[zid] * A[zid] for zid in known_demand), Fraction(0))
     cross = [f["facility_id"] for f in facilities if f.get("in_county") is False]
-    outside = [fid for fid, s in facility_status.items() if s != "computed"]
+    outside = [fid for fid, s in facility_status.items() if s == "di_luar_daerah_tangkapan"]
+    reasons = (["capacity_unknown"] if unknown_capacity else []) + (["demand_unknown"] if unknown_demand else [])
+    status = "missing_input" if reasons else ("di_luar_daerah_tangkapan" if outside else "computed")
     return {
-        "status": "di_luar_daerah_tangkapan" if outside else "computed",
+        "status": status,
+        "reason_codes": reasons,
         "R": {fid: None if v is None else _decimal_text(v) for fid, v in R.items()},
-        "A": {zid: _decimal_text(v) for zid, v in A.items()},
+        "A": {zid: None if v is None else _decimal_text(v) for zid, v in A.items()},
         "R_exact": {fid: None if v is None else str(v) for fid, v in R.items()},
-        "A_exact": {zid: str(v) for zid, v in A.items()},
+        "A_exact": {zid: None if v is None else str(v) for zid, v in A.items()},
         "facility_status": facility_status,
         "zone_status": zone_status,
+        "facility_reason": facility_reason,
+        "zone_reason": zone_reason,
+        "unknown_capacity": unknown_capacity,
+        "unknown_demand": unknown_demand,
         "sum_demand_times_access": _decimal_text(total),
-        "total_capacity": _decimal_text(sum(capacity.values(), Fraction(0))),
+        "total_capacity": _decimal_text(sum((v for v in capacity.values() if v is not None), Fraction(0))),
         "capacity_outside_catchment": _decimal_text(sum((capacity[f] for f in outside), Fraction(0))),
         "excluded_by_schedule": excluded,
         "cross_border_facilities": cross,
@@ -217,10 +265,24 @@ def allocate(input):
     if input.get("t_max_min") is None:
         return _missing(entry, ["t_max_min_missing_input"], unit=unit)
     t_max = _frac(input["t_max_min"])
-    zones = [z["zone_id"] for z in input["zones"]]
-    facilities = [f["facility_id"] for f in input["facilities"]]
-    demand = {z["zone_id"]: int(_frac(z["demand"])) for z in input["zones"]}
-    capacity = {f["facility_id"]: int(_frac(f["capacity"])) for f in input["facilities"]}
+    all_zones = [z["zone_id"] for z in input["zones"]]
+    all_facilities = [f["facility_id"] for f in input["facilities"]]
+    demand, capacity, bad = {}, {}, []
+    for kind, items, key, target in (("demand", input["zones"], "zone_id", demand),
+                                     ("capacity", input["facilities"], "facility_id", capacity)):
+        for item in items:
+            number, error = _amount(item.get(kind))
+            if error is None and number is not None and number.denominator != 1:
+                error = "not_integer"
+            if error:
+                bad.append(f"{kind}_{error}:{item[key]}")
+            target[item[key]] = None if number is None else int(number)
+    if bad:
+        return _invalid(entry, bad, unit=unit)
+    unknown_demand = [z for z in all_zones if demand[z] is None]
+    unknown_capacity = [f for f in all_facilities if capacity[f] is None]
+    zones = [z for z in all_zones if demand[z] is not None]
+    facilities = [f for f in all_facilities if capacity[f] is not None]
     time = {}
     for zid in zones:
         for fid in facilities:
@@ -251,13 +313,15 @@ def allocate(input):
         for (i, j), v in integral.items():
             x[i][j] = v
     served = sum(sum(row.values()) for row in x.values())
+    x.update({i: {j: 0 for j in facilities} for i in unknown_demand})
     stage1 = int(round(best)) if pairs else 0
     total_time = sum(time[(i, j)] * x[i][j] for i in zones for j in facilities if x[i][j])
     unserved = {i: demand[i] - sum(x[i].values()) for i in zones}
+    unserved.update({i: None for i in unknown_demand})
     over_cap = sum(max(0, sum(x[i][j] for i in zones) - capacity[j]) for j in facilities)
     over_dem = sum(max(0, sum(x[i].values()) - demand[i]) for i in zones)
     factor = input.get("slot_to_person_factor")
-    reasons = []
+    reasons = (["demand_unknown"] if unknown_demand else []) + (["capacity_unknown"] if unknown_capacity else [])
     if unit == "slot":
         if factor is None:
             persons = None
@@ -270,6 +334,8 @@ def allocate(input):
         "unit": unit, "x": x, "served": served, "unserved_by_zone": unserved,
         "capacity_exceeded": over_cap, "demand_exceeded": over_dem, "stage1_objective": stage1,
         "stage2_total_time_min": int(total_time) if total_time == int(total_time) else float(total_time),
+        "status": "missing_input" if unknown_demand or unknown_capacity else "computed",
+        "unknown_demand": unknown_demand, "unknown_capacity": unknown_capacity,
         "persons": persons, "slot_to_person_factor": None if factor is None else str(factor),
         "reason_codes": reasons,
     }
@@ -286,12 +352,17 @@ def _clean(value):
 def shortest_times(input):
     """Dijkstra pada graf sparse (design.md bagian 5 langkah 2). Masukan seperti bagian ``network`` f-acc-2.json.
 
-    ``time_min[sumber][simpul]`` = menit terpendek atau null (tak terhubung, BUKAN nol). ``unreachable`` =
+    ``time_min[sumber][simpul]`` = menit terpendek dari sumber ke simpul (``direction="to_source"``: dari simpul ke
+    sumber; arah penting pada graf searah) atau null (tak terhubung, BUKAN nol). ``unreachable`` =
     simpul yang tidak terjangkau dari sumber mana pun; ``unreachable_by_source`` per sumber.
     """
     nodes, sources = list(input["nodes"]), list(input["sources"])
     graph = RoadNetwork.from_edge_list(nodes, input["edges"])
-    table = graph.shortest_times(graph.label_index(sources))
+    if input.get("direction", "from_source") == "to_source":
+        # waktu simpul -> sumber: Dijkstra dari sumber pada graf transpose
+        table = csgraph.dijkstra(graph.csr().T.tocsr(), directed=True, indices=graph.label_index(sources))
+    else:
+        table = graph.shortest_times(graph.label_index(sources))
     result = {s: {n: _clean(table[k][m]) for m, n in enumerate(nodes)} for k, s in enumerate(sources)}
     by_source = {s: [n for n in nodes if result[s][n] is None] for s in sources}
     unreachable = [n for n in nodes if all(result[s][n] is None for s in sources)]

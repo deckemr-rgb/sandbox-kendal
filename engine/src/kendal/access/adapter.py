@@ -162,7 +162,8 @@ def build_access_matrix(snapshot_id, profile, zones, entrances, network=None, ne
     else:
         z_nodes, z_dist = snap_to_nodes(network, zones)
         e_nodes, e_dist = snap_to_nodes(network, entrances)
-        table = csgraph.dijkstra(network.csr(prof), directed=True, indices=list(e_nodes))
+        # waktu zona -> titik pintu: Dijkstra dari titik pintu pada graf TRANSPOSE (graf searah tidak simetris)
+        table = csgraph.dijkstra(network.csr(prof).T.tocsr(), directed=True, indices=list(e_nodes))
         for zi, z in enumerate(zones):
             reachable = False
             for ei, e in enumerate(entrances):
@@ -178,6 +179,8 @@ def build_access_matrix(snapshot_id, profile, zones, entrances, network=None, ne
                     diag["unreachable"] += 1
             zone_status[z["zone_id"]] = "computed" if reachable else "unreachable"
         diag["max_snap_zone_m"] = max(z_dist)
+        diag["median_snap_zone_m"] = float(np.median(z_dist))
+        diag["median_snap_entrance_m"] = float(np.median(e_dist))
         diag["max_snap_entrance_m"] = max(e_dist)
     matrix = {"snapshot_id": snapshot_id, "profile_id": profile["profile_id"], "network_version": version,
               "rows": rows}
@@ -191,10 +194,22 @@ def build_access_matrix(snapshot_id, profile, zones, entrances, network=None, ne
 
 def to_allocation_matrix(snapshot_id, profile_id, result):
     """Ubah keluaran ``allocate`` menjadi AllocationMatrix sesuai skema (sel x > 0 saja)."""
+    unserved = {i: v for i, v in result["unserved_by_zone"].items() if v is not None}  # zona tak diketahui dihilangkan
     cells = [{"zone_id": i, "service_id": j, "x": v} for i, row in result["x"].items() for j, v in row.items() if v > 0]
     served = {i: sum(row.values()) for i, row in result["x"].items()}
     matrix = {"snapshot_id": snapshot_id, "profile_id": profile_id, "unit": result["unit"],
               "slot_to_person_factor": result.get("slot_to_person_factor"), "cells": cells,
-              "served_by_zone": served, "unserved_by_zone": result["unserved_by_zone"]}
+              "served_by_zone": served, "unserved_by_zone": unserved}
     validate("AllocationMatrix", matrix)
     return matrix
+
+
+def integerize(values):
+    """Bulatkan {id: angka} ke bilangan bulat dengan sisa terbesar sehingga jumlah total tetap (dibulatkan).
+    Dipakai eksplisit oleh pemanggil sebelum ``allocate``; ``allocate`` menolak demand/kapasitas non-bulat."""
+    known = {k: v for k, v in values.items() if v is not None}
+    floors = {k: int(math.floor(v)) for k, v in known.items()}
+    left = int(round(sum(known.values()))) - sum(floors.values())
+    for k in sorted(known, key=lambda k: known[k] - floors[k], reverse=True)[:max(left, 0)]:
+        floors[k] += 1
+    return {k: floors.get(k) for k in values}
