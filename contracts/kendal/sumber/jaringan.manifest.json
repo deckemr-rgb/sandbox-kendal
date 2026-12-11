@@ -1,0 +1,532 @@
+{
+  "berkas": [
+    {
+      "atribusi": {
+        "asal": "berkas_lokal_diwarisi_REV-C",
+        "atribusi": "© OpenStreetMap contributors · Geofabrik",
+        "catatan": "Turunan ODbL mewarisi lisensi; ekspor lapisan mentah ditahan (keputusan K-4).",
+        "geography_version": "kendal-big-atlas-2026-12-03",
+        "lisensi": "ODbL 1.0",
+        "pengambilan_langsung": "belum_dijalankan"
+      },
+      "content_type": "application/json",
+      "etag": null,
+      "jumlah_baris": 310,
+      "kelas_bukti": "derived",
+      "kolom_pribadi_dibuang": [],
+      "last_modified": null,
+      "lisensi": "ODbL 1.0",
+      "nama": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json",
+      "sha256": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a",
+      "source_record": {
+        "access": "public",
+        "accessed_date": "2026-12-11",
+        "evidence_class": "derived",
+        "geography_id": "33.24",
+        "license": "ODbL 1.0",
+        "locator": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a.json#roadGraph (44976 way)",
+        "observed_period": "Pemetaan hingga ekstrak 29 November 2026",
+        "original_unit": "way OSM: kelas jalan, arah, titik koordinat",
+        "publisher": "OpenStreetMap contributors (ekstrak Geofabrik), diolah pipa REV-C Atlas",
+        "sha256": "ed6584a15104351ce033cf007c15361fd743c24af9360a875a74bb91b70e3d0a",
+        "source_id": "revc-roadgraph-ed6584a15104",
+        "source_uri": "https://download.geofabrik.de/asia/indonesia/java/java-261129.osm.pbf",
+        "title": "Graf jalan Kendal (roadGraph) dari indeks REV-C lokal",
+        "transformation": "Penyaringan geometri Kendal oleh pipeline Atlas; simpul graf berdasarkan koordinat.",
+        "verification_status": "unverified"
+      },
+      "status_verifikasi": "unverified",
+      "tanggal_akses": "2026-12-11",
+      "tugas": "revc-roadgraph",
+      "ukuran_byte": 188662622,
+      "url": "https://download.geofabrik.de/asia/indonesia/java/java-261129.osm.pbf",
+      "url_akhir": "https://download.geofabrik.de/asia/indonesia/java/java-261129.osm.pbf"
+    }
+  ],
+  "catatan_ks13": {
+    "geofabrik_java": "tidak direncanakan: ekstrak Java (~0,9 GB) hanya bila pemilik menyetujui pembaca PBF (belum disetujui) dan robots download.geofabrik.de melarang *.osm.pbf.",
+    "pengambilan_langsung": "belum dijalankan: klien KS-10 menolak pengambilan langsung selama allowlist belum bersih (kontak User-Agent null); hanya graf REV-C lokal yang nyata.",
+    "penyangga_lintas_batas": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf."
+  },
+  "format": "kendal-sumber-manifest/1",
+  "kelompok": "jaringan",
+  "kesenjangan": [
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Rekap kejadian bencana Kendal per tahun (agregat).",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "bahaya-dibi-bnpb",
+      "url": "https://dibi.bnpb.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Kelas bahaya banjir, banjir rob/gelombang ekstrem dan longsor untuk Kendal beserta versi dan tanggal.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "bahaya-inarisk-bnpb",
+      "url": "https://inarisk.bnpb.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Jejak bangunan Kendal dan lisensi per kumpulan data (robots GitHub melarang jalur raw/archive).",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "bangunan-microsoft-github",
+      "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Tema Buildings untuk Kendal beserta lisensi per tema.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "bangunan-overture",
+      "url": "https://overturemaps.org/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Berkas DEMNAS (GeoTIFF) untuk kotak Kendal beserta versi, tanggal dan lisensi; halaman syarat penggunaan.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "demnas-produk-big",
+      "url": "https://big.go.id/content/produk/demnas"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Ubin DEMNAS Kendal (memerlukan akun: pemilik mengunduh manual).",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "demnas-unduh-tanahair",
+      "url": "https://tanahair.indonesia.go.id/demnas/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-000-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C109.7869358%2C-7.2365467%2C109.8869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-000-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C109.7869358%2C-7.1365467%2C109.8869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-000-002",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.1365467%2C109.7869358%2C-7.0365467%2C109.8869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-000-003",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.0365467%2C109.7869358%2C-6.9365467%2C109.8869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-000-004",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.9365467%2C109.7869358%2C-6.8365467%2C109.8869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-000-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C109.7869358%2C-6.7365467%2C109.8869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-000-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C109.7869358%2C-6.7015533%2C109.8869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-001-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C109.8869358%2C-7.2365467%2C109.9869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-001-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C109.8869358%2C-7.1365467%2C109.9869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-001-002",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.1365467%2C109.8869358%2C-7.0365467%2C109.9869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-001-003",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.0365467%2C109.8869358%2C-6.9365467%2C109.9869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-001-004",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.9365467%2C109.8869358%2C-6.8365467%2C109.9869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-001-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C109.8869358%2C-6.7365467%2C109.9869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-001-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C109.8869358%2C-6.7015533%2C109.9869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-002-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C109.9869358%2C-7.2365467%2C110.0869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-002-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C109.9869358%2C-7.1365467%2C110.0869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-002-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C109.9869358%2C-6.7365467%2C110.0869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-002-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C109.9869358%2C-6.7015533%2C110.0869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-003-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C110.0869358%2C-7.2365467%2C110.1869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-003-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C110.0869358%2C-7.1365467%2C110.1869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-003-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C110.0869358%2C-6.7365467%2C110.1869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-003-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C110.0869358%2C-6.7015533%2C110.1869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-004-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C110.1869358%2C-7.2365467%2C110.2869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-004-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C110.1869358%2C-7.1365467%2C110.2869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-004-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C110.1869358%2C-6.7365467%2C110.2869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-004-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C110.1869358%2C-6.7015533%2C110.2869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-005-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C110.2869358%2C-7.2365467%2C110.3869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-005-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C110.2869358%2C-7.1365467%2C110.3869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-005-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C110.2869358%2C-6.7365467%2C110.3869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-005-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C110.2869358%2C-6.7015533%2C110.3869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-006-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C110.3869358%2C-7.2365467%2C110.4869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-006-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C110.3869358%2C-7.1365467%2C110.4869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-006-002",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.1365467%2C110.3869358%2C-7.0365467%2C110.4869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-006-003",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.0365467%2C110.3869358%2C-6.9365467%2C110.4869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-006-004",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.9365467%2C110.3869358%2C-6.8365467%2C110.4869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-006-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C110.3869358%2C-6.7365467%2C110.4869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-006-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C110.3869358%2C-6.7015533%2C110.4869358%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-007-000",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.3365467%2C110.4869358%2C-7.2365467%2C110.5021642%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-007-001",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.2365467%2C110.4869358%2C-7.1365467%2C110.5021642%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-007-002",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.1365467%2C110.4869358%2C-7.0365467%2C110.5021642%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-007-003",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-7.0365467%2C110.4869358%2C-6.9365467%2C110.5021642%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-007-004",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.9365467%2C110.4869358%2C-6.8365467%2C110.5021642%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-007-005",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.8365467%2C110.4869358%2C-6.7365467%2C110.5021642%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Penyangga lintas batas nyata tidak dapat diambil: robots.txt overpass-api.de melarang /api/ (allowlist kendal-v2 cf42ffd, 2026-12-11). Tidak ada jalan memutar; fasilitas lintas batas di luar penyangga REV-C (0,03 derajat) tidak terjangkau graf.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "overpass-penyangga-007-006",
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bbbox%3A-6.7365467%2C110.4869358%2C-6.7015533%2C110.5021642%5D%3B%28way%5B%22highway%22%5D%5B%22highway%22%21~%22%5E%28path%7Cfootway%7Csteps%7Ccycleway%7Cpedestrian%7Cbridleway%7Ccorridor%7Cconstruction%7Cproposed%7Cabandoned%7Cdisused%7Craceway%29%24%22%5D%3B%3E%3B%29%3Bout%20body%20qt%3B"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Data rob dan kenaikan muka laut pesisir Kendal. Domain tides.big.go.id belum ada di allowlist.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "rob-tides-big",
+      "url": "https://tides.big.go.id/"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Poligon RTRW/RDTR Kabupaten Kendal berikut versi, tanggal dan lisensi.",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "zonasi-gistaru-atrbpn",
+      "url": "https://gistaru.atrbpn.go.id/"
+    }
+  ],
+  "kolom_pribadi_dibuang": [],
+  "ringkasan": {
+    "jumlah_baris": 310,
+    "jumlah_berkas": 1,
+    "jumlah_kesenjangan": 52,
+    "per_status": {
+      "kontak_belum_ditetapkan": 52
+    }
+  }
+}
