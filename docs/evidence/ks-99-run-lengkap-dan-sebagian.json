@@ -1,0 +1,127 @@
+{
+  "lengkap": {
+    "http": 201,
+    "status": "verifikasi_lapangan",
+    "mode": "illustrative",
+    "illustrative_reasons": [
+      "Pagu: kelas bukti bukan observasi lapangan (hanya data sintetis, belum dapat dianggap terverifikasi)",
+      "Rute kelompok rentan: kelas bukti bukan observasi lapangan (kelas buktinya belum jelas, belum dapat dianggap terverifikasi); kelas_bukti_tidak_tegas"
+    ],
+    "blockers": [
+      "capacity",
+      "land_status",
+      "housing",
+      "opex",
+      "budget",
+      "vulnerable_route"
+    ],
+    "safe_next_steps": [
+      "Lanjutkan opsi tanpa relokasi dan pemeriksaan hunian oleh petugas perumahan; jangan menyatakan hunian layak sebelum 10 syarat terverifikasi",
+      "Lanjutkan penyaringan opsi dan perbandingan manfaat tanpa memutuskan pendanaan; kumpulkan biaya operasi dari pengelola layanan"
+    ],
+    "status_basis": [
+      {
+        "detail": "Kapasitas efektif belum diketahui; menghambat semua keputusan karena ukuran kebutuhan dan manfaat bersandar pada kapasitas.",
+        "metric_id": "capacity",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Status lahan belum diketahui; menghambat keputusan lokasi dan pendanaan.",
+        "metric_id": "land_status",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Hunian relokasi belum diketahui; menghambat keputusan relokasi; hunian tidak dinyatakan layak.",
+        "metric_id": "housing",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Biaya operasi belum diketahui; menghambat keputusan pendanaan.",
+        "metric_id": "opex",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Pagu hanya data sintetis, belum dapat dianggap terverifikasi; menghambat keputusan pendanaan.",
+        "metric_id": "budget",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Rute kelompok rentan kelas buktinya belum jelas, belum dapat dianggap terverifikasi; menghambat penilaian dampak bagi kelompok rentan.",
+        "metric_id": "vulnerable_route",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      }
+    ],
+    "reversal_evidence": [
+      "Perlu: kapasitas efektif terverifikasi dari observasi lapangan",
+      "Perlu: status lahan terverifikasi dari observasi lapangan",
+      "Perlu: hunian relokasi terverifikasi dari observasi lapangan",
+      "Perlu: biaya operasi terverifikasi dari observasi lapangan",
+      "Perlu: pagu terverifikasi dari observasi lapangan",
+      "Perlu: rute kelompok rentan terverifikasi dari observasi lapangan"
+    ],
+    "sheet_id": "lembar-8336c0291b421142670a",
+    "revision": 1
+  },
+  "sebagian_biaya_operasi_tidak_diketahui": {
+    "http": 201,
+    "status": "verifikasi_lapangan",
+    "mode": "illustrative",
+    "illustrative_reasons": [
+      "Rute kelompok rentan: kelas bukti bukan observasi lapangan (kelas buktinya belum jelas, belum dapat dianggap terverifikasi); kelas_bukti_tidak_tegas"
+    ],
+    "blockers": [
+      "capacity",
+      "land_status",
+      "housing",
+      "opex",
+      "budget",
+      "vulnerable_route"
+    ],
+    "safe_next_steps": [
+      "Lanjutkan opsi tanpa relokasi dan pemeriksaan hunian oleh petugas perumahan; jangan menyatakan hunian layak sebelum 10 syarat terverifikasi",
+      "Lanjutkan penyaringan opsi dan perbandingan manfaat tanpa memutuskan pendanaan; kumpulkan biaya operasi dari pengelola layanan"
+    ],
+    "status_basis": [
+      {
+        "detail": "Kapasitas efektif belum diketahui; menghambat semua keputusan karena ukuran kebutuhan dan manfaat bersandar pada kapasitas.",
+        "metric_id": "capacity",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Status lahan belum diketahui; menghambat keputusan lokasi dan pendanaan.",
+        "metric_id": "land_status",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Hunian relokasi belum diketahui; menghambat keputusan relokasi; hunian tidak dinyatakan layak.",
+        "metric_id": "housing",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Biaya operasi belum diketahui; menghambat keputusan pendanaan.",
+        "metric_id": "opex",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Pagu belum diketahui; menghambat keputusan pendanaan.",
+        "metric_id": "budget",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      },
+      {
+        "detail": "Rute kelompok rentan belum terverifikasi; menghambat penilaian dampak bagi kelompok rentan.",
+        "metric_id": "vulnerable_route",
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi"
+      }
+    ],
+    "reversal_evidence": [
+      "Perlu: kapasitas efektif terverifikasi dari observasi lapangan",
+      "Perlu: status lahan terverifikasi dari observasi lapangan",
+      "Perlu: hunian relokasi terverifikasi dari observasi lapangan",
+      "Perlu: biaya operasi terverifikasi dari observasi lapangan",
+      "Perlu: pagu terverifikasi dari observasi lapangan",
+      "Perlu: rute kelompok rentan terverifikasi dari observasi lapangan"
+    ],
+    "sheet_id": "lembar-8336c0291b421142670a",
+    "revision": 2
+  }
+}

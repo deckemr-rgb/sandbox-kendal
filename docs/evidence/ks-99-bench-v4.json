@@ -1,0 +1,58 @@
+{
+  "ulang": 20,
+  "dashboard": [
+    {
+      "nama": "GET katalog",
+      "n": 20,
+      "p50_ms": 5.546,
+      "p95_ms": 6.354,
+      "maks_ms": 7.271
+    },
+    {
+      "nama": "GET cakupan",
+      "n": 20,
+      "p50_ms": 14.582,
+      "p95_ms": 15.761,
+      "maks_ms": 16.532
+    },
+    {
+      "nama": "GET diagnosis",
+      "n": 20,
+      "p50_ms": 2.639,
+      "p95_ms": 3.342,
+      "maks_ms": 3.67
+    },
+    {
+      "nama": "GET lembar",
+      "n": 20,
+      "p50_ms": 6.632,
+      "p95_ms": 7.426,
+      "maks_ms": 7.828
+    }
+  ],
+  "pekerjaan": [
+    {
+      "nama": "POST diagnosis (pengakuan 202)",
+      "n": 20,
+      "p50_ms": 40.422,
+      "p95_ms": 42.855,
+      "maks_ms": 45.322
+    },
+    {
+      "nama": "POST diagnosis sampai selesai",
+      "n": 20,
+      "p50_ms": 43.221,
+      "p95_ms": 46.41,
+      "maks_ms": 49.306
+    }
+  ],
+  "ambang": {
+    "dashboard_p95_maks_ms": 15.761,
+    "ambang_dashboard_ms": 3000.0,
+    "dashboard_dalam_ambang": true,
+    "pengakuan_p95_ms": 42.855,
+    "ambang_pengakuan_ms": 2000.0,
+    "pengakuan_dalam_ambang": true,
+    "sumber_ambang": "design.md bagian 10 (usulan, belum disetujui)"
+  }
+}
