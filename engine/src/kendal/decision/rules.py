@@ -23,7 +23,7 @@ LABELS = {
 BLOCKS = {
     "capacity": "menghambat semua keputusan karena ukuran kebutuhan dan manfaat bersandar pada kapasitas",
     "land_status": "menghambat keputusan lokasi dan pendanaan",
-    "housing": "menghambat keputusan relokasi; tidak ada pernyataan layak relokasi",
+    "housing": "menghambat keputusan relokasi; hunian tidak dinyatakan layak",
     "opex": "menghambat keputusan pendanaan",
     "budget": "menghambat keputusan pendanaan",
     "vulnerable_route": "menghambat penilaian dampak bagi kelompok rentan",
@@ -68,6 +68,29 @@ def _basis(rule, detail, metric_id=None):
     return {"rule": rule, "metric_id": metric_id, "detail": detail}
 
 
+PARAM_LABELS = {"theta_operational_vs_investment": "ambang manfaat opsi operasional terhadap investasi",
+                "tolerance_default": "toleransi indikator utama", "cost": "biaya investasi"}
+CLASS_WORDS = {"synthetic": "hanya data sintetis", "sintetis": "hanya data sintetis",
+               "estimated": "baru berupa estimasi", "diestimasi": "baru berupa estimasi",
+               "imputed": "baru berupa hasil imputasi", "imputasi": "baru berupa hasil imputasi",
+               "assumption": "baru berupa asumsi", "asumsi": "baru berupa asumsi"}
+IMPACT_WORDS = {"unknown": "belum diketahui", None: "belum diketahui", "within_limit": "dalam batas",
+                "exceeds_verified": "melampaui batas"}
+
+
+def _state_text(status, kelas, missing=False):
+    """Kalimat awam tentang keadaan bukti, tanpa kunci atau enumerasi internal."""
+    if missing or status == "tidak_ada":
+        return "belum diketahui"
+    if status != VERIFIED:
+        return "belum terverifikasi"
+    return CLASS_WORDS.get(kelas, "kelas buktinya belum jelas") + ", belum dapat dianggap terverifikasi"
+
+
+def _money(value):
+    return str(value.numerator) if value.denominator == 1 else format(Decimal(value.numerator) / Decimal(value.denominator), "f")
+
+
 def _result(status, row, mode, reasons, blockers, steps, basis, reason_code=None, missing=()):
     out = {"status": status, "rule_row": row, "mode": mode, "blockers": list(blockers),
            "safe_next_steps": list(steps), "status_basis": basis, "illustrative_reasons": list(reasons),
@@ -91,9 +114,9 @@ def decide_status(input):
     impact = input.get("vulnerable_impact")
     beyond = input.get("benefit_beyond_tolerance")
 
-    reasons = [f"{k}: bukti berkelas {items[k][1]!r} bukan observasi"
+    reasons = [f"{LABELS[k].capitalize()}: kelas bukti bukan observasi lapangan ({_state_text(VERIFIED, items[k][1])})"
                + ("" if items[k][1] in KNOWN_NON_OBSERVED else "; kelas_bukti_tidak_tegas")
-               for k in keys if items[k][0] != "tidak_ada" and items[k][1] not in OBSERVED]
+               for k in keys if items[k][0] != "tidak_ada" and items[k][1] not in OBSERVED and not (k == "budget" and ceiling is None)]
     if input.get("demo") or input.get("mode") == "demo":
         reasons.append("mode demo: aturan teori usulan dipakai")
     mode = "illustrative" if reasons else "keputusan"
@@ -109,10 +132,10 @@ def decide_status(input):
             basis = []
             if vulnerable_hit:
                 basis.append(_basis("baris_0_dampak_rentan_melampaui_batas",
-                                    "vulnerable_route: dampak kelompok rentan terverifikasi melampaui batas"))
+                                    "Dampak bagi kelompok rentan sudah terverifikasi melampaui batas."))
             if benefit_hit:
                 basis.append(_basis("baris_0_manfaat_dalam_toleransi",
-                                    "capacity: selisih manfaat terhadap tanpa-proyek berada dalam toleransi indikator utama"))
+                                    "Selisih manfaat terhadap kondisi tanpa proyek berada dalam toleransi indikator utama."))
             return _result("tunda", 0, mode, reasons, [], [], basis)
 
     # Baris 1: bukti penentu belum terverifikasi atau sintetis/diestimasi.
@@ -123,14 +146,14 @@ def decide_status(input):
             if k == "budget" and missing_budget and status == VERIFIED:
                 status = "pagu_kosong"
             basis.append(_basis("baris_1_bukti_penentu_belum_terverifikasi",
-                                f"{k} ({LABELS[k]}): status={status}, kelas={kelas}; {BLOCKS[k]}"))
+                                f"{LABELS[k].capitalize()} {_state_text(status, kelas, missing=(k == 'budget' and missing_budget))}; {BLOCKS[k]}.", metric_id=k))
         steps = [s for k in blockers for s in SAFE_STEPS.get(k, [])]
         return _result("verifikasi_lapangan", 1, mode, reasons, blockers, steps, basis)
 
     # Baris 2.
     if input.get("financial_feasibility") == "missing_input":
         basis = [_basis("baris_2_kelayakan_finansial_belum_dihitung",
-                        "financial_feasibility: missing_input; bukti penentu lengkap")]
+                        "Bukti penentu sudah lengkap, tetapi kelayakan finansial belum dihitung.")]
         return _result("lanjut_studi_kelayakan", 2, mode, reasons, [], [], basis)
 
     missing = []
@@ -141,7 +164,7 @@ def decide_status(input):
 
     # Baris 3: pagu kurang, atau opsi operasional >= theta pada biaya lebih rendah.
     if cost is not None and cost > ceiling:
-        basis = [_basis("baris_3_pagu_kurang", f"budget: pagu {ceiling} lebih kecil dari biaya {cost}")]
+        basis = [_basis("baris_3_pagu_kurang", f"Pagu {_money(ceiling)} lebih kecil dari biaya {_money(cost)}.")]
         return _result("ubah_usulan", 3, mode, reasons, [], [], basis)
     if option:
         if theta is None:
@@ -150,26 +173,26 @@ def decide_status(input):
             ratio = _number(option.get("benefit_ratio"), "benefit_ratio")
             if ratio is not None and ratio >= theta and option.get("cost_lower"):
                 basis = [_basis("baris_3_opsi_operasional_unggul",
-                                f"opsi operasional memberi {float(ratio):g} dari manfaat investasi (theta {float(theta):g}, usulan) "
-                                "pada biaya lebih rendah")]
+                                f"Opsi operasional memberi {float(ratio):g} dari manfaat investasi, di atas ambang usulan {float(theta):g}, "
+                                "dengan biaya lebih rendah.")]
                 return _result("ubah_usulan", 3, mode, reasons, [], [], basis)
 
     # Baris 4: semua gerbang terpenuhi.
     if not missing and beyond is True and impact == "within_limit" and cost <= ceiling:
         if input.get("inventory_cross_validated") is False:
             basis = [_basis("baris_4_inventaris_tak_lengkap",
-                            "inventaris belum tervalidasi silang ke daftar resmi: status tidak melampaui lanjut_studi_kelayakan")]
+                            "Inventaris belum divalidasi silang ke daftar resmi, sehingga status tidak melampaui studi kelayakan lanjutan.")]
             return _result("lanjut_studi_kelayakan", 2, mode, reasons, [], [], basis, reason_code="inventaris_tak_lengkap")
         basis = [_basis("baris_4_gerbang_terpenuhi",
-                        f"bukti penentu lengkap, manfaat di luar toleransi, dampak kelompok dalam batas, biaya {cost} dalam pagu {ceiling}")]
+                        f"Bukti penentu lengkap, manfaat di luar toleransi, dampak bagi kelompok rentan dalam batas, dan biaya {_money(cost)} muat dalam pagu {_money(ceiling)}.")]
         return _result("pertimbangkan_penganggaran", 4, mode, reasons, [], [], basis)
 
     # Baris 5.
     if missing:
         basis = [_basis("baris_5_parameter_tidak_ada",
-                        "aturan terkait tidak diaktifkan karena parameter kosong: " + ", ".join(missing))]
+                        "Aturan terkait tidak diaktifkan karena parameter belum ditetapkan: " + ", ".join(PARAM_LABELS[m] for m in missing) + ".")]
         return _result("verifikasi_lapangan", 5, mode, reasons, missing, [], basis,
                        reason_code="parameter_tidak_ada", missing=missing)
     basis = [_basis("baris_5_aturan_tidak_mencakup",
-                    f"tidak ada baris 0-4 yang cocok (dampak kelompok rentan: {impact})")]
+                    f"Tidak ada aturan 0 sampai 4 yang cocok; dampak bagi kelompok rentan {IMPACT_WORDS.get(impact, 'belum diketahui')}.")]
     return _result("verifikasi_lapangan", 5, mode, reasons, [], [], basis, reason_code="aturan_tidak_mencakup")

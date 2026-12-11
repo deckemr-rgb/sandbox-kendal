@@ -5,6 +5,7 @@ import pytest
 
 from kendal import decision
 from kendal.contract_v4 import fixture, schema_errors
+from kendal.decision.rules import LABELS
 
 CASES = {c["case"]: c["input"] for c in fixture("f-sheet")["cases"]}
 BASE = CASES["1_lengkap"]
@@ -140,8 +141,11 @@ def test_audit_2_single_evidence_change_changes_status_with_traceable_reason(nam
     changed = _sheet(_run(**run_change), dict(GOOD, **input_change))
     assert base["status"] != changed["status"] == "verifikasi_lapangan"
     assert changed["blockers"] == [key]
-    assert any(key in item["detail"] and item["rule"].startswith("baris_1") for item in changed["status_basis"])
-    assert changed["reversal_evidence"] and key in changed["reversal_evidence"][0]
+    label = LABELS[key]
+    # alasan tertelusur: kunci mentah pada bidang terstruktur, kalimat awam pada detail (teks tak memuat kunci mentah)
+    assert any(item["metric_id"] == key and label in item["detail"].lower() and item["rule"].startswith("baris_1")
+               for item in changed["status_basis"])
+    assert changed["reversal_evidence"] and label in changed["reversal_evidence"][0]
 
 
 # ---- uji audit pemda 3: biaya operasi dan hunian belum diverifikasi ------------------------------------
@@ -154,7 +158,7 @@ def test_audit_3_opex_unknown_and_housing_unverified_keep_safe_steps_and_name_bl
     assert sheet["safe_next_steps"]
     text = " ".join(b["detail"] for b in sheet["status_basis"])
     assert "keputusan pendanaan" in text and "keputusan relokasi" in text
-    assert "layak" not in " ".join(s for s in text.split(".") if "tidak ada pernyataan layak" not in s)
+    assert "hunian tidak dinyatakan layak" in text and "dinyatakan layak." not in text.replace("tidak dinyatakan layak", "")
 
 
 # ---- uji audit pemda 4: keputusan forum, buka kembali, penelusuran angka -----------------------------
@@ -262,3 +266,56 @@ def test_vulnerable_route_class_absent_is_not_assumed_observation():
     del run["evidence"]["vulnerable_route"]
     sheet = _sheet(run)
     assert sheet["mode"] == "illustrative" and sheet["blockers"] == ["vulnerable_route"]
+
+RAW_WORDS = ("=None", "synthetic", "estimated", "imputed", "observation", "tidak_ada", "belum_terverifikasi",
+             "opex", "budget", "capacity", "land_status", "vulnerable_route", "housing", "missing_input", "_")
+
+
+def _texts(sheet):
+    return [item["detail"] for item in sheet["status_basis"]] + list(sheet["reversal_evidence"])
+
+
+def _scenarios():
+    synthetic = dict(GOOD, budget_ceiling=dict(GOOD["budget_ceiling"], evidence_class="synthetic"))
+    no_ceiling = dict(GOOD, budget_ceiling=None)
+    both = _run(opex={"status": "tidak_ada", "class": "observation"},
+                housing={"status": "belum_terverifikasi", "class": "observation"})
+    no_class = dict(GOOD, budget_ceiling={"value": "1", "price_year": 2026, "source": "dugaan"})
+    run_op = _run()
+    run_op["alternatives"].append(_alt("alt-op", "operasional", "3000000000", 280))
+    unknown = _run()
+    unknown["vulnerable_impact"] = "unknown"
+    return [_sheet(), _sheet(inputs=synthetic), _sheet(inputs=no_ceiling), _sheet(both), _sheet(inputs=no_class),
+            _sheet(run_op), _sheet(unknown), _sheet(_run(capacity={"status": "tidak_ada", "class": None})),
+            _sheet(run_op, parameters={"theta": "0.8"}),
+            _sheet(_run(), dict(GOOD, financial_feasibility="missing_input")),
+            _sheet(dict(_run(), benefit_beyond_tolerance=False)), _sheet(dict(_run(), vulnerable_impact="exceeds_verified")),
+            _sheet(_run(), dict(GOOD, budget_ceiling=dict(GOOD["budget_ceiling"], value="9000000000")))]
+
+
+def test_status_basis_and_reversal_do_not_leak_raw_keys_or_enums():
+    for sheet in _scenarios():
+        for text in _texts(sheet):
+            for word in RAW_WORDS:
+                assert word not in text, (sheet["status"], word, text)
+
+
+def test_status_basis_has_no_duplicates_and_reversal_is_conditional_form():
+    for sheet in _scenarios():
+        details = [item["detail"] for item in sheet["status_basis"]]
+        assert len(details) == len(set(details))
+        assert sheet["reversal_evidence"] or sheet["status"] == "pertimbangkan_penganggaran"
+        assert all(r.startswith("Perlu") for r in sheet["reversal_evidence"])
+
+
+def test_missing_budget_is_not_described_as_verified_and_matches_blocker():
+    sheet = _sheet(inputs=dict(GOOD, budget_ceiling=None))
+    detail = sheet["status_basis"][0]["detail"]
+    assert sheet["blockers"] == ["budget"] and "belum diketahui" in detail and "terverifikasi" not in detail.replace("belum terverifikasi", "")
+
+
+def test_synthetic_budget_class_stated_in_plain_words_and_not_as_verified():
+    ceiling = dict(GOOD["budget_ceiling"], evidence_class="synthetic")
+    sheet = _sheet(inputs=dict(GOOD, budget_ceiling=ceiling))
+    detail = sheet["status_basis"][0]["detail"]
+    assert "sintetis" in detail and "belum dapat dianggap terverifikasi" in detail
