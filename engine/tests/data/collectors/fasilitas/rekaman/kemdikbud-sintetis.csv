@@ -1,0 +1,8 @@
+npsn,nama_sekolah,jenjang,status,lintang,bujur,kode_desa,jumlah_ruang_kelas,tanggal_data,nik_kepala_sekolah,no_hp,nama_siswa,fungsi_tambahan
+20300001,SDN 1 Ngabean,SD,Negeri,-7.0500,110.0500,33.24.01.2001,6,2026-07-01,3324000000000001,081200000001,Siswa Uji,tempat_evakuasi
+20300002,TK Melati,TK,Swasta,-7.0600,110.0600,3324012001,,,,,,
+20300003,SMP Negeri 2 Boja,SMP,Negeri,-7.0700,110.1500,33.24.01.2002,9,,,,,
+20300004,SMA Harapan,SMA,Swasta,,,,,2026-07-01,,,,
+20300005,Sekolah Hubungi 081234567890,SD,Swasta,-7.0400,110.0400,33.24.01.2001,3,2026-07-01,,,,
+20300006,SD Luar Kabupaten,SD,Negeri,-7.0500,110.5000,33.24.01.2001,4,2026-07-01,,,,
+20300007,SLB Bina Mandiri,SLB,Swasta,-7.0450,110.0450,33.24.01.2001,5,2026-07-01,,,,

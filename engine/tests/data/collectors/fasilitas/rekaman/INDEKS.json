@@ -1,0 +1,5 @@
+{
+  "label": "sintetis",
+  "keterangan": "Semua berkas di folder ini adalah rekaman buatan agen untuk uji tanpa jaringan (dibuat_agen). Bukan keluaran sumber nyata; bentuk kolom mengikuti alias di kendal.data.collectors.fasilitas. Nomor, NIK dan telepon di dalamnya fiktif.",
+  "berkas": ["kemdikbud-sintetis.csv", "kemenag-sintetis.csv", "kemenkes-sintetis.json", "bpjs-sintetis.csv", "pasar-sintetis.csv", "overpass-sintetis.json"]
+}
