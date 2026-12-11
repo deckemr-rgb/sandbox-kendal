@@ -1,8 +1,8 @@
 {
-  "version": "0.1-draf",
-  "status": "draf_menunggu_persetujuan_pemilik",
-  "approved_by": null,
-  "approved_at": null,
+  "version": "1.0",
+  "status": "disetujui_pemilik_kontak_belum_ada",
+  "approved_by": "pemilik Sandbox Kendal (pesan 2026-12-11: 'Lanjut dengan semua pilihan pertama' atas draf versi 0.1)",
+  "approved_at": "2026-12-11",
   "aturan": [
     "Domain di luar daftar ditolak secara bawaan.",
     "Hanya entri bermode boleh_ambil_setelah_persetujuan atau yang diputuskan pemilik menjadi boleh_ambil yang boleh diambil secara langsung.",
@@ -357,5 +357,6 @@
       "proposed_mode": "ditahan_tos_belum_dibaca",
       "note": "Zonasi tidak menggantikan verifikasi hak atas tanah."
     }
-  ]
+  ],
+  "approval_scope": "Disetujui sesuai draf 0.1: hanya domain bermode boleh_ambil_setelah_persetujuan yang dapat diambil; perlu_keputusan_pemilik, referensi_saja dan ditahan tetap tidak diambil sampai pemilik memutuskan per domain."
 }
