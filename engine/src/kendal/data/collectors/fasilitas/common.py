@@ -33,10 +33,7 @@ RECORD_KEYS = (
     "observed_status",
 )
 
-NIK_LIKE = re.compile(r"(?<!\d)\d{16}(?!\d)")
-EMAIL_LIKE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-PHONE_LIKE = re.compile(r"(?<![\w.])(?:\+62|62|0)[\s.-]?8\d{1,3}[\s.-]?\d{3,4}[\s.-]?\d{2,5}(?![\w])"
-                        r"|(?<![\w.])\(?0\d{2,3}\)?[\s.-]\d{5,8}(?![\w])")
+from ..privasi import EMAIL_RE as EMAIL_LIKE, NIK_RE as NIK_LIKE, PHONE_RE as PHONE_LIKE  # pemindai bersama KS-10
 
 
 def scan_value(text):

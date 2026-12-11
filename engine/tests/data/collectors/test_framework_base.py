@@ -114,6 +114,7 @@ def test_kolom_pribadi_dibuang_dan_tercatat_di_manifes(env):
     pribadi = (b"nama_siswa,NIK,nama,alamat,kapasitas\nSiti,3324000000000001,SD 1,Jl. A,200\n"
                b"Budi,3324000000000002,SD 2,Jl. B,150\n")
     env.site.body("/siswa.csv", pribadi)
+    env.client.pii_gate = False  # lapis kedua: gerbang klien diuji di test_kendal_v4_ks10_rev_privasi.py
     result = run_collector(CsvCollector(env.client, [fetch_task("/siswa.csv")]), manifest_path=env.manifest)
     rows = [dict(r.values) for r in result.results[0].records]
     assert rows == [

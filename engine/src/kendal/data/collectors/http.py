@@ -21,7 +21,7 @@ Yang ditegakkan pada setiap ``HttpClient.get(task)``:
   ``<user_agent.project> (+<contact>)``, tanpa kontak hanya nama proyek.
 
 * ``robots.txt`` per origin, diambil lewat klien yang sama (jeda, kunci dan log yang sama),
-  disimpan di cache dalam proses. Dihormati lewat ``urllib.robotparser``: ``Disallow`` (juga
+  disimpan di cache dalam proses. Diurai oleh ``robots.py`` (RFC 9309: wildcard ``*``, jangkar ``$``, kecocokan terpanjang, Allow menang bila sama panjang; gagal urai = dilarang). ``Disallow`` (juga
   ``/api/``) menghasilkan ``dilarang_robots`` TANPA permintaan data. ``robots.txt`` 404 atau
   4xx lain = diizinkan; 5xx, 429 atau gangguan jaringan = dilarang sementara (tidak
   di-cache lebih dari ``robots_retry_seconds``); 401/403 = dilarang. ``Crawl-Delay`` dipakai bila
@@ -43,6 +43,12 @@ Yang ditegakkan pada setiap ``HttpClient.get(task)``:
   (berkas ``.part`` lalu ``os.replace``), dengan batas ukuran (bawaan 512 MiB) dan deteksi
   respons terpotong (galat baca, atau ``Content-Length`` tak terpenuhi). Isi tidak pernah
   dieksekusi atau di-import.
+* Pemindaian data pribadi SEBELUM menyimpan: unduhan lebih dulu ditulis ke ``.sementara/`` (di
+  luar ``mentah/``) dan, bila berupa teks (json, csv, html, txt, xml), dipindai bertahap oleh
+  ``privasi.PersonalScanner`` (NIK, telepon, surel). Bila ditemukan, isi dibuang, status artefak
+  ``ditolak`` dengan detail ``data_pribadi_terdeteksi:<jenis>``, dan hanya metadata (tanpa isi
+  atau nilai) ditulis ke ``karantina/<kelompok>/<tanggal>/<nama>.json``. Berkas biner tidak dapat
+  dipindai di sini; kolektor yang mengurainya memakai ``privasi.scan_personal``.
 * Idempotensi: sidecar ``<nama>.meta.json`` menyimpan URL, ETag, Last-Modified, sha256 dan
   ukuran. Permintaan berikutnya memakai ``If-None-Match``/``If-Modified-Since`` dari sidecar
   terbaru. 304, ETag sama, atau isi dengan sha256 sama = ``tidak_berubah`` dan berkas mentah
@@ -65,13 +71,14 @@ import os
 from pathlib import Path
 import re
 import time
-from urllib import robotparser
 from urllib.parse import unquote, urljoin, urlsplit
 
 import httpx
 
 from .base import RawArtifact, Status, resolve_data_dir, utc_iso
+from .privasi import PersonalScanner, is_text_like
 from .ratelimit import DomainLimiter
+from .robots import RobotsParseError, parse_robots
 
 USER_AGENT = "SandboxKendalCollector/1.0"
 DEFAULT_DELAY = 2.0
@@ -227,7 +234,7 @@ class HttpClient:
     def __init__(self, data_dir=None, *, transport=None, limiter=None, clock=time.time,
                  sleep=time.sleep, allowlist_path=None, default_delay=DEFAULT_DELAY,
                  max_bytes=DEFAULT_MAX_BYTES, max_retries=3, backoff_base=5.0,
-                 max_backoff=300.0, timeout=30.0, robots_retry_seconds=300.0):
+                 max_backoff=300.0, timeout=30.0, robots_retry_seconds=300.0, pii_gate=True):
         self.data_dir = resolve_data_dir(data_dir)
         self.clock, self.sleep = clock, sleep
         # Tanpa transport suntikan = pengambilan langsung ke internet (dikenai gerbang persetujuan).
@@ -241,6 +248,9 @@ class HttpClient:
         self.backoff_base = backoff_base
         self.max_backoff = max_backoff
         self.robots_retry_seconds = robots_retry_seconds
+        # Jangan dimatikan di produksi. Hanya untuk tes lapis kedua kolektor (pembuangan kolom/baris
+        # pribadi saat normalize) yang membutuhkan fixture berisi data pribadi.
+        self.pii_gate = pii_gate
         self.limiter = limiter or DomainLimiter(self.data_dir, clock=clock, sleep=sleep)
         self._robots = {}
         self._http = httpx.Client(
@@ -353,11 +363,11 @@ class HttpClient:
         else:
             return retry("robots_terlalu_banyak_pengalihan")
         if status == 200:
-            parser = robotparser.RobotFileParser()
-            parser.parse(body.decode("utf-8", "replace").splitlines())
-            parser.modified()  # tanpa ini can_fetch() selalu False
-            delay = parser.crawl_delay(self.robots_agent)
-            return _Robots("ada", parser, float(delay) if delay is not None else None)
+            try:
+                rules = parse_robots(body, self.robots_agent)
+            except RobotsParseError:
+                return _Robots("dilarang", detail="robots_tidak_dapat_diurai")  # gagal urai = aman
+            return _Robots("ada", rules, rules.crawl_delay)
         if status in (401, 403):
             return _Robots("dilarang", detail=f"robots_{status}_ditolak")
         if status == 429 or (status is not None and status >= 500):
@@ -380,7 +390,7 @@ class HttpClient:
         if robots.verdict == "bebas":
             return True, robots, "robots_tidak_ada"
         if robots.verdict == "ada":
-            if robots.parser.can_fetch(self.robots_agent, url):
+            if robots.parser.allowed(url):
                 return True, robots, "diizinkan"
             robots.detail = "robots_disallow"
             return False, robots, "dilarang"
@@ -556,10 +566,25 @@ class HttpClient:
                                                  delay=delay, detail="etag_sama"))
         return _Hop(artifact=self._store(task, url, resp, filename, prev, meta, declared))
 
+    def _quarantine(self, task, url, meta, accessed, kinds, size):
+        """Catat metadata penolakan (tanpa isi, tanpa nilai yang ditemukan) di ``karantina/``."""
+        directory = self.data_dir / "karantina" / task.group / utc_iso(accessed)[:10]
+        directory.mkdir(parents=True, exist_ok=True)
+        record = {
+            "url": task.url, "final_url": url, "accessed_at": utc_iso(accessed),
+            "http_status": meta["http_status"], "content_type": meta["content_type"],
+            "alasan": "data_pribadi_terdeteksi", "jenis_terdeteksi": kinds,
+            "byte_dibaca": size, "isi_disimpan": False,
+        }
+        name = safe_filename(task.filename) if task.filename else derive_filename(task.url)
+        (directory / f"{name}.json").write_text(
+            json.dumps(record, sort_keys=True, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8", newline="\n")
+
     def _store(self, task, url, resp, filename, prev, meta, declared):
         accessed = self.clock()
         directory = self.data_dir / "mentah" / task.group / utc_iso(accessed)[:10]
-        target, part = directory / filename, directory / f"{filename}.part"
+        target = directory / filename
         sidecar = directory / f"{filename}.meta.json"
         if sidecar.exists():
             try:
@@ -568,16 +593,27 @@ class HttpClient:
                 clash = False
             if clash:
                 return self._artifact(task, Status.GAGAL, **meta, detail="nama_berkas_bentrok")
-        directory.mkdir(parents=True, exist_ok=True)
+        # Unduhan ditulis dulu di area sementara di luar mentah/; mentah/ hanya menerima berkas
+        # yang lolos pemindaian data pribadi, login, dan CAPTCHA.
+        staging = self.data_dir / ".sementara" / task.group
+        staging.mkdir(parents=True, exist_ok=True)
+        part = staging / f"{filename}.{os.getpid()}.part"
         digest, size, sniff = hashlib.sha256(), 0, bytearray()
         html = "html" in (meta["content_type"] or "html").lower()
+        scanner = (PersonalScanner() if self.pii_gate and is_text_like(meta["content_type"], filename)
+                   else None)
+        aborted_pii = False
+
+        def tidy():
+            for folder in (staging, staging.parent):
+                try:
+                    folder.rmdir()  # hanya berhasil bila kosong
+                except OSError:
+                    break
 
         def discard():
             part.unlink(missing_ok=True)
-            try:
-                directory.rmdir()  # hanya berhasil bila kosong, yaitu direktori yang baru kita buat
-            except OSError:
-                pass
+            tidy()
 
         try:
             with part.open("wb") as out:
@@ -589,12 +625,21 @@ class HttpClient:
                     out.write(chunk)
                     if html and len(sniff) < SNIFF_BYTES:
                         sniff += chunk[:SNIFF_BYTES - len(sniff)]
-            # Content-Length menghitung byte mentah (sebelum dekompresi).
-            encoded = resp.headers.get("content-encoding", "identity").lower() != "identity"
-            actual = resp.num_bytes_downloaded if encoded else size
-            if (declared is not None and not resp.headers.get("transfer-encoding")
-                    and (actual or not encoded) and actual != declared):
-                raise httpx.ReadError("isi kurang dari Content-Length")
+                    if scanner is not None:
+                        scanner.feed(chunk)
+                        if scanner.found:
+                            aborted_pii = True
+                            break
+            if scanner is not None and not aborted_pii:
+                scanner.finish()
+                aborted_pii = scanner.found
+            if not aborted_pii:
+                # Content-Length menghitung byte mentah (sebelum dekompresi).
+                encoded = resp.headers.get("content-encoding", "identity").lower() != "identity"
+                actual = resp.num_bytes_downloaded if encoded else size
+                if (declared is not None and not resp.headers.get("transfer-encoding")
+                        and (actual or not encoded) and actual != declared):
+                    raise httpx.ReadError("isi kurang dari Content-Length")
         except _TooBig:
             discard()
             return self._artifact(task, Status.GAGAL, **meta, detail="ukuran_melebihi_batas")
@@ -611,6 +656,12 @@ class HttpClient:
         if html and _CAPTCHA.search(bytes(sniff)):
             discard()
             return self._artifact(task, Status.PERLU_AKUN, **meta, detail="captcha_terdeteksi")
+        if aborted_pii:
+            discard()
+            kinds = scanner.kinds
+            self._quarantine(task, url, meta, accessed, kinds, size)
+            return self._artifact(task, Status.DITOLAK, **meta,
+                                  detail=f"data_pribadi_terdeteksi:{','.join(kinds)}")
 
         sha = digest.hexdigest()
         if prev is not None and prev["sha256"] == sha:
@@ -621,7 +672,9 @@ class HttpClient:
         replaced = None
         if target.exists():
             replaced = hashlib.sha256(target.read_bytes()).hexdigest()
+        directory.mkdir(parents=True, exist_ok=True)
         os.replace(part, target)
+        tidy()
         record = {
             "url": task.url, "final_url": url, "sha256": sha,
             "size_bytes": size, "etag": meta["etag"], "last_modified": meta["last_modified"],

@@ -20,10 +20,8 @@ memerlukan kait di ``HttpClient`` (kerangka KS-10 tidak diubah di sini).
 
 import re
 
-_NIK = re.compile(r"(?<!\d)(?:\d{16}|(?:\d{4}[\s.-]){3}\d{4})(?!\d)")
-_PONSEL = re.compile(r"(?<![\d])(?:\+62|62|0)8\d{8,12}(?![\d])")
-_TELEPON = re.compile(r"(?<![\d])\(?0\d{2,3}\)?[\s-]\d{6,8}(?![\d])")
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+from ..privasi import scan_personal
+
 
 _BADAN_USAHA = re.compile(
     r"^\s*(?:pt|cv|ud|pd|po|fa|firma|koperasi|kop|kud|kopkar|perum|perumda|perusahaan|yayasan|"
@@ -35,12 +33,9 @@ _BADAN_USAHA_AKHIR = re.compile(r"(?:\(persero\)|\btbk\b\.?|\bpersero\b)\s*$", r
 
 def pindai_nilai_pribadi(teks):
     """Kode jenis data pribadi pada ``teks`` (``nik``, ``ponsel``, ``telepon``, ``email``) atau None."""
-    if not isinstance(teks, str):
-        return None
-    for kode, pola in (("email", _EMAIL), ("nik", _NIK), ("ponsel", _PONSEL), ("telepon", _TELEPON)):
-        if pola.search(teks):
-            return kode
-    return None
+    # Pemindai bersama KS-10 (``kendal.data.collectors.privasi``); urutan jenis: email, nik, ponsel, telepon.
+    kinds = scan_personal(teks)
+    return kinds[0] if kinds else None
 
 
 def pindai_baris(baris, kolom_teks):

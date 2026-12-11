@@ -42,9 +42,7 @@ JENIS_KELAMIN = ("laki-laki", "perempuan", "total")
 TAHUN_PODES = (2021, 2024, 2025)
 _EXT = re.compile(r"\.(?:pdf|xlsx?|csv|zip|tiff?|geojson|json)(?:$|\?)", re.I)
 _HREF = re.compile(r"""href\s*=\s*["']([^"'#>]+)["']""", re.I)
-_NIK = re.compile(r"(?<!\d)\d{16}(?!\d)")
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-_PHONE = re.compile(r"(?<!\d)(?:\+62|62|0)8\d{8,11}(?!\d)")
+from ..privasi import EMAIL_RE as _EMAIL, NIK_RE as _NIK, PONSEL_RE as _PHONE  # pemindai bersama KS-10
 
 
 def _angka(text):

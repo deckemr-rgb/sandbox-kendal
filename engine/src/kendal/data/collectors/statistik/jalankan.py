@@ -34,8 +34,9 @@ class HasilStatistik:
 
 
 def jalankan(*, manifest_path, data_dir=None, transport=None, allowlist_path=None, roots=None, sumber=None,
-             tanpa_url=None, clock=time.time, sleep=time.sleep, tulis_manifest=True):
-    with HttpClient(data_dir, transport=transport, allowlist_path=allowlist_path, clock=clock, sleep=sleep) as client:
+             tanpa_url=None, clock=time.time, sleep=time.sleep, tulis_manifest=True, pii_gate=True):
+    with HttpClient(data_dir, transport=transport, allowlist_path=allowlist_path, clock=clock, sleep=sleep,
+                    pii_gate=pii_gate) as client:
         collector = StatistikCollector(client, roots=roots, data_dir=data_dir, clock=clock, sumber=sumber,
                                        tanpa_url=tanpa_url)
         run = run_collector(collector, clock=clock)
