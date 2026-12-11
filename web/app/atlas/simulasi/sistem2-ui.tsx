@@ -28,3 +28,14 @@ export function Pesan({ jenis, children }: { jenis: "galat" | "info" | "peringat
 export function TabelGulir({ nama, children }: { nama: string; children: ReactNode }) {
   return <div className="s2-gulir" role="region" aria-label={nama} tabIndex={0}>{children}</div>;
 }
+
+const TAUTAN = [
+  ["lembar", "/atlas/simulasi/lembar", "Lembar pertimbangan"], ["aliran", "/atlas/simulasi/aliran", "Aliran dampak"],
+  ["versi", "/atlas/simulasi/versi", "Versi tapak dan asal angka"], ["impor", "/atlas/simulasi/impor", "Impor proposal"],
+] as const;
+/** Tautan antar halaman Sistem 2 (dari berkas milik KS-33, tanpa menyentuh workspace.tsx). */
+export function NavSistem2({ aktif }: { aktif: "lembar" | "aliran" | "versi" | "impor" }) {
+  return <nav className="s2-subnav" aria-label="Alat Sistem 2">
+    {TAUTAN.map(([id, href, nama]) => <a key={id} href={href} aria-current={id === aktif ? "page" : undefined}>{nama}</a>)}
+  </nav>;
+}

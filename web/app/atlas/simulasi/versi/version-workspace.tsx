@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { errorText, fieldLabel, kindLabel, rupiah, smallCell, v4, type Alternative, type Metric } from "../sistem2";
-import { Kosong, Pesan, TabelGulir } from "../sistem2-ui";
+import { Kosong, NavSistem2, Pesan, TabelGulir } from "../sistem2-ui";
 
 type Preference = {
   result: string; a_shown: boolean; b_shown: boolean; label: string | null; uncapped_result: string | null; reason_codes: string[];
   social_burden: { households: number } | null; deltas: { indicator_id: string; lo: number; hi: number }[];
 };
+type TraceBody = { value?: string | null; status?: string; formula?: string; reason_codes?: string[]; evidence_ids?: string[]; trail?: { figure_id: string; value?: string | null; assumptions?: string[]; source_ids?: string[] }[] };
+type Cause = { cause: string; status: string; before: unknown; after: unknown; delta: number | null; unit?: string; missing?: string[] };
+type DiffBody = { run_id: string; before: string; after: string; report: { from_version: string; to_version: string; site_changed: boolean; causes: Cause[]; changed_causes: string[]; attribution: string; metrics: { indicator_id: string; before: number | null; after: number | null; delta: number | null }[] } };
 type Comparison = { a_group: Alternative[]; b_group: Alternative[]; preference: Preference; panel_b_reason: string | null };
 
 const RESULT: Record<string, string> = {
@@ -110,7 +113,7 @@ function Trace() {
   const [metricsError, setMetricsError] = useState("");
   const [run, setRun] = useState(""); const [metric, setMetric] = useState("");
   const [busy, setBusy] = useState(false);
-  const [trace, setTrace] = useState<Record<string, unknown> | null>(null);
+  const [trace, setTrace] = useState<TraceBody | null>(null);
   const [traceError, setTraceError] = useState("");
 
   useEffect(() => { v4<{ metrics: Metric[] }>("/metrics").then(r => setMetrics(r.metrics)).catch(e => setMetricsError(errorText(e))); }, []);
@@ -118,7 +121,7 @@ function Trace() {
 
   async function go(e: React.FormEvent) {
     e.preventDefault(); setTrace(null); setTraceError(""); setBusy(true);
-    try { setTrace(await v4<Record<string, unknown>>(`/runs/${encodeURIComponent(run.trim())}/numbers/${encodeURIComponent(metric)}/trace`)); }
+    try { setTrace(await v4<TraceBody>(`/runs/${encodeURIComponent(run.trim())}/numbers/${encodeURIComponent(metric)}/trace`)); }
     catch (err) { setTraceError(errorText(err)); } finally { setBusy(false); }
   }
 
@@ -142,18 +145,73 @@ function Trace() {
       <div><dt>Metode</dt><dd>{def.method_id}</dd></div>
     </dl>}
     {traceError && <Pesan jenis="peringatan">Jejak untuk angka ini belum tersedia dari layanan ({traceError}). Definisi di atas tetap berlaku.</Pesan>}
-    {trace && <dl className="s2-dl" data-testid="jejak-angka">{Object.entries(trace).map(([k, v]) => <div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd>{typeof v === "string" ? v : JSON.stringify(v)}</dd></div>)}</dl>}
+    {trace && <div data-testid="jejak-angka">
+      <p><strong>Nilai: {trace.value ?? <Kosong alasan="angka belum dapat dihitung" />}</strong>{trace.status ? " · status " + trace.status : ""}{trace.status === "illustrative" ? " (ILUSTRATIF)" : ""}</p>
+      {trace.formula && <p>Rumus: {trace.formula}</p>}
+      {trace.reason_codes?.length ? <p>Alasan: {trace.reason_codes.join(", ")}</p> : null}
+      {trace.trail?.length ? <TabelGulir nama="Langkah penelusuran angka"><table><caption className="s2-sr">Langkah penelusuran dari angka ke sumbernya</caption>
+        <thead><tr><th scope="col">Langkah</th><th scope="col">Nilai</th><th scope="col">Asumsi</th><th scope="col">Sumber</th></tr></thead>
+        <tbody>{trace.trail.map((t, i) => <tr key={i}><th scope="row">{t.figure_id}</th><td>{t.value ?? <Kosong />}</td>
+          <td>{t.assumptions?.join("; ") || <Kosong alasan="tidak ada asumsi tercatat" />}</td><td>{t.source_ids?.length ? t.source_ids.join(", ") : <Kosong alasan="belum ada sumber" />}</td></tr>)}</tbody></table></TabelGulir>
+        : <Kosong alasan="belum ada langkah penelusuran" />}
+      {trace.evidence_ids?.length ? <p>Bukti: {trace.evidence_ids.join(", ")}</p> : <p className="s2-muted">Belum ada ID bukti terkait.</p>}
+    </div>}
+  </section>;
+}
+
+const CAUSE: Record<string, string> = { waktu_jaringan: "Waktu jaringan jalan", kapasitas: "Kapasitas", jam: "Jam layanan" };
+const CAUSE_STATUS: Record<string, string> = { berubah: "Berubah", sama: "Sama", tidak_dapat_dibandingkan: "Tidak dapat dibandingkan (data salah satu versi belum ada)" };
+const ATTR: Record<string, string> = {
+  tidak_ada_selisih_metrik: "Tidak ada selisih pada indikator.", penyebab_belum_dapat_ditentukan: "Indikator berubah, tetapi penyebabnya belum dapat ditentukan.",
+  tidak_dipisahkan: "Lebih dari satu penyebab berubah sekaligus, jadi sumbangan tiap penyebab tidak dipisahkan.",
+};
+const show = (v: unknown) => v === null || v === undefined ? "Belum ada data" : typeof v === "object" ? JSON.stringify(v) : String(v);
+
+function VersionDiff() {
+  const [run, setRun] = useState(""); const [before, setBefore] = useState(""); const [after, setAfter] = useState("");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [diff, setDiff] = useState<DiffBody | null>(null);
+  async function go(e: React.FormEvent) {
+    e.preventDefault(); setDiff(null); setError(""); setBusy(true);
+    try { setDiff(await v4<DiffBody>(`/runs/${encodeURIComponent(run.trim())}/versions/diff?before=${encodeURIComponent(before.trim())}&after=${encodeURIComponent(after.trim())}`)); }
+    catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+  }
+  return <section className="s2-panel" aria-labelledby="diff-versi" data-testid="selisih-versi">
+    <h2 id="diff-versi">Laporan selisih antar versi tapak</h2>
+    <p className="s2-muted">Menjelaskan apa yang berubah antara dua versi tapak pada satu run: waktu jaringan, kapasitas, dan jam layanan.</p>
+    <form onSubmit={e => void go(e)} className="s2-form">
+      <div className="s2-fields">
+        <label className="s2-field">ID run<input required value={run} onChange={e => setRun(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">ID versi sebelum<input required value={before} onChange={e => setBefore(e.target.value)} autoComplete="off" /></label>
+        <label className="s2-field">ID versi sesudah<input required value={after} onChange={e => setAfter(e.target.value)} autoComplete="off" /></label>
+      </div>
+      <div className="s2-actions"><button type="submit" className="s2-primary" disabled={busy}>{busy ? "Membandingkan…" : "Lihat selisih versi"}</button></div>
+    </form>
+    {error && <Pesan jenis="galat">{error}</Pesan>}
+    {diff && <div data-testid="hasil-diff">
+      <p><strong>{diff.report.from_version ?? diff.before} → {diff.report.to_version ?? diff.after}</strong>{diff.report.site_changed ? " · lokasi tapak berubah" : " · lokasi tapak sama"}</p>
+      <p>{ATTR[diff.report.attribution] ?? "Penyebab utama: " + (CAUSE[diff.report.attribution] ?? diff.report.attribution)}</p>
+      <TabelGulir nama="Penyebab selisih"><table><caption className="s2-sr">Penyebab selisih antar versi</caption>
+        <thead><tr><th scope="col">Penyebab</th><th scope="col">Status</th><th scope="col">Sebelum</th><th scope="col">Sesudah</th><th scope="col">Selisih</th></tr></thead>
+        <tbody>{diff.report.causes.map(c => <tr key={c.cause}><th scope="row">{CAUSE[c.cause] ?? c.cause}</th><td>{CAUSE_STATUS[c.status] ?? c.status}</td>
+          <td>{show(c.before)}</td><td>{show(c.after)}</td><td>{c.delta === null ? <Kosong /> : c.delta + (c.unit ? " " + c.unit.replace(/_/g, " ") : "")}</td></tr>)}</tbody></table></TabelGulir>
+      <TabelGulir nama="Selisih indikator"><table><caption className="s2-sr">Selisih indikator antar versi</caption>
+        <thead><tr><th scope="col">Indikator</th><th scope="col">Sebelum</th><th scope="col">Sesudah</th><th scope="col">Selisih</th></tr></thead>
+        <tbody>{diff.report.metrics.length === 0 ? <tr><td colSpan={4}><Kosong alasan="versi tidak memuat indikator" /></td></tr>
+          : diff.report.metrics.map(m => <tr key={m.indicator_id}><th scope="row">{fieldLabel(m.indicator_id)}</th><td>{show(m.before)}</td><td>{show(m.after)}</td><td>{m.delta === null ? <Kosong /> : m.delta}</td></tr>)}</tbody></table></TabelGulir>
+    </div>}
   </section>;
 }
 
 export function VersionWorkspace() {
   return <div className="s2-page">
+    <NavSistem2 aktif="versi" />
     <header className="s2-hero">
       <p className="s2-eyebrow">Sistem 2 · Simulasi proyek</p>
       <h1>Versi tapak dan asal angka</h1>
       <p>Bandingkan versi tapak, pahami legenda tinggi bangunan, dan telusuri asal setiap angka.</p>
     </header>
     <SiteComparison />
+    <VersionDiff />
     <HeightLegend />
     <Trace />
   </div>;

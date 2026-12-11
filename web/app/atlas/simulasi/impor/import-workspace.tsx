@@ -2,13 +2,24 @@
 
 import { useState } from "react";
 import { errorText, fieldLabel, reasonLabel, v4, type Field } from "../sistem2";
-import { Kosong, Pesan, TabelGulir } from "../sistem2-ui";
+import { Kosong, NavSistem2, Pesan, TabelGulir } from "../sistem2-ui";
 
 type Imported = { import_id: string; fields: Field[]; unconfirmed: string[] };
 type Confirmed = { draft_ref: string; rejected: { field: string; reason: string }[] };
+// CSV dikirim sebagai application/json: layanan membaca formulir JSON/CSV di bawah tipe itu.
 const TYPES: Record<string, string> = {
-  pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", json: "application/json",
+  pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", json: "application/json", csv: "application/json",
 };
+const MAX_BYTES = 5 * 1024 * 1024; // batas layanan; diperiksa di klien agar pesannya jelas
+
+function toBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Berkas tidak dapat dibaca. Pilih ulang berkasnya."));
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
+    reader.readAsDataURL(file);
+  });
+}
 const THRESHOLD = 0.8; // ambang keyakinan bawaan (usulan, dapat dikonfigurasi di layanan)
 
 export function ImportWorkspace() {
@@ -24,10 +35,13 @@ export function ImportWorkspace() {
     e.preventDefault(); if (!file) return;
     setError(""); setData(null); setConfirmed(null);
     const type = TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? file.type;
-    if (!Object.values(TYPES).includes(type)) { setError("Jenis berkas belum didukung. Gunakan PDF, DOCX, atau JSON."); return; }
+    if (!Object.values(TYPES).includes(type)) { setError("Jenis berkas belum didukung. Gunakan PDF, DOCX, JSON, atau CSV."); return; }
+    if (file.size === 0) { setError("Berkas kosong. Pilih berkas proposal yang berisi."); return; }
+    if (file.size > MAX_BYTES) { setError(`Berkas terlalu besar (${(file.size / 1024 / 1024).toFixed(1)} MiB). Batasnya 5 MiB; kecilkan atau pecah berkasnya.`); return; }
     setBusy(true);
     try {
-      const r = await v4<Imported>("/proposals/import", { method: "POST", body: { filename: file.name, content_type: type, size_bytes: Math.max(1, file.size), use_language_model: false } });
+      const content_base64 = await toBase64(file);
+      const r = await v4<Imported>("/proposals/import", { method: "POST", body: { filename: file.name, content_type: type, size_bytes: file.size, use_language_model: false, content_base64 } });
       setData(r);
       // Hanya nilai berkeyakinan cukup yang diusulkan; sisanya dibiarkan kosong untuk diisi manusia.
       setValues(Object.fromEntries(r.fields.map(f => [f.field, f.value !== null && f.confidence >= THRESHOLD ? f.value : ""])));
@@ -40,7 +54,7 @@ export function ImportWorkspace() {
     setError(""); setBusy(true);
     try {
       const list = data.fields.filter(f => checked[f.field] && values[f.field]?.trim()).map(f => ({ field: f.field, value: values[f.field].trim(), unit: f.unit }));
-      setConfirmed(await v4<Confirmed>("/proposals/confirm", { method: "POST", body: { import_id: data.import_id, confirmed: list } }));
+      setConfirmed(await v4<Confirmed>(`/proposals/${encodeURIComponent(data.import_id)}/confirm`, { method: "POST", body: { import_id: data.import_id, confirmed: list } }));
     } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   }
 
@@ -48,14 +62,15 @@ export function ImportWorkspace() {
   const waiting = data ? data.fields.filter(f => f.needs_confirmation && !(checked[f.field] && values[f.field]?.trim())) : [];
 
   return <div className="s2-page">
+    <NavSistem2 aktif="impor" />
     <header className="s2-hero">
       <p className="s2-eyebrow">Sistem 2 · Simulasi proyek</p>
       <h1>Impor proposal</h1>
       <p>Unggah proposal untuk membaca angka kuncinya. Setiap angka ditampilkan dengan kutipan dan halaman asal, dan baru dipakai setelah Anda mengonfirmasinya.</p>
     </header>
     <form className="s2-panel s2-form" onSubmit={e => void upload(e)}>
-      <label className="s2-field">Berkas proposal (PDF, DOCX, atau JSON)
-        <input type="file" accept=".pdf,.docx,.json" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+      <label className="s2-field">Berkas proposal (PDF, DOCX, JSON, atau CSV; maksimal 5 MiB)
+        <input type="file" accept=".pdf,.docx,.json,.csv" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
       <p className="s2-muted">Berkas dibaca dengan aturan, bukan model bahasa, dan tidak dikirim ke penyedia AI.</p>
       <div className="s2-actions"><button type="submit" className="s2-primary" disabled={!file || busy}>{busy && !data ? "Membaca…" : "Baca proposal"}</button></div>
     </form>

@@ -88,7 +88,7 @@ const RULES: Record<string, string> = {
   aturan_tidak_mencakup: "Tidak ada aturan yang mencakup keadaan ini",
 };
 const BLOCKERS: Record<string, string> = {
-  capacity: "Kapasitas efektif belum terverifikasi", budget_ceiling: "Pagu belum diketahui", land_status: "Status lahan belum jelas",
+  capacity: "Kapasitas efektif belum terverifikasi", budget_ceiling: "Pagu belum diketahui", budget: "Pagu belum diketahui", land_status: "Status lahan belum jelas",
   housing: "Hunian terdampak belum diverifikasi", opex: "Biaya operasi belum diketahui", vulnerable_route: "Rute kelompok rentan belum diverifikasi",
 };
 const KINDS: Record<string, string> = {
