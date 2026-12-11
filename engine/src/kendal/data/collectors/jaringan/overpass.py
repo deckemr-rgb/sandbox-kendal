@@ -118,4 +118,3 @@ def parse_overpass(document):
             points=tuple((ref, *nodes[ref]) for ref in refs), sumber="overpass"))
     base = (document.get("osm3s") or {}).get("timestamp_osm_base")
     return ways, {"jumlah_way": len(ways), "dilewati": dict(skipped), "timestamp_osm_base": base}
-
