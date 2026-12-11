@@ -9,7 +9,10 @@ import json
 import re
 import zipfile
 from dataclasses import dataclass
-from xml.etree import ElementTree
+from xml.etree.ElementTree import ParseError
+
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import fromstring as safe_fromstring
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_PDF_PAGES = 300
@@ -91,6 +94,18 @@ def _paragraph(element, state):
     return (first if first is not None else state["page"]), "".join(pieces)
 
 
+def _require_plain_utf8(xml):
+    """Tolak BOM UTF-16/32, byte NUL awal, atau deklarasi encoding selain utf-8 (penyelundup DOCTYPE lintas encoding)."""
+    head = xml[:200]
+    if head.startswith((b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")) or b"\x00" in head:
+        raise ReadError("xml_berbahaya", "DOCX memakai encoding XML yang ditolak.")
+    declared = re.match(rb"\s*(?:\xef\xbb\xbf)?<\?xml[^>]*?encoding\s*=\s*[\"']([^\"']+)[\"']", head)
+    if declared and declared.group(1).lower() not in (b"utf-8", b"utf8"):
+        raise ReadError("xml_berbahaya", "DOCX memakai encoding XML yang ditolak.")
+    if b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:
+        raise ReadError("xml_berbahaya", "DOCX memuat deklarasi XML yang ditolak.")
+
+
 def read_docx(data):
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
@@ -98,9 +113,13 @@ def read_docx(data):
         if info.file_size > MAX_XML_BYTES:
             raise ReadError("terlalu_besar", "Isi DOCX terlalu besar setelah dibuka.")
         xml = archive.read("word/document.xml")
-        if b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:
-            raise ReadError("xml_berbahaya", "DOCX memuat deklarasi XML yang ditolak.")
-        body = ElementTree.fromstring(xml).find(f"{_W}body")
+        _require_plain_utf8(xml)
+        try:
+            body = safe_fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True).find(f"{_W}body")
+        except DefusedXmlException:
+            raise ReadError("xml_berbahaya", "DOCX memuat deklarasi XML yang ditolak.") from None
+        except ParseError:
+            raise ReadError("berkas_rusak", "XML DOCX tidak sah.") from None
         if body is None:
             raise ReadError("berkas_rusak", "DOCX tanpa isi dokumen.")
         state = {"page": 1, "known": False}
