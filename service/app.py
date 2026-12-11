@@ -22,6 +22,7 @@ from .kendal_macro_api import kendal_macro_router
 from .facility_api import facility_router
 from .diagnosis_api import diagnosis_router
 from .decision_api import decision_router
+from .proposal_import_api import proposal_import_router
 from .county_store import CountyStore
 from .exports import csv_export, html_export
 from .store import ApiError, Store
@@ -231,6 +232,8 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
     for v4_router in (facility_router(_json_body), diagnosis_router(_json_body), decision_router(_json_body)):
         api.include_router(v4_router)
         api.include_router(v4_router, prefix="/api")
+    api.include_router(proposal_import_router(_json_body, prefix="/v4/kendal"))
+    api.include_router(proposal_import_router(_json_body, prefix="/api/v4/kendal"))
     return api
 
 
