@@ -24,6 +24,7 @@ const ui = localFont({
 
 const menuAtlas = [
   { judul: "Ringkasan", rute: [["ikhtisar", "Ikhtisar"], ["peta", "Peta 3D Kendal"], ["simulasi", "Simulasi"], ["simulasi/portofolio", "Portofolio pembangunan"]] },
+  { judul: "Diagnosis wilayah", rute: [["simulasi/data", "Data dan cakupan"], ["simulasi/diagnosis", "Diagnosis dan prioritas"], ["simulasi/diagnosis/tapak", "Perbandingan tapak"], ["simulasi/diagnosis/hunian", "Pemeriksaan hunian"], ["simulasi/impor", "Impor proposal"], ["simulasi/versi", "Versi tapak dan penelusuran"], ["simulasi/lembar", "Lembar pertimbangan"]] },
   { judul: "Ekonomi", rute: [["momentum", "Momentum"], ["struktur", "Struktur & Spesialisasi"], ["investasi", "Investasi & Perizinan"], ["manufaktur", "Manufaktur & Kawasan"], ["perdagangan", "Perdagangan"], ["keuangan", "Keuangan & Perbankan"]] },
   { judul: "Manusia", rute: [["tenaga-kerja", "Tenaga Kerja & Upah"], ["penduduk-desa", "Penduduk & Desa"]] },
   { judul: "Sektor", rute: [["sektor-primer", "Sektor Primer"], ["umkm-pasar", "UMKM & Pasar"]] },
@@ -66,7 +67,7 @@ function Merek({ query }: { query: string }) {
   );
 }
 
-type ActivePage = "simulasi" | "simulasi/portofolio";
+type ActivePage = "simulasi" | "simulasi/portofolio" | "simulasi/data" | "simulasi/diagnosis" | "simulasi/diagnosis/tapak" | "simulasi/diagnosis/hunian" | "simulasi/impor" | "simulasi/versi" | "simulasi/lembar";
 
 function Navigasi({ query, active, tutup }: { query: string; active: ActivePage; tutup?: () => void }) {
   return (
@@ -131,6 +132,8 @@ export function AtlasSandboxShell({ children, active = "simulasi" }: { children:
             <nav aria-label="Ruang kerja Kendal">
               <a aria-current={active === "simulasi" ? "page" : undefined} href={`/atlas/simulasi${query}`}><Map size={17}/>Simulasi</a>
               <a aria-current={active === "simulasi/portofolio" ? "page" : undefined} href={`/atlas/simulasi/portofolio${query}`}><Layers3 size={17}/>Portofolio</a>
+              <a aria-current={active.startsWith("simulasi/diagnosis") || active === "simulasi/data" ? "page" : undefined} href={`/atlas/simulasi/diagnosis${query}`}><Map size={17}/>Diagnosis</a>
+              <a aria-current={active === "simulasi/lembar" ? "page" : undefined} href={`/atlas/simulasi/lembar${query}`}><Layers3 size={17}/>Lembar</a>
             </nav>
             <button className="studio-menu" ref={tombol} type="button" aria-label="Buka menu Atlas" aria-haspopup="dialog" aria-controls={idMenu} onClick={() => dialog.current?.showModal()}><Menu size={18}/><span>Jelajahi Atlas</span></button>
           </header>
