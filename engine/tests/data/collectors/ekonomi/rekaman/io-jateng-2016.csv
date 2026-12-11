@@ -1,0 +1,3 @@
+label,jenis,kode,nama,tingkat,wilayah_asal,sektor_asal,wilayah_tujuan,sektor_tujuan,nilai,satuan,tahun_harga,dasar_harga
+sintetis,sektor,I-31,Konstruksi Uji,provinsi,,,,,,,,
+sintetis,transaksi,,,provinsi,33,I-31,33,I-39,100,juta rupiah,2016,berlaku

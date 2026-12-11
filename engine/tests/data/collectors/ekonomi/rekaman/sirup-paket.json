@@ -1,0 +1,113 @@
+{
+ "label": "REKAMAN SINTETIS UJI (bukan data nyata)",
+ "data": [
+  {
+   "kode_rup": "90001",
+   "nama_paket": "Pembangunan jalan lingkungan Desa Uji",
+   "satuan_kerja": "Dinas PUPR Uji",
+   "pagu": "1500000000",
+   "satuan": "rupiah",
+   "tahun_anggaran": 2022,
+   "lokasi": "Desa Uji, Kecamatan Uji",
+   "jenis_pengadaan": "Pekerjaan Konstruksi",
+   "metode": "Tender",
+   "sumber_dana": "APBD",
+   "penyedia": "CV Karya Uji",
+   "realisasi": "1450000000",
+   "tahap": "selesai",
+   "data_pra_proyek": [
+    "Podes-uji-2021"
+   ],
+   "nik": "3324011234567891",
+   "telepon": "081234500001"
+  },
+  {
+   "kode_rup": "90002",
+   "nama_paket": "Rehabilitasi pasar Desa Uji",
+   "satuan_kerja": "Dinas Perdagangan Uji",
+   "pagu": "2,5",
+   "satuan": "miliar rupiah",
+   "tahun_anggaran": 2021,
+   "lokasi": "Pasar Uji, Kecamatan Uji",
+   "jenis_pengadaan": "Pekerjaan Konstruksi",
+   "metode": "Tender",
+   "sumber_dana": "APBD",
+   "penyedia": "Budi Santoso",
+   "realisasi": "2,4",
+   "tahap": "Selesai (PHO)"
+  },
+  {
+   "kode_rup": "90003",
+   "nama_paket": "Paket tanpa satuan uji",
+   "satuan_kerja": "Dinas Uji",
+   "pagu": "900000000",
+   "tahun_anggaran": 2023,
+   "lokasi": "Uji",
+   "tahap": "selesai",
+   "realisasi": "800000000"
+  },
+  {
+   "kode_rup": "90004",
+   "nama_paket": "Paket tanpa tahun uji",
+   "satuan_kerja": "Dinas Uji",
+   "pagu": "800000000",
+   "satuan": "rupiah",
+   "lokasi": "Uji",
+   "tahap": "selesai"
+  },
+  {
+   "kode_rup": "90005",
+   "nama_paket": "Paket tanpa realisasi uji",
+   "satuan_kerja": "Dinas Uji",
+   "pagu": "700000000",
+   "satuan": "rupiah",
+   "tahun_anggaran": 2023,
+   "lokasi": "Uji",
+   "tahap": "tender"
+  },
+  {
+   "kode_rup": "90006",
+   "nama_paket": "Pengadaan alat hubungi 081234567890",
+   "satuan_kerja": "Dinas Uji",
+   "pagu": "100000000",
+   "satuan": "rupiah",
+   "tahun_anggaran": 2023,
+   "lokasi": "Uji",
+   "tahap": "selesai",
+   "realisasi": "90000000"
+  },
+  {
+   "kode_rup": "90007",
+   "nama_paket": "Pengadaan meja uji",
+   "satuan_kerja": "Dinas Uji",
+   "pagu": "50000000",
+   "satuan": "rupiah",
+   "tahun_anggaran": 2023,
+   "lokasi": "Uji",
+   "penyedia": "3324011234567890",
+   "tahap": "selesai",
+   "realisasi": "49000000"
+  },
+  {
+   "kode_rup": "90008",
+   "nama_paket": "Paket tanpa lokasi uji",
+   "satuan_kerja": "Dinas Uji",
+   "pagu": "60000000",
+   "satuan": "rupiah",
+   "tahun_anggaran": 2023,
+   "tahap": "selesai",
+   "realisasi": "59000000"
+  },
+  {
+   "kode_rup": "90009",
+   "nama_paket": "Pengadaan kontak uji@example.invalid",
+   "satuan_kerja": "Dinas Uji",
+   "pagu": "1000",
+   "satuan": "rupiah",
+   "tahun_anggaran": 2023,
+   "lokasi": "Uji",
+   "tahap": "selesai",
+   "realisasi": "900"
+  }
+ ]
+}
