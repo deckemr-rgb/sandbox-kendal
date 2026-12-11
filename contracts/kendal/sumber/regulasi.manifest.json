@@ -1,0 +1,52 @@
+{
+  "berkas": [],
+  "format": "kendal-sumber-manifest/1",
+  "kelompok": "regulasi",
+  "kesenjangan": [
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Teks Perda RTRW Kabupaten Kendal berikut lampiran (pola ruang, kawasan rawan bencana)",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kandidat-perda-kendal-rtrw-2020",
+      "url": "https://peraturan.bpk.go.id/Download/142719/PERDA%20NOMOR%201%20TAHUN%202020.pdf"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Teks Permendagri penerapan SPM (lampiran jenis dan mutu layanan dasar)",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kandidat-permendagri-spm-2021",
+      "url": "https://peraturan.go.id/files/bn1419-2021.pdf"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Teks Permenkes standar teknis pemenuhan mutu pelayanan dasar SPM kesehatan",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kandidat-permenkes-2024-006",
+      "url": "https://jdih.kemkes.go.id/common/dokumen/2024permenkes006.pdf"
+    },
+    {
+      "alasan": "user_agent_contact_null",
+      "http_status": null,
+      "jenis_data_diminta": "Teks PP tentang Standar Pelayanan Minimal (versi resmi) untuk ekstraksi SPM per urusan",
+      "status": "kontak_belum_ditetapkan",
+      "tindakan_pemilik": "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
+      "tugas": "kandidat-pp-spm-2018",
+      "url": "https://www.kemhan.go.id/itjen/wp-content/uploads/2018/10/pp2-2018bt.pdf"
+    }
+  ],
+  "kolom_pribadi_dibuang": [],
+  "ringkasan": {
+    "jumlah_baris": 0,
+    "jumlah_berkas": 0,
+    "jumlah_kesenjangan": 4,
+    "per_status": {
+      "kontak_belum_ditetapkan": 4
+    }
+  }
+}
