@@ -26,3 +26,6 @@ Modul: `engine/src/kendal/siting/` (`preference.py`, `housing.py`, `version_diff
 
 ## Batas
 Tidak ada angka nyata Kendal. Hunian berjalan di atas fixture sintetis berlabel. Hasil tidak pernah menyatakan layak tanpa bukti terverifikasi bereviewer.
+
+## Batas dampak kelompok rentan (perbaikan KS-91)
+Bila masukan memuat `group_impacts` (`{"a": {group_id: dampak}, "b": {...}}`), `prefer` membandingkan dampak tiap alternatif dengan `ToleranceSet.group_limits` sendiri: dampak lebih besar dari batas menghasilkan `TELAAH` (`batas_kelompok_dilanggar:<alt>:<kelompok>`), dampak yang hilang untuk kelompok berbatas menghasilkan `TELAAH` (`dampak_kelompok_tidak_diketahui:<alt>:<kelompok>`), dan bendera pemanggil (`*_violates_group_limit`, `group_impact_known`) diabaikan. Bendera hanya dipakai bila `group_impacts` tidak diberikan, dan hasilnya membawa alasan `batas_kelompok_dari_pemanggil`.
