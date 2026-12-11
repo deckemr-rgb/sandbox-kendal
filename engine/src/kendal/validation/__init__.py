@@ -18,11 +18,23 @@ def run(context=None):
                    "target": backtest.TARGET_PROYEK, "evidence_status": "bukti_tidak_cukup", "kesimpulan_akurasi": None}
     else:
         laporan = backtest.jalankan_backtest(kandidat)
+    pelabuhan = port.jalankan_uji_pelabuhan()
+    hasil_audit = audit.nilai_audit([])
+    alasan = []
+    if laporan.get("status") != "ok":
+        alasan.append("backtest_" + (laporan.get("evidence_status") or "tidak_cukup"))
+    if hasil_audit["status"] == "menunggu_audit_manusia":
+        alasan.append("audit_lapangan_menunggu_manusia")
+    for nama in ("baseline_kendal_kumai_nyata", "tiga_variabel_nyata", "kalibrasi_operasi"):
+        if pelabuhan[nama]["status"] == "missing_input":
+            alasan.append(f"pelabuhan_{nama}_missing_input")
     diagnostics = {
+        # Status keseluruhan jujur: validasi nyata belum dapat disimpulkan selama ada bukti yang kurang.
+        "status": "missing_input" if alasan else "ok", "reason_codes": alasan,
         "backtest": laporan,
         "ablasi": ablation.jalankan_ablasi(),
         "audit_lapangan": {"status": "menunggu_audit_manusia", "minimum_zona": audit.MINIMUM_ZONA,
-                           "kolom_lembar": list(audit.LEMBAR_KOLOM), "hasil": audit.nilai_audit([])},
-        "pelabuhan": port.jalankan_uji_pelabuhan(),
+                           "kolom_lembar": list(audit.LEMBAR_KOLOM), "hasil": hasil_audit},
+        "pelabuhan": pelabuhan,
     }
     return module_result((), diagnostics, ())

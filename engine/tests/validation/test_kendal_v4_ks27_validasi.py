@@ -198,3 +198,12 @@ def test_run_tidak_mengubah_hasil_pelabuhan_dan_melapor_jujur():
     assert d["audit_lapangan"]["status"] == "menunggu_audit_manusia" and d["ablasi"]["evidence_status"] == "illustrative"
     assert d["pelabuhan"]["kalibrasi_operasi"]["status"] == "missing_input"
     assert hasil["metrics"] == []
+
+
+def test_status_keseluruhan_missing_input_dengan_alasan_dan_tanpa_metrik():
+    hasil = validation.run()
+    d = hasil["diagnostics"]
+    assert hasil["metrics"] == [] and d["status"] == "missing_input"
+    assert d["backtest"]["jumlah_layak"] == 0
+    assert {"audit_lapangan_menunggu_manusia", "pelabuhan_baseline_kendal_kumai_nyata_missing_input",
+            "pelabuhan_tiga_variabel_nyata_missing_input", "pelabuhan_kalibrasi_operasi_missing_input"} <= set(d["reason_codes"])
