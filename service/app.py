@@ -3,6 +3,7 @@
 from contextlib import asynccontextmanager
 from hashlib import sha256
 import json
+import logging
 import math
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ from .portfolio_api import initialize as initialize_portfolio, portfolio_router
 from .county_api import county_router
 from .kendal_api import kendal_router
 from .kendal_macro_api import kendal_macro_router
-from .facility_api import facility_router
+from .facility_api import facility_router, recover_all
 from .diagnosis_api import diagnosis_router
 from .decision_api import decision_router
 from .proposal_import_api import proposal_import_router
@@ -126,6 +127,11 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
         with Worker(store) as worker:
             initialize_portfolio(directory)
             api.state.worker = worker
+            try:
+                # Pemulihan startup v4: pekerjaan `running` dari proses yang mati diselesaikan/ditandai gagal.
+                recover_all(directory)
+            except Exception:  # noqa: BLE001 - kegagalan pemulihan v4 tidak boleh menjatuhkan rute lama
+                logging.getLogger(__name__).exception("recover_all v4 gagal; layanan tetap berjalan")
             yield
 
     api = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
