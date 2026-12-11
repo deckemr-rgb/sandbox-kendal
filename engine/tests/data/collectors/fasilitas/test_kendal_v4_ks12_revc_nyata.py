@@ -1,4 +1,4 @@
-"""Uji data nyata lokal KS-12: indeks REV-C yang dipatok (baca-saja), tanpa jaringan.
+﻿"""Uji data nyata lokal KS-12: indeks REV-C yang dipatok (baca-saja), tanpa jaringan.
 
 Uji ini sengaja terikat pada muatan REV-C ``ed6584a1...`` di ``$REVC_RUNTIME_DIR/geography``. Bila indeks dibangun
 ulang, angka yang dipatok di sini harus ditinjau dan diperbarui bersama catatan perubahan, bukan dilonggarkan.
@@ -71,6 +71,13 @@ def test_koordinat_tervalidasi_di_batas_kendal_kode_desa_sah_dan_id_stabil(inven
     assert {e.asset["asset_id"] for e in again.entries} == ids and again.snapshot_id == registry.snapshot_id
 
 
+def test_status_teramati_tidak_dipakai_tanpa_bukti_dan_ambang_support_dari_defaults(inventory):
+    assert {e.asset["observed_status"] for e in inventory.registry.entries} == {"asumsi"}
+    assert inventory.registry.to_dict()["aturan_support_level"]["status"] == "usulan"
+    assert inventory.registry.to_dict()["tinjauan_lisensi"]["status"] == "perlu_ditinjau_pemilik"
+    assert inventory.registry.snapshot_id == "fasilitas-f0a52b0b1245"
+
+
 def test_tidak_ada_kapasitas_jadwal_atau_status_karangan_semua_kosong_beralasan(inventory):
     for service in inventory.registry.services():
         assert service["capacity"] is None and "capacity_unknown" in service["reason_codes"]
@@ -81,6 +88,8 @@ def test_tidak_ada_kapasitas_jadwal_atau_status_karangan_semua_kosong_beralasan(
 def test_tak_ada_nama_perorangan_praktik_dan_kolom_pribadi(inventory):
     text = inventory.registry.dump().decode("utf-8")
     assert not any(e.asset["name"].lower().startswith(("dr.", "dr ", "drg", "bidan ")) for e in inventory.registry.entries)
+    assert not any(kata in text for kata in ("Rochim", "Henry", "pak joko", "Nugroho"))
+    assert sum(1 for e in inventory.registry.entries if e.asset["name"].startswith("(praktik perorangan")) == 6
     for key in ("nik", "no_hp", "email", "telepon", "alamat_rumah"):
         assert f'"{key}"' not in text
 
@@ -112,3 +121,4 @@ def test_manifest_yang_dikomit_mencatat_pengambilan_langsung_belum_dijalankan_pe
         assert gap["status"] == "kontak_belum_ditetapkan" and gap["alasan"] == "user_agent_contact_null"
         assert "pengambilan langsung belum dijalankan" in gap["jenis_data_diminta"]
     assert manifest["kolom_pribadi_dibuang"] == []
+    assert "file:" not in path.read_text(encoding="utf-8") and revc["url"] == f"revc-index:sha256/{PAYLOAD}"

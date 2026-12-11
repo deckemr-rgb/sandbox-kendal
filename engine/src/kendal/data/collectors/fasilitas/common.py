@@ -133,6 +133,16 @@ def personal_source_columns(rows):
     return sorted(personal_columns(columns_of(rows), context="fasilitas"))
 
 
+def default_observed_status(verified_at):
+    """``teramati`` hanya bila sumber memuat tanggal verifikasi; selain itu ``asumsi``.
+
+    Titik POI dari OSM/Overture dan daftar sumber berstatus ``unverified``: tidak ada pengamatan lapangan oleh
+    proyek ini. Enum ObservedStatus v4 (teramati/diestimasi/asumsi) tidak punya nilai "belum diverifikasi", jadi
+    nilai paling hati-hati yang sah dipakai.
+    """
+    return "teramati" if verified_at else "asumsi"
+
+
 def make_record(task_id, locator, **values):
     unknown = set(values) - set(RECORD_KEYS)
     if unknown:
@@ -142,7 +152,7 @@ def make_record(task_id, locator, **values):
     full["functions"] = [list(f) for f in (full["functions"] or [])]
     full["target_groups"] = list(full["target_groups"] or [])
     full["status"] = full["status"] or "tidak_diketahui"
-    full["observed_status"] = full["observed_status"] or "teramati"
+    full["observed_status"] = full["observed_status"] or default_observed_status(full.get("verified_at"))
     return Record(KIND, full, task_id, locator)
 
 
@@ -158,7 +168,7 @@ def candidate_from_values(values):
         capacity=values.get("capacity"), schedule=tuple(schedule) if schedule else None,
         status=values.get("status") or "tidak_diketahui", verified_at=values.get("verified_at"),
         target_groups=tuple(values.get("target_groups") or ()),
-        observed_status=values.get("observed_status") or "teramati")
+        observed_status=values.get("observed_status") or default_observed_status(values.get("verified_at")))
 
 
 # -- kelas dasar kolektor sumber HTTP ------------------------------------------------------

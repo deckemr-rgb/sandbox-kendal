@@ -17,11 +17,11 @@ def boundary(buffer_m=0.0, sea=None):
 
 SOURCES = {
     "src-resmi": {"source_id": "src-resmi", "title": "Daftar resmi sintetis", "accessed_date": "2026-12-11",
-                  "license": "sintetis", "evidence_class": "synthetic"},
+                  "license": "sintetis", "publisher": "Penerbit sintetis", "evidence_class": "synthetic"},
     "src-osm": {"source_id": "src-osm", "title": "OSM sintetis", "accessed_date": "2026-12-11",
-                "license": "ODbL 1.0", "evidence_class": "derived"},
+                "license": "ODbL 1.0", "publisher": "OpenStreetMap / Geofabrik", "evidence_class": "derived"},
     "src-ov": {"source_id": "src-ov", "title": "Overture sintetis", "accessed_date": "2026-12-11",
-               "license": "CDLA-Permissive-2.0", "evidence_class": "derived"},
+               "license": "CDLA-Permissive-2.0", "publisher": "Overture Maps Foundation", "evidence_class": "derived"},
 }
 
 

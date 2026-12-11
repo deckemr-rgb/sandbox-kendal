@@ -69,7 +69,7 @@ def revc_upstream_sources(directory):
         released = (item.get("releasedAt") or "")[:10] or None
         record = {
             "source_id": upstream_id(item["id"]), "publisher": item["publisher"], "title": item["title"],
-            "source_uri": item.get("url") or f"local:revc/{digest[:12]}",
+            "source_uri": item.get("url") or f"revc-index:sha256/{digest}",
             "locator": (f"indeks REV-C {manifest['geographyVersion']}, lapisan poi/school/health/market; "
                         f"muatan sha256 {digest[:12]}"),
             "observed_period": item.get("observedPeriod") or item.get("version") or "tidak_diketahui",
@@ -120,8 +120,10 @@ class RevcCollector(Collector):
             payload = self._payload()
         except (OSError, ValueError, KeyError):
             payload = self.directory / "manifest.json"
+        # Pengenal logis, bukan path berkas lokal: jalur absolut mesin tidak boleh masuk keluaran.
+        logical = f"revc-index:sha256/{payload.stem}" if payload.stem != "manifest" else "revc-index:manifest"
         return [FetchTask(
-            url=payload.resolve().as_uri(),
+            url=logical,
             group=GROUP, task_id=self.key, filename=payload.name,
             description="Indeks geografi REV-C (POI OSM dan Overture), berkas lokal baca-saja",
             requested_data="POI fasilitas Kendal dari indeks REV-C")]

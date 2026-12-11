@@ -37,7 +37,8 @@ from hashlib import sha256
 import json
 import re
 
-from kendal.contract_v4 import admin_codes as _admin_codes, default as _default, schema_errors, validate
+from kendal.contract_v4 import (admin_codes as _admin_codes, default as _default, defaults as _defaults,
+                                schema_errors, validate)
 
 from . import catalog
 from .conflate import group_items, normalize_name
@@ -48,6 +49,50 @@ PRIVATE_NAME = "(praktik perorangan; nama tidak disimpan)"
 CAPACITY_KEYS = ("kind", "value", "unit", "period", "effective_from", "effective_to")
 _DECIMAL = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$")
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$")
+
+SUPPORT_PARAMETER = "support_inventory_geocoded_share"
+
+
+def support_rule():
+    """Ambang naik ke support_level 1 dari defaults v4, lengkap dengan statusnya (bukan angka yang dikodekan keras).
+
+    ``value`` None bila parameter berstatus missing_input: tidak ada ambang, tidak ada kenaikan level.
+    """
+    item = next(p for p in _defaults()["parameters"] if p["parameter_id"] == SUPPORT_PARAMETER)
+    return {"parameter_id": SUPPORT_PARAMETER, "value": item["value"], "status": item["status"],
+            "source": item.get("source")}
+
+
+def _meets_support(valid, scanned):
+    share = support_rule()["value"]
+    return share is not None and scanned > 0 and valid / scanned >= share
+
+
+_ATTRIBUTION_RULES = (
+    ("odbl", "\u00a9 OpenStreetMap contributors (ODbL 1.0)"),
+    ("overture", "Overture Maps Foundation dan penyedia pada kolom sources (lihat https://docs.overturemaps.org/attribution/)"),
+    ("cdla", "Overture Maps Foundation dan penyedia pada kolom sources (lihat https://docs.overturemaps.org/attribution/)"),
+)
+
+
+def source_attribution(record):
+    """Teks atribusi per sumber dari lisensinya; tanpa lisensi jelas: atribusi belum ditetapkan."""
+    haystack = f"{record.get('license', '')} {record.get('publisher', '')}".lower()
+    for needle, text in _ATTRIBUTION_RULES:
+        if needle in haystack:
+            return text
+    publisher = record.get("publisher") or "penerbit tidak diketahui"
+    return f"{publisher} (atribusi dan lisensi belum ditetapkan; diperlakukan referensi_saja)"
+
+
+def license_review(records):
+    """Lisensi basis data gabungan: hanya penanda bila bercampur. Tidak menyimpulkan akibat hukumnya."""
+    licenses = sorted({r.get("license", "tidak_diketahui") for r in records})
+    if len(licenses) <= 1:
+        return {"status": "seragam", "licenses": licenses}
+    return {"status": "perlu_ditinjau_pemilik", "licenses": licenses,
+            "catatan": "Beberapa lisensi bercampur dalam satu basis data; akibat hukumnya belum ditinjau."}
+
 
 EVIDENCE_ORDER = ("synthetic", "assumption", "draft_quote", "derived", "observation")
 
@@ -88,7 +133,7 @@ class Candidate:
     status: str = "tidak_diketahui"
     verified_at: str | None = None
     target_groups: tuple = ()
-    observed_status: str = "teramati"
+    observed_status: str = "asumsi"  # "teramati" hanya bila sumber membawa bukti pengamatan (verified_at)
     # Rincian per fungsi tambahan: {(keluarga, subjenis): {"capacity", "schedule", "status", "verified_at"}}.
     # Kapasitas, jadwal dan status di atas hanya berlaku untuk fungsi UTAMA (klasifikasi pertama): kapasitas
     # kursi sekolah tidak menjadi kapasitas tempat evakuasi.
@@ -163,6 +208,12 @@ class Registry:
             "dikeluarkan": self.dikeluarkan, "tanpa_koordinat": self.tanpa_koordinat,
             "luar_katalog": dict(sorted(self.luar_katalog.items())),
             "duplikat_object_ref": self.duplikat_object_ref, "sumber": self.sources,
+            "aturan_support_level": support_rule(),
+            "atribusi_sumber": {sid: {"publisher": rec.get("publisher"), "license": rec.get("license"),
+                                      "atribusi": source_attribution(rec)}
+                                for sid, rec in sorted(self.sources.items())},
+            "tinjauan_lisensi": license_review(self.sources[s] for s in sorted(
+                {s for e in self.entries for s in e.asset["source_ids"]} & set(self.sources))),
         }
 
     def dump(self):
@@ -186,7 +237,7 @@ class Registry:
         scanned = sum(r["assets"] + r["dikeluarkan"] + r["tanpa_koordinat"]
                       for (fam, _), r in counts.items() if fam == family_id)
         valid = sum(r["assets"] for (fam, _), r in counts.items() if fam == family_id)
-        return scanned > 0 and valid / scanned >= 0.9
+        return _meets_support(valid, scanned)
 
     def coverage_response(self, family_id=None):
         counts = self.counts()
@@ -240,7 +291,7 @@ class Registry:
             "capacity": column(row["capacity_known"], "capacity_unknown"),
             "schedule": column(row["schedule_known"], "schedule_unknown"),
             "usage": dict(missing), "network": dict(missing), "hazard": dict(missing), "cost": dict(missing),
-            "support_level": 1 if n and scanned and n / scanned >= 0.9 else 0,
+            "support_level": 1 if n and _meets_support(n, scanned) else 0,
             "evidence_class": evidence, "blockers": blockers,
             "alt_sources": list(ALT_SOURCES[sub.family_id]), "source_ids": sorted(row["sources"]),
         }
@@ -258,12 +309,19 @@ class Registry:
             items.append(e.asset)
         return {"items": items, "total": len(items)}
 
-    def facility_detail(self, asset_id):
+    def facility_detail(self, asset_id, *, with_attribution=False):
+        """Respons FacilityDetail v4. Skema API membekukan empat kunci per sumber; ``with_attribution=True``
+        menambah penerbit, atribusi dan tinjauan lisensi (di luar skema API, untuk keluaran terbitan/UI)."""
         e = self.entry(asset_id)
         used = sorted({s for svc in e.services for s in svc["source_ids"]} | set(e.asset["source_ids"]))
-        return {"asset": e.asset, "services": e.services,
-                "sources": [{k: self.sources[s][k] for k in ("source_id", "title", "accessed_date", "license")}
-                            for s in used]}
+        sources = [{k: self.sources[s][k] for k in ("source_id", "title", "accessed_date", "license")} for s in used]
+        out = {"asset": e.asset, "services": e.services, "sources": sources}
+        if with_attribution:
+            records = [self.sources[s] for s in used]
+            out["sources"] = [{**row, "publisher": rec.get("publisher"), "attribution": source_attribution(rec)}
+                              for row, rec in zip(sources, records)]
+            out["license_review"] = license_review(records)
+        return out
 
 
 def _blank():
@@ -363,7 +421,8 @@ def build_registry(candidates, *, snapshot_id, sources, boundary=None, distance_
         if not kinds:
             luar_katalog[c.category or "(tanpa kategori)"] += 1
             continue
-        redacted = any(k.family_id == "kesehatan" for k in kinds) and catalog.is_personal_practice(c.name)
+        redacted = any(catalog.is_personal_practice(c.name, k.subtype_id, health=k.family_id == "kesehatan")
+                       for k in kinds)
         if redacted:
             c = replace(c, name=None)
         base = {"object_ref": c.object_ref, "source_id": c.source_id, "name": c.name, "category": c.category,

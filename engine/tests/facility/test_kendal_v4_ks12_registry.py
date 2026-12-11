@@ -325,3 +325,87 @@ def test_dump_dapat_dibaca_balik_sebagai_json_dan_aset_lolos_skema():
     data = json.loads(reg.dump())
     assert data["snapshot_id"] == "snap-uji-1" and data["katalog_versi"].startswith("katalog-keluarga-")
     v4.validate("FacilityAsset", data["aset"][0]["asset"])
+
+
+# -- perbaikan tinjauan data/hukum -----------------------------------------------------------
+
+@pytest.mark.parametrize("nama", ["Klinik dr. Nur Rochim", "Klinik Dr Henry", "Miago pak joko", "Klinik Hj. Siti",
+                                  "Klinik Bidan Ani", "Praktik bu Ratna", "Klinik drg. Wawan"])
+def test_nama_orang_di_posisi_mana_pun_pada_klinik_tidak_disimpan(nama):
+    reg = build([cand("a:1", nama, "clinic"), cand("a:2", "Klinik Sehat Sentosa", "clinic", lon=110.07)])
+    names = sorted(e.asset["name"] for e in reg.entries)
+    assert names == sorted([registry_module.PRIVATE_NAME, "Klinik Sehat Sentosa"]), nama
+    dump = reg.dump().decode()
+    for kata in ("Rochim", "Henry", "joko", "Siti", "Ani", "Ratna", "Wawan"):
+        assert kata not in dump
+
+
+def test_nama_institusi_bergelar_tokoh_dan_nama_usaha_biasa_tidak_disamarkan():
+    reg = build([cand("a:1", "RSUD dr. Soeselo", "hospital"), cand("a:2", "Klinik Mitra Husada", "clinic", lon=110.07),
+                 cand("a:3", "Apotek Kimia Farma", "pharmacy", lon=110.08)])
+    assert sorted(e.asset["name"] for e in reg.entries) == ["Apotek Kimia Farma", "Klinik Mitra Husada",
+                                                            "RSUD dr. Soeselo"]
+
+
+def test_observed_status_bawaan_asumsi_dan_teramati_hanya_dengan_bukti():
+    from kendal.data.collectors.fasilitas.common import candidate_from_values, make_record
+    plain = candidate_from_values(make_record("t", "l", object_ref="x:1", source_id="src-osm", name="SDN 1",
+                                              category="elementary_school", lon=110.05, lat=-7.05).values)
+    seen = candidate_from_values(make_record("t", "l", object_ref="x:2", source_id="src-resmi", name="SDN 2 Lain",
+                                             category="elementary_school", lon=110.07, lat=-7.05,
+                                             verified_at="2026-12-01").values)
+    assert (plain.observed_status, seen.observed_status) == ("asumsi", "teramati")
+    reg = build([plain])
+    assert [e.asset["observed_status"] for e in reg.entries] == ["asumsi"]
+    assert all(s["status"] == "tidak_diketahui" for s in reg.services())
+
+
+def test_detail_membawa_penerbit_atribusi_dan_penanda_lisensi_campuran_tanpa_kesimpulan_hukum():
+    reg = build([cand("o:1", "SDN 1 Ngabean", "elementary_school", source="src-osm", rank=1),
+                 cand("o:2", "SDN 1 Ngabean", "elementary_school", source="src-ov", rank=2, lon=110.0501)])
+    entry = reg.entries[0]
+    detail = reg.facility_detail(entry.asset["asset_id"], with_attribution=True)
+    by_id = {s["source_id"]: s for s in detail["sources"]}
+    assert by_id["src-osm"]["attribution"] == "© OpenStreetMap contributors (ODbL 1.0)"
+    assert by_id["src-osm"]["publisher"] == "OpenStreetMap / Geofabrik"
+    assert "Overture Maps Foundation" in by_id["src-ov"]["attribution"]
+    assert detail["license_review"]["status"] == "perlu_ditinjau_pemilik"
+    assert detail["license_review"]["licenses"] == ["CDLA-Permissive-2.0", "ODbL 1.0"]
+    assert "boleh" not in json.dumps(detail["license_review"], ensure_ascii=False)
+    v4.validate("FacilityDetail", reg.facility_detail(entry.asset["asset_id"]), api=True)  # bentuk API tetap sah
+    dumped = json.loads(reg.dump())
+    assert dumped["tinjauan_lisensi"]["status"] == "perlu_ditinjau_pemilik"
+    assert dumped["atribusi_sumber"]["src-osm"]["atribusi"].startswith("© OpenStreetMap")
+
+
+def test_lisensi_seragam_tidak_ditandai_perlu_tinjauan():
+    reg = build([cand("o:1", "SDN 1 Ngabean", "elementary_school", source="src-osm", rank=1)])
+    assert json.loads(reg.dump())["tinjauan_lisensi"]["status"] == "seragam"
+
+
+def test_ambang_support_level_dibaca_dari_defaults_dengan_status_usulan(monkeypatch):
+    rule = registry_module.support_rule()
+    assert rule["parameter_id"] == "support_inventory_geocoded_share"
+    assert rule["value"] == v4.default("support_inventory_geocoded_share") == 0.9 and rule["status"] == "usulan"
+    assert json.loads(build([cand("a:1", "SDN 1", "elementary_school")]).dump())["aturan_support_level"] == rule
+    # 9 dari 10 di dalam batas (0.9) naik; 8 dari 10 tidak. Ambang diubah lewat defaults, bukan konstanta.
+    inside = [cand(f"s:{i}", f"SD Negeri {i}", "elementary_school", lon=110.01 + i * 0.005) for i in range(9)]
+    outside = lambda n: [cand(f"x:{i}", f"SD Luar {i}", "elementary_school", lon=111.0) for i in range(n)]
+    def level(reg):
+        return next(f["support_level"] for f in reg.catalog_response()["families"] if f["family_id"] == "pendidikan")
+    assert level(build(inside + outside(1))) == 1
+    assert level(build(inside + outside(5))) == 0
+    changed = {"parameters": [{**p, "value": 0.5} if p["parameter_id"] == "support_inventory_geocoded_share" else p
+                              for p in v4.defaults()["parameters"]]}
+    monkeypatch.setattr(registry_module, "_defaults", lambda: changed)
+    assert registry_module.support_rule()["value"] == 0.5
+    assert level(build(inside + outside(5))) == 1
+
+
+def test_sapaan_pak_pada_usaha_salah_kategori_non_kesehatan_juga_disamarkan_tetapi_nama_lembaga_tidak():
+    reg = build([cand("a:1", "Miago pak joko", "middle_school"),
+                 cand("a:2", "SDN 1 Ngabean", "elementary_school", lon=110.07),
+                 cand("a:3", "TK Ibu Pertiwi", "preschool", lon=110.08)])
+    assert sorted(e.asset["name"] for e in reg.entries) == sorted(
+        [registry_module.PRIVATE_NAME, "SDN 1 Ngabean", "TK Ibu Pertiwi"])
+    assert "joko" not in reg.dump().decode()

@@ -107,9 +107,14 @@ def _candidate_key(c):
     return (c.object_ref, c.source_id, c.name or "", c.lon, c.lat, c.category or "", tuple(c.admin_codes))
 
 
+# Naik bila aturan pengolahan (klasifikasi, penyamaran nama, status bawaan, ambang) berubah agar ID snapshot
+# tidak sama untuk isi yang berbeda. v2: observed_status bawaan asumsi, penapis nama orang di posisi mana pun.
+PROCESSING_VERSION = "pengolahan-v2"
+
+
 def snapshot_id_for(candidates):
-    digest = sha256(json.dumps(sorted(map(_candidate_key, candidates)), ensure_ascii=False, default=str)
-                    .encode("utf-8")).hexdigest()[:12]
+    digest = sha256(json.dumps([PROCESSING_VERSION, sorted(map(_candidate_key, candidates))], ensure_ascii=False,
+                               default=str).encode("utf-8")).hexdigest()[:12]
     return f"fasilitas-{digest}"
 
 

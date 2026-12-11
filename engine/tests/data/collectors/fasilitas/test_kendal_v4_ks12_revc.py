@@ -63,7 +63,7 @@ def test_provenance_berkas_dan_sumber_hulu_lolos_sourcerecord_v1(geo):
     assert osm["publisher"] == "OpenStreetMap / Geofabrik" and osm["license"] == "ODbL 1.0"
     assert osm["source_uri"].startswith("https://download.geofabrik.de/") and osm["sha256"] == "b" * 64
     assert osm["accessed_date"] == "2026-11-30" and ov["accessed_date"] == "2026-12-01"
-    assert ov["publisher"] == "Overture Maps Foundation" and ov["source_uri"].startswith("local:revc/")
+    assert ov["publisher"] == "Overture Maps Foundation" and ov["source_uri"].startswith("revc-index:sha256/")
     assert "Apache-2.0" in ov["license"] and ov["verification_status"] == "unverified"
     for record in upstream.values():
         validate("SourceRecord", record)
@@ -139,3 +139,15 @@ def test_kandidat_dari_record_dapat_dibentuk_ulang(geo):
     candidates = [candidate_from_values(r.values) for r in item.records]
     assert len(candidates) == 10 and all(c.capacity is None and c.schedule is None for c in candidates)
     assert hashlib.sha256(json.dumps(sorted(c.object_ref for c in candidates)).encode()).hexdigest()
+
+
+def test_tugas_dan_sumber_memakai_pengenal_logis_bukan_path_absolut_mesin(geo, tmp_path):
+    collector = RevcCollector(geo)
+    digest = json.loads((geo / "manifest.json").read_text())["payloadSha256"]
+    (task,) = collector.plan()
+    assert task.url == f"revc-index:sha256/{digest}"
+    (item,) = run_collector(collector, manifest_path=tmp_path / "m.json").results
+    assert item.source_record["source_uri"] == f"revc-index:sha256/{digest}"
+    validate("SourceRecord", item.source_record)
+    blob = json.dumps(item.source_record) + (tmp_path / "m.json").read_text(encoding="utf-8")
+    assert "file:" not in blob and str(tmp_path) not in blob
