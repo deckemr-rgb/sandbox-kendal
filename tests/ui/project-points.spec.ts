@@ -6,7 +6,9 @@ test("peta proyek menampilkan contoh, menyimpan titik, dan memperbarui hasil", a
   const markers = map.locator("button[data-project-id]");
   await expect(markers).toHaveCount(1);
   await expect(map.locator("path.sim-project-map__district")).toHaveCount(20);
-  await expect(page.locator("canvas")).toHaveCount(0);
+  // Peta proyek tetap SVG tanpa WebGL; canvas hanya milik Ruang peta di bagian atas halaman.
+  await expect(map.locator("canvas")).toHaveCount(0);
+  await expect(page.getByTestId("ruang-peta").locator("canvas")).toHaveCount(1);
   const example = map.getByRole("button", {name:"Pelabuhan Kendal", exact:true});
   if (info.project.name === "desktop") await example.hover();
   else await example.tap();

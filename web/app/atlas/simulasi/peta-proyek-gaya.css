@@ -1,0 +1,72 @@
+/* Peta proyek: gaya yang sama dengan Ruang peta (kanvas gelap, panel kaca, penanda bercahaya).
+   Hanya tampilan. Struktur DOM, label ARIA dan perilaku project-map.tsx tidak diubah. */
+.sp-dashboard {
+  --pp-ink: #eaf3ee; --pp-mute: #bcd2c8; --pp-glass: rgba(10, 30, 27, .86); --pp-line: rgba(190, 230, 214, .24);
+  --pp-accent: #55e6c1; --pp-warm: #ffb84d;
+}
+.sp-dashboard .sp-map-wrap.sp-box {
+  border: 1px solid #1f4a40; border-radius: 14px; background: #0d2420; box-shadow: 0 10px 30px rgba(8, 24, 21, .24);
+}
+.sp-dashboard .sp-map-head { padding: 12px 16px; background: #0d2420; border-bottom: 1px solid var(--pp-line); }
+.sp-dashboard .sp-map-head h2 { font: 600 .8rem var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--pp-mute); }
+.sp-dashboard .sp-map-head > div, .sp-dashboard .sp-map-head > span { color: var(--pp-ink); }
+.sp-dashboard .sp-picking { margin: 8px 12px 0; background: var(--pp-glass); color: var(--pp-ink); border: 1px solid var(--pp-warm); border-radius: 10px; }
+.sp-dashboard .sp-picking button { color: var(--pp-warm); min-height: 44px; }
+
+/* Kanvas */
+.sp-dashboard .sim-project-map { background: #fff; }
+.sp-dashboard .sim-project-map__stage { height: clamp(30rem, 68vh, 46rem); background-color: #0d2420; }
+.sp-dashboard .sp-map-wrap .sim-project-map__stage:has(image) {
+  background-color: #0d2420;
+  background-image: radial-gradient(ellipse at 50% 42%, rgba(85, 230, 193, .10), transparent 62%),
+    linear-gradient(rgba(172, 214, 196, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(172, 214, 196, .07) 1px, transparent 1px);
+  background-size: auto, 36px 36px, 36px 36px;
+}
+
+/* Panel kaca di atas peta */
+.sp-dashboard .sim-project-map__guide, .sp-dashboard .sim-project-map__status {
+  background: var(--pp-glass); color: var(--pp-ink); border: 1px solid var(--pp-line); border-radius: 10px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 7px 11px; font-size: .8rem;
+}
+.sp-dashboard .sim-project-map__county-view {
+  background: var(--pp-glass); color: var(--pp-ink); border: 1px solid var(--pp-line); border-radius: 10px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.sp-dashboard .sim-project-map__county-view:hover { border-color: var(--pp-accent); }
+.sp-dashboard .sim-project-map__stage:has(image) .sim-project-map__legend {
+  background: var(--pp-glass); color: var(--pp-ink); border: 1px solid var(--pp-line); border-radius: 10px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.sp-dashboard .sim-project-map__stage .sim-project-map__legend .sim-project-map__source,
+.sp-dashboard .sp-map-wrap .sim-project-map__source { background: transparent; color: var(--pp-mute); }
+.sp-dashboard .sim-project-map__stage:has(image) .sim-project-map__legend-district { background: rgba(172, 214, 196, .25); border-color: rgba(234, 243, 238, .7); }
+
+/* Penanda proyek bercahaya */
+.sp-dashboard .sp-map-wrap .sim-project-map__marker span, .sp-dashboard .sp-map-wrap .sim-project-map__legend-pin {
+  background: var(--pp-warm); border: 2px solid #1b1405; box-shadow: 0 0 0 4px rgba(255, 184, 77, .35), 0 0 16px rgba(255, 184, 77, .75);
+}
+.sp-dashboard .sim-project-map__marker[aria-pressed="true"] span { background: var(--pp-accent); box-shadow: 0 0 0 5px rgba(85, 230, 193, .4), 0 0 18px rgba(85, 230, 193, .85); }
+.sp-dashboard .sim-project-map__marker:focus-visible span { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Kartu ringkasan proyek: terang di atas kanvas gelap, sudut dan bayangan sama dengan panel kaca */
+.sp-dashboard .sim-project-map__popover, .sp-dashboard .sim-project-map__docked {
+  border-radius: 12px; border: 1px solid var(--pp-line); box-shadow: 0 10px 28px rgba(3, 14, 12, .4);
+}
+
+/* Pengaturan peta dampak */
+.sp-dashboard .sim-project-map__impact-controls { background: #12302a; border-bottom: 1px solid var(--pp-line); }
+.sp-dashboard .sim-project-map__impact-controls label { color: var(--pp-mute); }
+.sp-dashboard .sim-project-map__impact-controls select {
+  background: #0d2420; color: var(--pp-ink); border: 1px solid var(--pp-line); border-radius: 8px; min-height: 40px;
+}
+.sp-dashboard .sim-project-map__impact-controls select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Daftar proyek di rel kanan: aksen sama */
+.sp-dashboard .sp-rail .sp-projects { border-top: 3px solid var(--pp-accent); }
+
+@media (max-width: 760px) {
+  .sp-dashboard .sim-project-map__stage { height: clamp(26rem, 70svh, 36rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-dashboard .sim-project-map__marker span { transition: none; animation: none; }
+}

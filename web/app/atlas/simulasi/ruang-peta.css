@@ -1,0 +1,96 @@
+/* Ruang peta Kendal: peta sebagai kanvas, panel kaca di atasnya. Rujukan gaya: panel kontrol mengambang
+   di atas kota 3D (Switchyard) dan HUD kembar digital dengan cincin indikator (kampus pintar). */
+.rp { --rp-ink: #eaf3ee; --rp-mute: #bcd2c8; --rp-glass: rgba(10, 30, 27, .86); --rp-line: rgba(190, 230, 214, .22);
+  --rp-accent: #55e6c1; --rp-warm: #ffb84d; margin: 0 0 24px; font-family: var(--ff-ui, system-ui, sans-serif); }
+.rp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rp-stage { position: relative; height: clamp(520px, 74svh, 760px); border-radius: 14px; overflow: hidden;
+  background: #0d2420; box-shadow: 0 10px 30px rgba(8, 24, 21, .28); }
+.rp-map, .rp-map > div { position: absolute; inset: 0; }
+.rp-map .kc-map-frame { height: 100%; border-radius: 0; }
+.rp-hud { position: absolute; inset: 0; pointer-events: none; color: var(--rp-ink); }
+.rp-hud > *, .rp-panels > * { pointer-events: auto; }
+.rp-glass { background: var(--rp-glass); border: 1px solid var(--rp-line); border-radius: 12px;
+  backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); box-shadow: 0 6px 22px rgba(3, 14, 12, .35); }
+.rp-hud h3 { margin: 0; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--rp-mute); font-weight: 600; }
+.rp-hud button, .rp-hud a { font: inherit; }
+.rp-hud :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Dua pintu masuk */
+.rp-bar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; width: min(780px, calc(100% - 640px)); min-width: 520px; padding: 0; overflow: hidden; background: var(--rp-line); }
+.rp-door { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--rp-glass); }
+.rp-door-kicker { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--rp-mute); font-weight: 600; }
+.rp-door-main { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px;
+  border-radius: 9px; background: var(--rp-accent); color: #062019; font-weight: 700; text-decoration: none; }
+.rp-door-main.rp-door-alt { background: var(--rp-warm); }
+.rp-door-main:hover { filter: brightness(1.08); }
+.rp-door-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; }
+.rp-door-links a { color: var(--rp-ink); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 28px; }
+
+.rp-toggle { position: absolute; left: 16px; top: 118px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  color: var(--rp-ink); cursor: pointer; font-weight: 600; }
+.rp-panels[hidden] { display: none; }
+
+/* Panel kiri: lapisan */
+.rp-left { position: absolute; left: 16px; top: 170px; width: 252px; max-height: calc(100% - 260px); overflow: auto; padding: 12px; }
+.rp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rp-head span { display: flex; gap: 4px; }
+.rp-head button { min-height: 32px; padding: 0 10px; border: 1px solid var(--rp-line); border-radius: 8px; background: transparent; color: var(--rp-ink); cursor: pointer; font-size: .78rem; }
+.rp-layers { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rp-layers button { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: 9px; background: rgba(255, 255, 255, .05); color: var(--rp-mute); cursor: pointer; text-align: left; font-size: .88rem; }
+.rp-layers button.on { background: rgba(85, 230, 193, .12); border-color: rgba(85, 230, 193, .45); color: var(--rp-ink); }
+.rp-layers i { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
+.rp-layers button:not(.on) i { opacity: .35; }
+.rp-layers b { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Panel kanan: ringkasan */
+.rp-right { position: absolute; right: 56px; top: 16px; width: 292px; max-height: calc(100% - 140px); overflow: auto; padding: 12px; display: grid; gap: 10px; }
+.rp-kpi { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rp-kpi > div { padding: 8px; border-radius: 9px; background: rgba(255, 255, 255, .06); }
+.rp-kpi dt { font-size: .7rem; color: var(--rp-mute); }
+.rp-kpi dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-rings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rp-ring { margin: 0; text-align: center; }
+.rp-ring svg { width: 74px; height: 74px; }
+.rp-ring-track { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 7; }
+.rp-ring-bar { fill: none; stroke-width: 7; stroke-linecap: round; }
+.rp-ring text { fill: var(--rp-ink); font-size: 13px; font-weight: 700; }
+.rp-ring figcaption { font-size: .74rem; color: var(--rp-mute); }
+.rp-note { margin: 0; font-size: .8rem; line-height: 1.45; color: var(--rp-mute); }
+.rp-card { position: relative; display: grid; gap: 4px; padding: 10px 34px 10px 10px; border-radius: 10px; background: rgba(85, 230, 193, .1);
+  border: 1px solid rgba(85, 230, 193, .4); font-size: .82rem; overflow-wrap: anywhere; }
+.rp-card strong { font-size: .95rem; }
+.rp-card span { color: var(--rp-mute); display: flex; gap: 5px; align-items: center; }
+.rp-card .rp-chip { color: var(--rp-ink); }
+.rp-chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.rp-close { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; border: 0; background: transparent; color: var(--rp-ink); cursor: pointer; border-radius: 8px; display: grid; place-items: center; }
+
+/* Di bawah peta */
+.rp-under { margin-top: 8px; display: grid; gap: 6px; color: #3a4a45; font-size: .84rem; }
+.rp-table summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; color: #1b4a3f; }
+.rp-table table { border-collapse: collapse; margin-top: 6px; min-width: 320px; }
+.rp-table caption { text-align: left; color: #54645f; padding-bottom: 4px; }
+.rp-table th, .rp-table td { padding: 5px 12px 5px 0; border-bottom: 1px solid #dfe7e3; text-align: left; font-weight: 400; }
+.rp-table thead th { font-weight: 600; }
+.rp-foot { margin: 0; color: #54645f; }
+
+@media (max-width: 1180px) {
+  .rp-bar { width: calc(100% - 32px); min-width: 0; }
+  .rp-left { top: 170px; max-height: calc(100% - 310px); }
+  .rp-right { max-height: calc(100% - 210px); width: 260px; }
+}
+/* Layar kecil: peta di atas, panel mengalir di bawahnya */
+@media (max-width: 860px) {
+  .rp-stage { height: auto; overflow: visible; background: transparent; box-shadow: none; }
+  .rp-map { position: relative; inset: auto; height: 62svh; min-height: 360px; border-radius: 12px; overflow: hidden; }
+  .rp-map > div { position: relative; inset: auto; height: 100%; }
+  .rp-hud { position: static; display: grid; gap: 10px; margin-top: 10px; pointer-events: auto; }
+  .rp-bar, .rp-toggle, .rp-left, .rp-right { position: static; transform: none; width: auto; max-height: none; }
+  .rp-bar { order: 1; grid-template-columns: 1fr; }
+  .rp-toggle { order: 2; justify-self: start; }
+  .rp-panels { order: 3; display: grid; gap: 10px; }
+  .rp-hud { color: #eaf3ee; }
+  .rp-glass { background: #143029; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rp * { transition: none !important; animation: none !important; } }
