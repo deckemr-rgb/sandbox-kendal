@@ -88,6 +88,14 @@ export interface HousingCheckResult {
   combination: { unit_count: number; remaining_need: number; need_met: boolean }; headline: string | null;
 }
 
+// Peran sesi lokal MVP: label yang dikirim lewat header X-Sandbox-Role, bukan kontrol akses sungguhan.
+export type Role = "warga" | "perencana" | "verifikator" | "wali_data" | "penelaah" | "fasilitator" | "petugas_perumahan" | "analis";
+export const ROLE_LABEL: Record<Role, string> = {
+  warga: "Warga", perencana: "Perencana", verifikator: "Verifikator", wali_data: "Wali data", penelaah: "Penelaah", fasilitator: "Fasilitator", petugas_perumahan: "Petugas perumahan", analis: "Analis",
+};
+export const WRITE_ROLES: Role[] = ["analis", "perencana", "verifikator", "wali_data", "penelaah", "fasilitator"];
+export const HOUSING_ROLES: Role[] = ["petugas_perumahan", "verifikator", "fasilitator"];
+
 export class ApiError extends Error {
   code: string; fields: Record<string, string>; httpStatus: number; runId: string | null;
   constructor(message: string, code: string, httpStatus: number, fields: Record<string, string> = {}, runId: string | null = null) {
@@ -95,12 +103,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: "GET" | "POST", path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+async function request<T>(method: "GET" | "POST", path: string, body: unknown, signal?: AbortSignal, role?: Role): Promise<T> {
   let response: Response;
   try {
     response = await fetch(API_V4 + path, {
       method, signal, cache: "no-store",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(role ? { "X-Sandbox-Role": role } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
@@ -118,7 +126,7 @@ async function request<T>(method: "GET" | "POST", path: string, body: unknown, s
   return payload as T;
 }
 export const apiGet = <T,>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal);
-export const apiPost = <T,>(path: string, body: unknown, signal?: AbortSignal) => request<T>("POST", path, body, signal);
+export const apiPost = <T,>(path: string, body: unknown, signal?: AbortSignal, role?: Role) => request<T>("POST", path, body, signal, role);
 
 export type Resource<T> = { phase: "loading" } | { phase: "ok"; data: T } | { phase: "error"; error: ApiError };
 
@@ -150,9 +158,13 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("abort", "AbortError")); }, { once: true });
 });
 
+// Snapshot terbaru ditentukan server: panggil coverage tanpa parameter dan pakai snapshot_id dari responsnya.
+export const resolveSnapshot = (signal: AbortSignal) => apiGet<CoverageResponse>("/coverage", signal).then(r => r.snapshot_id);
+export const withSnapshot = (path: string, snapshot: string | null | undefined) => (snapshot ? path + (path.includes("?") ? "&" : "?") + "snapshot_id=" + encodeURIComponent(snapshot) : path);
+
 // POST /diagnoses menghasilkan 202 + run_id; GET /diagnoses/{id} sampai hasil lengkap tersedia.
-export async function runDiagnosis(request_: Record<string, unknown>, signal: AbortSignal): Promise<Diagnosis> {
-  const accepted = await apiPost<RunAccepted>("/diagnoses", request_, signal);
+export async function runDiagnosis(request_: Record<string, unknown>, signal: AbortSignal, role?: Role): Promise<Diagnosis> {
+  const accepted = await apiPost<RunAccepted>("/diagnoses", request_, signal, role);
   for (let attempt = 0; attempt < 25; attempt++) {
     const result = await apiGet<Diagnosis | { status: string; error?: { message?: string } }>("/diagnoses/" + encodeURIComponent(accepted.run_id), signal);
     if ("gaps" in result) return result;
@@ -197,12 +209,14 @@ export const DAY_LABEL: Record<string, string> = { sen: "Sen", sel: "Sel", rab: 
 export const INDICATOR_LABEL: Record<string, string> = {
   additional_people_served: "Warga tambahan terlayani", travel_time_saving_min: "Penghematan waktu tempuh", investasi: "Investasi",
 };
-export const reasonLabel = (code: string) => {
+export const reasonLabel = (raw: string) => {
+  const code = raw.toLowerCase();
+  const plain = raw === raw.toUpperCase() ? humanize(code) : humanize(raw);
   const known: Record<string, string> = {
     sumber_belum_dikumpulkan: "sumber belum dikumpulkan", capacity_unknown: "kapasitas belum diketahui", deret_waktu_tidak_ada: "deret waktu tidak ada",
-    aturan_belum_disetujui: "aturan belum disetujui", kapasitas_tidak_tersedia_terbuka: "kapasitas tidak tersedia di data terbuka", butuh_toleransi: "butuh toleransi yang disepakati",
+    aturan_belum_disetujui: "aturan belum disetujui", aturan_tidak_ada: "aturan teori tidak ada", rule_version_tidak_cocok: "versi aturan tidak cocok", bobot_kebijakan_tidak_ada: "bobot kebijakan belum ada", belum_diimplementasikan: "modul diagnosis belum diimplementasikan atau belum ada aturan teori yang disetujui", modul_diagnosis: "modul diagnosis", kapasitas_tidak_tersedia_terbuka: "kapasitas tidak tersedia di data terbuka", butuh_toleransi: "butuh toleransi yang disepakati",
   };
-  return known[code] ?? humanize(code);
+  return known[code] ?? plain;
 };
 const nf = (digits = 0) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: digits });
 export const num = (value: number | null | undefined, digits = 1) => (value === null || value === undefined ? null : nf(digits).format(value));

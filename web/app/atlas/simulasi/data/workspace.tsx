@@ -1,31 +1,36 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import {
-  API_V4, COLUMN_LABEL, COVERAGE_COLUMNS, DAY_LABEL, DEFAULT_SNAPSHOT, EVIDENCE_CLASS, GEO_LABEL, OBSERVED_LABEL, SERVICE_STATUS,
-  apiGet, familyLabel, num, reasonLabel, supportLabel, useResource,
+  COLUMN_LABEL, COVERAGE_COLUMNS, DAY_LABEL, EVIDENCE_CLASS, GEO_LABEL, OBSERVED_LABEL, SERVICE_STATUS,
+  apiGet, familyLabel, num, reasonLabel, supportLabel, useResource, withSnapshot,
   type CatalogResponse, type CoverageCell, type CoverageColumn, type CoverageResponse, type CoverageRow, type FacilitiesResponse, type FacilityDetail, type Family, type ServiceUnit,
 } from "../diagnosis/v4-api";
 import { Chip, NotAvailable, PageHead, PartialNotice, Scroller, Section, SyntheticBanner, type Tone } from "../diagnosis/parts";
 
+const PAGE = 12;
 const FAMILY_ORDER: Family[] = ["pendidikan", "kesehatan", "pasar_rakyat", "pemerintahan", "pelayanan_sosial", "budaya", "olahraga", "keselamatan", "kebencanaan", "transportasi", "utilitas", "rth"];
 const cellTone = (status: CoverageCell["status"]): Tone => (status === "tersedia" ? "ok" : status === "sebagian" ? "warn" : "na");
+const cellCount = (cell: CoverageCell) => (cell.status !== "belum_tersedia" && cell.count !== null ? cell.count : null);
 const cellText = (cell: CoverageCell) => (cell.status === "tersedia" ? "Tersedia" : cell.status === "sebagian" ? "Sebagian" : "Belum tersedia");
 const supportTone = (level: number): Tone => (level >= 2 ? "ok" : level === 1 ? "info" : "na");
 
 type Selected = { row: CoverageRow; column: CoverageColumn } | null;
 
 export function DataWorkspace() {
-  const [snapshot] = useState(() => (typeof window === "undefined" ? DEFAULT_SNAPSHOT : new URLSearchParams(window.location.search).get("snapshot") ?? DEFAULT_SNAPSHOT));
+  // Snapshot terbaru ditentukan server: tanpa ?snapshot= kita tidak mengirim snapshot_id; hasil coverage menyebut snapshot yang dipakai.
+  const [requested] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("snapshot")));
+  const [page, setPage] = useState(0);
   const catalog = useResource(signal => apiGet<CatalogResponse>("/catalog", signal), "catalog");
-  const coverage = useResource(signal => apiGet<CoverageResponse>("/coverage?snapshot_id=" + encodeURIComponent(snapshot), signal), "coverage:" + snapshot);
-  const facilities = useResource(signal => apiGet<FacilitiesResponse>("/facilities", signal), "facilities");
+  const coverage = useResource(signal => apiGet<CoverageResponse>(withSnapshot("/coverage", requested), signal), "coverage:" + requested);
+  const snapshot = coverage.state.phase === "ok" ? coverage.state.data.snapshot_id : requested;
+  const facilities = useResource(coverage.state.phase === "loading" ? null : signal => apiGet<FacilitiesResponse>(withSnapshot("/facilities?limit=" + PAGE + "&offset=" + page * PAGE, snapshot), signal), "facilities:" + snapshot + coverage.state.phase + page);
   const [assetId, setAssetId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Selected>(null);
 
   useEffect(() => {
     if (assetId === null && facilities.state.phase === "ok" && facilities.state.data.items[0]) setAssetId(facilities.state.data.items[0].asset_id);
   }, [assetId, facilities.state]);
-  const detail = useResource(assetId ? signal => apiGet<FacilityDetail>("/facilities/" + encodeURIComponent(assetId), signal) : null, "detail:" + assetId);
+  const detail = useResource(assetId ? signal => apiGet<FacilityDetail>(withSnapshot("/facilities/" + encodeURIComponent(assetId), snapshot), signal) : null, "detail:" + assetId + ":" + snapshot);
 
   const failed = [["katalog", catalog.state], ["cakupan", coverage.state], ["fasilitas", facilities.state], ["detail fasilitas", detail.state]]
     .filter(([, state]) => (state as { phase: string }).phase === "error").map(([name]) => name as string);
@@ -52,7 +57,7 @@ export function DataWorkspace() {
                       <h3>{family?.label ? familyLabel(id) : familyLabel(id)}</h3>
                       {family ? <>
                         <p><Chip tone={supportTone(family.support_level)}>Dukungan katalog {family.support_level}: {supportLabel(family.support_level)}</Chip></p>
-                        <p>{family.subtypes.length ? "Subjenis: " + family.subtypes.join(", ") : <NotAvailable>belum ada subjenis terdaftar</NotAvailable>}</p>
+                        <p>{family.subtypes.length ? "Subjenis: " + family.subtypes.map(s => s.replace(/_/g, " ")).join(", ") : <NotAvailable>belum ada subjenis terdaftar</NotAvailable>}</p>
                         <p className="k4-meta">{family.source_ids.length ? "Sumber: " + family.source_ids.join(", ") : "Sumber katalog belum terdaftar"}</p>
                       </> : <p><NotAvailable>keluarga tidak ada dalam respons katalog</NotAvailable></p>}
                     </li>
@@ -65,7 +70,7 @@ export function DataWorkspace() {
       </Section>
 
       <Section id="cakupan" title="Matriks cakupan: keluarga × subjenis" state={coverage.state} reload={coverage.reload}
-        aside={<span className="k4-meta">Snapshot {snapshot}</span>}>
+        aside={<span className="k4-meta">Snapshot {data_snapshot(coverage.state)}</span>}>
         {data => {
           const covered = new Set(data.rows.map(row => row.family_id));
           const missing = FAMILY_ORDER.filter(id => !covered.has(id));
@@ -79,14 +84,14 @@ export function DataWorkspace() {
                     {data.rows.map(row => (
                       <tr key={row.family_id + row.subtype}>
                         <th scope="row">{familyLabel(row.family_id)}</th>
-                        <td>{row.subtype}</td>
+                        <td>{row.subtype.replace(/_/g, " ")}</td>
                         {COVERAGE_COLUMNS.map(column => {
                           const cell = row[column];
                           const active = selected?.row === row && selected.column === column;
                           return (
                             <td key={column}>
-                              <button type="button" aria-pressed={active} aria-label={`${familyLabel(row.family_id)} ${row.subtype}, ${COLUMN_LABEL[column]}: ${cellText(cell)}${cell.count !== null ? ", " + cell.count : ""}. Lihat sumber dan alasan`} onClick={() => setSelected({ row, column })}>
-                                <Chip tone={cellTone(cell.status)}>{cellText(cell)}{cell.count !== null ? " · " + num(cell.count, 0) : ""}</Chip>
+                              <button type="button" aria-pressed={active} aria-label={`${familyLabel(row.family_id)} ${row.subtype}, ${COLUMN_LABEL[column]}: ${cellText(cell)}${cellCount(cell) !== null ? ", " + cellCount(cell) : ""}. Lihat sumber dan alasan`} onClick={() => setSelected({ row, column })}>
+                                <Chip tone={cellTone(cell.status)}>{cellText(cell)}{cellCount(cell) !== null ? " · " + num(cellCount(cell), 0) : ""}</Chip>
                               </button>
                             </td>
                           );
@@ -116,7 +121,11 @@ export function DataWorkspace() {
         {data => (
           <div className="k4-grid2">
             <div>
-              <h3>{data.total} fasilitas</h3>
+              <h3>{data.total} fasilitas{data.total > data.items.length ? " (menampilkan " + (page * PAGE + 1) + "–" + (page * PAGE + data.items.length) + ")" : ""}</h3>
+              <div className="k4-row">
+                <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Sebelumnya</button>
+                <button type="button" disabled={(page + 1) * PAGE >= data.total} onClick={() => setPage(page + 1)}>Berikutnya</button>
+              </div>
               {data.items.length === 0 ? <p><NotAvailable>belum ada fasilitas tercatat pada snapshot ini</NotAvailable></p> : (
                 <ul className="k4-cards" aria-label="Daftar fasilitas">
                   {data.items.map(item => (
@@ -149,8 +158,8 @@ function CellTrace({ selected, sources }: { selected: NonNullable<Selected>; sou
   return (
     <div className="k4-card" data-testid="telusur-isi">
       <h3>{familyLabel(row.family_id)} · {row.subtype} · {COLUMN_LABEL[column]}</h3>
-      <p><Chip tone={cellTone(cell.status)}>{cellText(cell)}</Chip> {cell.count !== null ? <>Jumlah: {num(cell.count, 0)}</> : <NotAvailable reasons={cell.reason_codes} />}</p>
-      {cell.reason_codes.length > 0 && cell.count !== null && <p className="k4-meta">Catatan: {cell.reason_codes.map(reasonLabel).join(", ")}</p>}
+      <p><Chip tone={cellTone(cell.status)}>{cellText(cell)}</Chip> {cellCount(cell) !== null ? <>Jumlah: {num(cellCount(cell), 0)}</> : <NotAvailable reasons={cell.reason_codes} />}</p>
+      {cell.reason_codes.length > 0 && cellCount(cell) !== null && <p className="k4-meta">Catatan: {cell.reason_codes.map(reasonLabel).join(", ")}</p>}
       <dl className="k4-dl">
         <dt>Hambatan</dt><dd>{row.blockers.length ? row.blockers.map(reasonLabel).join("; ") : "Tidak ada hambatan tercatat"}</dd>
         <dt>Sumber alternatif</dt><dd>{row.alt_sources.length ? row.alt_sources.join("; ") : "Belum ada"}</dd>
@@ -204,3 +213,5 @@ function ServiceView({ service }: { service: ServiceUnit }) {
     </div>
   );
 }
+
+const data_snapshot = (state: { phase: string; data?: CoverageResponse }) => (state.phase === "ok" && state.data ? state.data.snapshot_id : "belum tersedia");

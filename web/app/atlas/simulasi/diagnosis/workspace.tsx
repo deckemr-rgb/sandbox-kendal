@@ -1,12 +1,12 @@
 "use client";
 import { Fragment, useMemo, useState } from "react";
-import { Play } from "lucide-react";
+import { Info, Play } from "lucide-react";
 import {
-  CAUSE_LABEL, DEFAULT_POLICY_VERSION, DEFAULT_RULE_VERSION, DEFAULT_SNAPSHOT, DEFAULT_ZONE, KIND_LABEL, QUALITY_LABEL, RESULT_LABEL,
-  apiGet, familyLabel, indicatorLabel, num, reasonLabel, rupiah, runDiagnosis, useResource,
-  type Alternative, type Cause, type DataQuality, type Diagnosis, type FacilitiesResponse, type Family, type Gap, type PriorityEntry,
+  CAUSE_LABEL, DEFAULT_POLICY_VERSION, DEFAULT_RULE_VERSION, DEFAULT_SNAPSHOT, DEFAULT_ZONE, WRITE_ROLES, KIND_LABEL, QUALITY_LABEL, RESULT_LABEL,
+  apiGet, familyLabel, indicatorLabel, num, reasonLabel, rupiah, resolveSnapshot, runDiagnosis, useResource, withSnapshot,
+  type Alternative, type Cause, type Role, type DataQuality, type Diagnosis, type FacilitiesResponse, type Family, type Gap, type PriorityEntry,
 } from "./v4-api";
-import { Chip, ErrorBox, Loading, NotAvailable, PageHead, PartialNotice, Scroller, SyntheticBanner, type Tone } from "./parts";
+import { Chip, ErrorBox, Loading, NotAvailable, PageHead, PartialNotice, RolePicker, Scroller, SyntheticBanner, type Tone } from "./parts";
 
 type IndicatorId = "gap_pp" | "need" | "effective_access" | "target" | "score";
 interface Indicator { id: IndicatorId; label: string; hint: string }
@@ -41,19 +41,23 @@ function bins(values: number[]) {
 }
 
 export function DiagnosisWorkspace() {
-  const [form, setForm] = useState({ zone: DEFAULT_ZONE, family: "kesehatan" as Family, access: "motor", mode: "demo" as "demo" | "keputusan" });
+  const [form, setForm] = useState({ zone: DEFAULT_ZONE, family: "kesehatan" as Family, access: "motor", mode: "demo" as "demo" | "keputusan", role: "analis" as Role });
   const [submitted, setSubmitted] = useState(form);
   const [indicator, setIndicator] = useState<IndicatorId>("gap_pp");
   const [zoneFilter, setZoneFilter] = useState("semua");
   const [selected, setSelected] = useState<string | null>(null);
+  const [demoSnapshot, setDemoSnapshot] = useState(false);
 
-  const key = JSON.stringify(submitted);
-  const diagnosis = useResource(signal => runDiagnosis({
-    snapshot_id: DEFAULT_SNAPSHOT, zone_ids: [submitted.zone], family_ids: [submitted.family], access_mode: submitted.access,
+  // Snapshot nyata ditentukan server (coverage tanpa parameter). Snapshot sintetis hanya lewat pilihan demo yang berlabel.
+  const snap = useResource(resolveSnapshot, "snapshot");
+  const snapshotId = demoSnapshot ? DEFAULT_SNAPSHOT : snap.state.phase === "ok" ? snap.state.data : null;
+  const key = JSON.stringify(submitted) + "|" + snapshotId;
+  const diagnosis = useResource(snapshotId ? signal => runDiagnosis({
+    snapshot_id: snapshotId, zone_ids: [submitted.zone], family_ids: [submitted.family], access_mode: submitted.access,
     rule_version: DEFAULT_RULE_VERSION, policy_version: DEFAULT_POLICY_VERSION, mode: submitted.mode, idempotency_key: "ui-" + key,
-  }, signal), "diagnosis:" + key);
-  const facilities = useResource(signal => apiGet<FacilitiesResponse>("/facilities", signal), "facilities");
-  const failed = [diagnosis.state.phase === "error" ? "diagnosis" : "", facilities.state.phase === "error" ? "titik fasilitas di peta" : ""].filter(Boolean);
+  }, signal, submitted.role) : null, "diagnosis:" + key);
+  const facilities = useResource(snapshotId ? signal => apiGet<FacilitiesResponse>(withSnapshot("/facilities?limit=200&zone=" + encodeURIComponent(submitted.zone), snapshotId), signal) : null, "facilities:" + snapshotId + submitted.zone);
+  const failed = [snap.state.phase === "error" && !demoSnapshot ? "snapshot data" : "", diagnosis.state.phase === "error" ? "diagnosis" : "", facilities.state.phase === "error" ? "titik fasilitas di peta" : ""].filter(Boolean);
 
   return (
     <div className="k4-root" id="k4-root" data-testid="halaman-diagnosis">
@@ -65,13 +69,23 @@ export function DiagnosisWorkspace() {
           <label>Keluarga layanan<select value={form.family} onChange={e => setForm({ ...form, family: e.currentTarget.value as Family })}>{FAMILIES.map(f => <option key={f} value={f}>{familyLabel(f)}</option>)}</select></label>
           <label>Moda akses<select value={form.access} onChange={e => setForm({ ...form, access: e.currentTarget.value })}>{MODES.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
           <label>Mode<select value={form.mode} onChange={e => setForm({ ...form, mode: e.currentTarget.value as "demo" | "keputusan" })}><option value="demo">Demo (ilustratif)</option><option value="keputusan">Keputusan</option></select></label>
-          <button type="submit" className="k4-primary" disabled={diagnosis.state.phase === "loading"}><Play size={15} aria-hidden="true" /> Jalankan diagnosis</button>
+          <RolePicker value={form.role} roles={WRITE_ROLES} onChange={role => setForm({ ...form, role })} />
+          <button type="submit" className="k4-primary" disabled={diagnosis.state.phase === "loading" || !snapshotId}><Play size={15} aria-hidden="true" /> Jalankan diagnosis</button>
         </div>
       </form>
 
-      {diagnosis.state.phase === "loading" && <section className="k4-panel" data-state="loading" aria-label="Diagnosis"><Loading what="diagnosis (menunggu proses selesai)" /></section>}
-      {diagnosis.state.phase === "error" && <ErrorBox error={diagnosis.state.error} onRetry={diagnosis.reload} what="Diagnosis" />}
-      {diagnosis.state.phase === "ok" && (
+      {snap.state.phase === "loading" && !demoSnapshot && <section className="k4-panel" data-state="loading"><Loading what="snapshot data fasilitas" /></section>}
+      {snap.state.phase === "error" && !demoSnapshot && (
+        <div className="k4-panel">
+          <ErrorBox error={snap.state.error} onRetry={snap.reload} what="Snapshot data fasilitas" />
+          <p className="k4-meta">Tanpa snapshot nyata, diagnosis tidak dijalankan. Sebagai pengganti hanya tersedia contoh demo berlabel ilustratif.</p>
+          <button type="button" onClick={() => { setDemoSnapshot(true); setForm({ ...form, mode: "demo" }); setSubmitted({ ...submitted, mode: "demo" }); }}>Pakai snapshot sintetis (demo ilustratif)</button>
+        </div>
+      )}
+      {demoSnapshot && <SyntheticBanner>Snapshot sintetis {DEFAULT_SNAPSHOT} dipakai sebagai contoh demo, bukan data Kendal nyata.</SyntheticBanner>}
+      {snapshotId && diagnosis.state.phase === "loading" && <section className="k4-panel" data-state="loading" aria-label="Diagnosis"><Loading what="diagnosis (menunggu proses selesai)" /></section>}
+      {snapshotId && diagnosis.state.phase === "error" && <ErrorBox error={diagnosis.state.error} onRetry={diagnosis.reload} what="Diagnosis" />}
+      {snapshotId && diagnosis.state.phase === "ok" && (
         <Result d={diagnosis.state.data} indicator={indicator} setIndicator={setIndicator} zoneFilter={zoneFilter} setZoneFilter={setZoneFilter}
           selected={selected} setSelected={setSelected} facilities={facilities.state.phase === "ok" ? facilities.state.data : null} />
       )}
@@ -107,6 +121,13 @@ function Result({ d, indicator, setIndicator, zoneFilter, setZoneFilter, selecte
   return (
     <>
       {synthetic && <SyntheticBanner>{d.mode === "demo" ? "Mode demo: " : ""}status hasil: {RESULT_LABEL[d.status]}; kualitas data: {QUALITY_LABEL[d.data_quality]}. Jangan dipakai sebagai dasar keputusan.</SyntheticBanner>}
+      {d.status === "missing_input" && (
+        <div className="k4-partial" role="status" data-testid="belum-dihitung">
+          <Info size={18} aria-hidden="true" />
+          <p><strong>Belum ada aturan teori yang disetujui, hasil belum bisa dihitung.</strong> Tidak ada angka kesenjangan atau prioritas yang ditampilkan karena memang belum dihitung (bukan nol).
+            {d.held_indicators.length > 0 && <> Indikator tertahan: {d.held_indicators.map(h => h.indicator_id + " (" + h.reason_codes.map(reasonLabel).join(", ") + ")").join("; ")}.</>}</p>
+        </div>
+      )}
       <section className="k4-panel" aria-labelledby="peta-h" data-state="ok">
         <div className="k4-panel-head">
           <h2 id="peta-h">Peta dan tabel kesenjangan</h2>
@@ -146,7 +167,7 @@ function Result({ d, indicator, setIndicator, zoneFilter, setZoneFilter, selecte
                     <td><Chip tone={dqTone(r.gap.data_quality)}>{QUALITY_LABEL[r.gap.data_quality]}</Chip></td>
                   </tr>
                 ))}
-                {shown.length === 0 && <tr><td colSpan={6}><NotAvailable>tidak ada kesenjangan untuk zona ini</NotAvailable></td></tr>}
+                {shown.length === 0 && <tr><td colSpan={6}><NotAvailable>{d.status === "missing_input" ? "kesenjangan belum dihitung (aturan teori belum disetujui)" : "tidak ada kesenjangan untuk zona ini"}</NotAvailable></td></tr>}
               </tbody>
             </table>
           </Scroller>
@@ -155,7 +176,8 @@ function Result({ d, indicator, setIndicator, zoneFilter, setZoneFilter, selecte
 
       <section className="k4-panel" aria-labelledby="prio-h">
         <h2 id="prio-h">Daftar prioritas, penyebab dan pilihan</h2>
-        {d.priority_list.length === 0 ? <p><NotAvailable>belum ada zona yang dapat diprioritaskan</NotAvailable></p> : (
+        {d.priority_list.length === 0 ? <><p><NotAvailable>{d.status === "missing_input" ? "daftar prioritas belum dapat disusun karena kesenjangan belum dihitung" : "belum ada zona yang dapat diprioritaskan"}</NotAvailable></p>
+          {d.causes.length > 0 && <ul className="k4-list" aria-label="Penyebab per zona">{d.causes.map(c => <li key={c.zone_id + c.family_id}>Zona {c.zone_id} · {familyLabel(c.family_id)}: <Chip tone="na">{CAUSE_LABEL[c.cause_code]}</Chip>{c.missing_fields.length > 0 && <> · data yang belum ada: {c.missing_fields.map(reasonLabel).join(", ")}</>}</li>)}</ul>}</> : (
           <ol className="k4-prio" aria-label="Daftar prioritas">
             {d.priority_list.map(p => <PriorityItem key={p.rank + p.zone_id} p={p} d={d} selected={selectedZone === p.zone_id} />)}
           </ol>

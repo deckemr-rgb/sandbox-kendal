@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Scale } from "lucide-react";
 import {
-  KIND_LABEL, apiPost, indicatorLabel, num, reasonLabel, rupiah, useResource,
-  type Alternative, type PreferenceName, type SiteComparisonResponse, type ToleranceSet,
+  KIND_LABEL, WRITE_ROLES, apiPost, indicatorLabel, num, reasonLabel, rupiah, useResource,
+  type Alternative, type PreferenceName, type Role, type SiteComparisonResponse, type ToleranceSet,
 } from "../v4-api";
-import { Chip, ErrorBox, Loading, NotAvailable, PageHead, Scroller, SyntheticBanner, type Tone } from "../parts";
+import { Chip, ErrorBox, Loading, NotAvailable, PageHead, RolePicker, Scroller, SyntheticBanner, type Tone } from "../parts";
 
 const PREFERENCE: Record<PreferenceName, { title: string; tone: Tone; text: string }> = {
   DAHULUKAN_A: { title: "Dahulukan A", tone: "ok", text: "A didahulukan; B tetap terlihat untuk dibandingkan." },
@@ -18,7 +18,12 @@ const DEFAULT_ALTS = ["alt-a-sintetis", "alt-b-sintetis"];
 const unitHint: Record<string, string> = { additional_people_served: "warga", travel_time_saving_min: "menit" };
 
 export function SiteWorkspace() {
-  const [form, setForm] = useState({ alts: DEFAULT_ALTS.join(", "), people: "10", minutes: "2", limit: "0", agreedBy: "fixture-sintetis" });
+  const [form, setForm] = useState({ alts: DEFAULT_ALTS.join(", "), people: "10", minutes: "2", limit: "0", agreedBy: "fixture-sintetis", role: "perencana" as Role });
+  // ?alt_ids=a,b mengisi kode pilihan dari diagnosis nyata (kode di mock hanya contoh sintetis).
+  useEffect(() => {
+    const given = new URLSearchParams(window.location.search).get("alt_ids");
+    if (given) { setForm(f => ({ ...f, alts: given })); setSubmitted(s => ({ ...s, alts: given })); }
+  }, []);
   const [submitted, setSubmitted] = useState(form);
   const key = JSON.stringify(submitted);
   const result = useResource(signal => {
@@ -29,7 +34,7 @@ export function SiteWorkspace() {
       group_limits: [{ group_id: "kelompok_rentan", limit: Number(submitted.limit), unit: "fraksi" }],
       agreed_by: agreed || null, agreed_at: agreed ? new Date().toISOString().slice(0, 10) : null, label: agreed ? "disepakati" : "usulan",
     };
-    return apiPost<SiteComparisonResponse>("/site-comparisons", { alt_ids: submitted.alts.split(",").map(s => s.trim()).filter(Boolean), tolerance_set: tolerance }, signal);
+    return apiPost<SiteComparisonResponse>("/site-comparisons", { alt_ids: submitted.alts.split(",").map(s => s.trim()).filter(Boolean), tolerance_set: tolerance }, signal, submitted.role);
   }, "tapak:" + key);
 
   return (
@@ -42,12 +47,16 @@ export function SiteWorkspace() {
           <label>Toleransi waktu tempuh (menit)<input type="number" min={0} step="any" value={form.minutes} onChange={e => setForm({ ...form, minutes: e.currentTarget.value })} required /></label>
           <label>Batas dampak kelompok rentan (fraksi)<input type="number" step="any" value={form.limit} onChange={e => setForm({ ...form, limit: e.currentTarget.value })} required /></label>
           <label>Disepakati oleh (kosong = usulan)<input value={form.agreedBy} onChange={e => setForm({ ...form, agreedBy: e.currentTarget.value })} /></label>
+          <RolePicker value={form.role} roles={WRITE_ROLES} onChange={role => setForm({ ...form, role })} />
           <button type="submit" className="k4-primary" disabled={result.state.phase === "loading"}><Scale size={15} aria-hidden="true" /> Bandingkan</button>
         </div>
         {!submitted.agreedBy.trim() && <p className="k4-meta">Toleransi belum disepakati: hasil berlabel usulan dan tidak melampaui &ldquo;perlu ditelaah&rdquo;.</p>}
       </form>
       {result.state.phase === "loading" && <section className="k4-panel" data-state="loading" aria-label="Perbandingan"><Loading what="perbandingan tapak" /></section>}
-      {result.state.phase === "error" && <ErrorBox error={result.state.error} onRetry={result.reload} what="Perbandingan tapak" />}
+      {result.state.phase === "error" && <>
+        <ErrorBox error={result.state.error} onRetry={result.reload} what="Perbandingan tapak" />
+        {result.state.error.code === "alternative_not_found" && <p className="k4-meta" data-testid="petunjuk-opsi">Kode pilihan belum ada di layanan. Jalankan diagnosis yang menghasilkan pilihan intervensi, lalu buka halaman ini dengan ?alt_ids=kode1,kode2 atau isi kolom kode di atas.</p>}
+      </>}
       {result.state.phase === "ok" && <Comparison r={result.state.data} tolerance={{ people: Number(submitted.people), minutes: Number(submitted.minutes) }} />}
     </div>
   );
