@@ -1,0 +1,117 @@
+{
+  "approvals": [],
+  "families": {
+    "budaya": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Pedoman sarana prasarana kebudayaan (belum diketahui dokumen yang berlaku)"
+      ],
+      "sumber_dibaca": []
+    },
+    "kebencanaan": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar Pelayanan Minimal daerah kabupaten/kota (peraturan pemerintah dan peraturan menteri turunannya), bagian bencana",
+        "Pedoman tempat evakuasi sementara dan akhir (BNPB)",
+        "RTRW Kabupaten Kendal dan perubahannya (zonasi, kawasan rawan bencana, pola ruang)"
+      ],
+      "sumber_dibaca": []
+    },
+    "kesehatan": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar Pelayanan Minimal daerah kabupaten/kota (peraturan pemerintah dan peraturan menteri turunannya), bidang kesehatan",
+        "Standar teknis fasilitas pelayanan kesehatan dasar (peraturan menteri kesehatan)"
+      ],
+      "sumber_dibaca": []
+    },
+    "keselamatan": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar Pelayanan Minimal daerah kabupaten/kota (peraturan pemerintah dan peraturan menteri turunannya), bidang ketenteraman, ketertiban umum dan pelindungan masyarakat termasuk kebakaran",
+        "Standar pos pemadam kebakaran dan waktu tanggap"
+      ],
+      "sumber_dibaca": []
+    },
+    "olahraga": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar prasarana dan sarana olahraga (kementerian pemuda dan olahraga)"
+      ],
+      "sumber_dibaca": []
+    },
+    "pasar_rakyat": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Pedoman atau standar nasional pasar rakyat (kementerian perdagangan, SNI)",
+        "RTRW Kabupaten Kendal dan perubahannya (zonasi, kawasan rawan bencana, pola ruang)"
+      ],
+      "sumber_dibaca": []
+    },
+    "pelayanan_sosial": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar Pelayanan Minimal daerah kabupaten/kota (peraturan pemerintah dan peraturan menteri turunannya), bidang sosial",
+        "Standar pelayanan lembaga kesejahteraan sosial lanjut usia"
+      ],
+      "sumber_dibaca": []
+    },
+    "pemerintahan": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Pedoman pelayanan publik dan mal pelayanan publik (kementerian PAN-RB)"
+      ],
+      "sumber_dibaca": []
+    },
+    "pendidikan": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar Pelayanan Minimal daerah kabupaten/kota (peraturan pemerintah dan peraturan menteri turunannya), bidang pendidikan",
+        "Standar sarana dan prasarana pendidikan (peraturan menteri)"
+      ],
+      "sumber_dibaca": []
+    },
+    "rth": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Pedoman penyediaan dan pemanfaatan ruang terbuka hijau (kementerian PU dan ATR/BPN)",
+        "RTRW Kabupaten Kendal dan perubahannya (zonasi, kawasan rawan bencana, pola ruang)"
+      ],
+      "sumber_dibaca": []
+    },
+    "transportasi": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar pelayanan minimal angkutan, terminal dan halte (kementerian perhubungan)"
+      ],
+      "sumber_dibaca": []
+    },
+    "utilitas": {
+      "alasan_kosong": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan.",
+      "jenis_dokumen_dicari": [
+        "Standar Pelayanan Minimal daerah kabupaten/kota (peraturan pemerintah dan peraturan menteri turunannya), bidang pekerjaan umum (air minum, sanitasi)",
+        "Standar teknis air minum, sanitasi dan persampahan (SNI, peraturan menteri PU)"
+      ],
+      "sumber_dibaca": []
+    }
+  },
+  "format": "kendal-katalog-teori/1",
+  "gaps": [
+    {
+      "kode": "TIDAK_ADA_SUMBER_TERBACA",
+      "uraian": "Belum ada sumber yang dapat dibaca: repo tidak memuat teks regulasi dan pengambilan langsung ditolak klien KS-10 (kontak User-Agent belum ditetapkan; peraturan.bpk.go.id perlu_keputusan_pemilik). Aturan tidak dibuat dari ingatan."
+    },
+    {
+      "kode": "ALAMAT_BELUM_DIBACA",
+      "uraian": "Empat alamat kandidat dari pencarian web (lihat contracts/kendal/sumber/regulasi.manifest.json) belum dibaca; tiga berada di domain di luar allowlist."
+    },
+    {
+      "kode": "STANDAR_TEKNIS_SEKTOR_TANPA_ALAMAT",
+      "uraian": "Standar teknis sektor (SNI, peraturan menteri) belum memiliki alamat kandidat; dicari penelaah."
+    }
+  ],
+  "page_basis": "indeks halaman berkas sumber, mulai dari 1 (bukan nomor cetak)",
+  "rules": [],
+  "sources": [],
+  "version": "katalog-teori-0.1-usulan"
+}
