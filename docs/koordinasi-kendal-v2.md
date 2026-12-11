@@ -33,6 +33,7 @@ Pemilik: koordinator (sesi utama Claude Code). Sesi baru melanjutkan dari berkas
 | K-13 | Jawaban pemilik "Lanjut dengan semua pilihan pertama" ditafsirkan: allowlist draf 0.1 disetujui (`approved_by` terisi, mode tidak diubah), ToS yang belum terbaca dibaca (selesai sebagian), kontak User-Agent TIDAK diisi karena tidak ada nilai yang diberikan dan email pemilik tidak dipakai tanpa izin eksplisit. Akibat: pengambilan langsung tetap ditolak (`kontak_belum_ditetapkan`); Wave 1 bekerja dari data lokal dan rekaman sintetis. `BASE_W1` = `60eb839`. | koordinator |
 | K-14 | Temuan robots yang membatasi rencana: overpass-api.de melarang `/api/`, download.geofabrik.de melarang `*.osm.pbf`, openstreetmap.org melarang `/api/`. Penyangga lintas batas nyata dan ekstrak Java tidak dapat diambil secara sah; dilaporkan sebagai kesenjangan, bukan dicari jalan memutarnya. | koordinator |
 | K-15 | KS-15 memakai pencarian web hanya untuk menemukan judul/URL kandidat regulasi (4 alamat di `regulasi.manifest.json`, belum dibaca, judul belum diverifikasi). Tiga di antaranya di host yang belum ada di allowlist (`peraturan.go.id`, `jdih.kemkes.go.id`, `www.kemhan.go.id`). Katalog teori kosong sampai pemilik menetapkan kontak User-Agent dan mode `peraturan.bpk.go.id`, atau mengunduh dokumen manual. | koordinator |
+| K-16 | Penduduk per kecamatan/desa TIDAK ada di data lokal (hanya tingkat kabupaten `3324`). Akses nyata per desa butuh sebaran penduduk: opsi sah = proksi jumlah bangunan OSM per desa (label `diestimasi`) atau Kecamatan Dalam Angka dari www.bps.go.id setelah kontak User-Agent ditetapkan. Fasilitas bergantung KS-12. | koordinator |
 | K-6 | Peran sesi (`X-Sandbox-Role`) hanya label MVP, bukan kontrol akses. | design.md bagian 9 |
 
 Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3152.
@@ -47,10 +48,15 @@ Port terlarang: 3020, 3040, 3041. Alokasi: koordinator 3150, KS-32 3151, KS-33 3
 | KS-00 | KS-10 kerangka kolektor | `.worktrees\ks-10` | `ks/ks-10` | acdba5249cdf38cbb (sonnet) | selesai; diverifikasi koordinator (diff 12 berkas hanya path KS-10, `git diff --check` bersih, 215 tes kolektor lulus dijalankan ulang setelah merge) dan digabung `--no-ff` | `2194b3e`, merge `b587282` |
 | W1 | KS-11 Statistik dan wilayah | `.worktrees\ks-11` | `ks/ks-11` | ab455e78243b6e06f | berjalan | — |
 | W1 | KS-12 Fasilitas | `.worktrees\ks-12` | `ks/ks-12` | a61cc3c7e3465e05b | berjalan | — |
-| W1 | KS-13 Jaringan, lahan, bahaya | `.worktrees\ks-13` | `ks/ks-13` | a18069a7feef03c17 | berjalan (dikoreksi: robots melarang Overpass /api/ dan Geofabrik *.osm.pbf) | — |
-| W1 | KS-14 Ekonomi dan proyek | `.worktrees\ks-14` | `ks/ks-14` | ac59a76b404161bc3 | berjalan | — |
+| W1 | KS-13 Jaringan, lahan, bahaya | `.worktrees\ks-13` | `ks/ks-13` | a18069a7feef03c17 | selesai, diverifikasi koordinator (39 tes lulus; diff hanya path milik; graf Kendal 293.656 simpul, 99,3% di komponen utama, 286 desa terhubung; penyangga lintas batas nyata tidak dapat diambil), digabung | `a1afb0b`, merge, rapikan `b43a9ae` |
+| W1 | KS-14 Ekonomi dan proyek | `.worktrees\ks-14` | `ks/ks-14` | ac59a76b404161bc3 | selesai, diverifikasi (105 tes lulus, diff hanya path milik): 1 kandidat proyek nyata terkumpul, 0 memenuhi syarat dari target 6; pengambilan langsung belum jalan; digabung | `deaf54c`, merge `436e125` |
 | W1 | KS-15 Katalog teori dan aturan | `.worktrees\ks-15` | `ks/ks-15` | a2c9bf16d8371f4a3 | SEBAGIAN, diverifikasi koordinator: 98 tes lulus dijalankan ulang di worktree; infrastruktur lengkap tetapi katalog nyata KOSONG (0 aturan, 0 persetujuan) karena tidak ada sumber regulasi yang dapat dibaca; digabung `--no-ff`; regresi penuh 809 lulus, golden identik | `40756c1`, merge `cc8dc9a` |
 | W1 | Pembaca ToS (3 agen web-fetch, baca-saja) | — | — | a8c27a4a9a79018c4, a0b0a5ec7b3e8640c, adb5016b946be90e6 | selesai, hasil di allowlist.json | — |
+| W2 | KS-21 Akses dan alokasi | `.worktrees\ks-21` | `ks/ks-21` | ac9b8a4c97755de3e | selesai, diverifikasi: tes hitung tangan akses hijau (25 bersama aliran), digabung. Data nyata: 286/286 desa terhitung HANYA dengan kecepatan usulan (illustrative); penduduk per desa tidak ada di snapshot | `630fe26`, merge `95a69b4` |
+| W2 | KS-25 Aliran dampak dan paket | `.worktrees\ks-25` | `ks/ks-25` | a0152dda914592ace | selesai, diverifikasi: F-FLOW dan F-PORT hijau, golden identik, digabung | `2e03cfb`, merge |
+| W2 | KS-22 Diagnosis | `.worktrees\ks-22` | `ks/ks-22` | a9e690c19296fd2a6 | berjalan (basis `a766dab`) | — |
+| W2 | KS-23 Tapak dan hunian | `.worktrees\ks-23` | `ks/ks-23` | adf4133f59f1e5df6 | berjalan (basis `a766dab`) | — |
+| W2 | KS-32 UI Sistem 1 | `.worktrees\ks-32` | `ks/ks-32` | a119f55db1fc7cb12 | berjalan (basis `a766dab`, port 3151/3161) | — |
 
 BASE_W1: (belum). BASE_W2: (belum). BASE_W3: (belum).
 
