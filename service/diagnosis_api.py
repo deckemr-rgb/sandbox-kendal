@@ -15,7 +15,6 @@ from .kendal_api import _json, _require_local
 from .store import ApiError
 from .v4_schema import (HOUSING_ROLES, WRITE_ROLES, request_hash, require_role, role_of, slug, validate)
 
-ENTRY_NAMES = ("diagnose", "run_diagnosis", "build_diagnosis")
 
 
 def _fallback(run_id, body, reason="BELUM_DIIMPLEMENTASIKAN"):
@@ -30,17 +29,42 @@ def _fallback(run_id, body, reason="BELUM_DIIMPLEMENTASIKAN"):
             "evidence": [], "data_quality": "tidak_ada"}
 
 
-def compute_diagnosis(run_id, body):
-    import kendal.diagnosis as module
+def supply_report(body):
+    """Ketersediaan data lokal untuk diagnosis (tanpa angka): penduduk desa KS-16 dan pita umur sasaran.
 
-    for name in ENTRY_NAMES:
-        function = getattr(module, name, None)
-        if function is not None:
-            result = dict(function(dict(body)), diagnosis_id=run_id)
-            if not contract_v4.schema_errors("Diagnosis", result, api=True):
-                return result
-            return _fallback(run_id, body, "HASIL_MODUL_TIDAK_SESUAI_KONTRAK")
-    return _fallback(run_id, body)
+    Penduduk per desa (`kendal.data.penduduk.load_desa_population`) berlabel estimasi, jadi hasil turunannya
+    illustrative. Kebutuhan per keluarga memerlukan pita umur sasaran yang belum ditetapkan pemilik dan akses
+    efektif memerlukan kecepatan jalan yang masih `missing_input`; keduanya tidak dikarang, sehingga sel
+    zona x keluarga tidak membawa kelompok dan kesenjangannya `missing_input` dengan alasan.
+    """
+    try:
+        from kendal.data.penduduk import load_desa_population
+        load_desa_population()
+        population = {"status": "tersedia_estimasi", "reason_codes": []}
+    except (ImportError, FileNotFoundError, OSError, ValueError) as error:
+        population = {"status": "missing_input", "reason_codes": ["penduduk_desa_tidak_tersedia",
+                                                                  type(error).__name__]}
+    return {"population": population,
+            "need": {"status": "missing_input", "reason_codes": ["pita_umur_sasaran_per_keluarga_belum_ditetapkan"]},
+            "access": {"status": "missing_input", "reason_codes": ["kecepatan_jalan_belum_ditetapkan"]},
+            "empty_zones": list(body["zone_ids"])}
+
+
+def supply_data(body):
+    """Masukan `diagnose`: kosong dengan alasan (lihat `supply_report`), bukan data karangan."""
+    return {"zones": {}, "profiles": {}, "target_indicators": {}, "evidence": [body["snapshot_id"]]}
+
+
+def compute_diagnosis(run_id, body):
+    from kendal.diagnosis import diagnose
+
+    try:
+        result = diagnose(dict(body), supply_data(body), diagnosis_id=run_id)
+    except Exception as error:
+        return _fallback(run_id, body, f"GALAT_{type(error).__name__}".upper())
+    if contract_v4.schema_errors("Diagnosis", result, api=True):
+        return _fallback(run_id, body, "HASIL_MODUL_TIDAK_SESUAI_KONTRAK")
+    return result
 
 
 def process_diagnosis(store, run_id):
@@ -57,7 +81,8 @@ def process_diagnosis(store, run_id):
         store.append("diagnosis", run_id, {"request": request, "job_status": status,
                                            "error": type(error).__name__, "result": None})
         return store.latest("diagnosis", run_id)
-    store.append("diagnosis", run_id, {"request": request, "job_status": status, "result": result})
+    store.append("diagnosis", run_id, {"request": request, "job_status": status, "result": result,
+                                       "supply": supply_report(request)})
     snapshot = {k: result[k] for k in ("snapshot_id", "rule_version", "policy_version")}
     for option in result.get("options", []):
         if store.latest("alternative", option["alt_id"]) is None:

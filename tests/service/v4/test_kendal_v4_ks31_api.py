@@ -309,7 +309,7 @@ def test_trace_and_version_diff_and_handoff_lock(env):
     seed(env)
     c = env.client
     t = c.get(f"{P}/runs/run-sintetis-1/numbers/supplier_orders_local/trace").json()
-    assert t["value"] == "2880000000" and [f["flow_id"] for f in t["trail"]] == ["A60-1", "A60-2"]
+    assert t["value"] == "2880000000" and [n["figure_id"] for n in t["trail"]] == ["supplier_orders_local", "A60-2", "A60-1"]
     assert c.get(f"{P}/runs/run-sintetis-1/numbers/fte_operation/trace").json()["status"] == "missing_input"
     assert c.get(f"{P}/runs/run-sintetis-1/numbers/ngawur/trace").status_code == 404
     v1 = {"version_id": "v1", "network_time_min": 10, "capacity": 100, "hours": [["07:00", "13:00"]],
