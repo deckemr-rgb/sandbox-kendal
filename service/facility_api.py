@@ -20,7 +20,7 @@ from . import collector_runner
 from .kendal_api import _json, _require_local
 from .store import ApiError
 from .v4_schema import request_hash, require_role, role_of, slug, validate, WRITE_ROLES
-from .v4_store import V4Store
+from .v4_store import JOB_LEASE_SECONDS, V4Store
 
 INTERNAL = ("family_ids", "restored_from", "restore_reason")
 FAMILIES = tuple(facility_catalog.FAMILY_ORDER)
@@ -83,24 +83,40 @@ def collection_state(row):
             "status": payload["status"], "manifest": payload.get("manifest"), "gaps": payload.get("gaps", [])}
 
 
-def process_collection(store, run_id, collector=None):
-    """Jalankan satu koleksi dari antrean; idempoten terhadap revisi terakhir."""
-    row = store.latest("collection", run_id)
-    if row is None or row["payload"]["status"] in ("succeeded", "failed"):
-        return row
-    running = dict(row["payload"], status="running", job_status="running")
-    store.append("collection", run_id, running)
-    result = (collector or collector_runner.run_group)(row["payload"]["group"], row["payload"].get("period"))
-    done = dict(row["payload"], status=result["status"], manifest=result.get("manifest"),
+def process_collection(store, run_id, collector=None, *, lease_seconds=JOB_LEASE_SECONDS):
+    """Jalankan satu koleksi dari antrean setelah klaim atomik; hanya satu pemenang yang memanggil kolektor.
+
+    Polling status `running` tidak menjalankan ulang pekerjaan; `running` lebih lama dari lease dianggap macet."""
+    claimed = store.claim("collection", run_id, lease_seconds=lease_seconds)
+    if claimed is None:
+        return store.latest("collection", run_id)
+    payload = claimed["payload"]
+    try:
+        result = (collector or collector_runner.run_group)(payload["group"], payload.get("period"))
+    except Exception as error:  # kolektor tidak boleh meninggalkan pekerjaan menggantung
+        result = {"status": "failed", "manifest": None,
+                  "gaps": [{"source": f"{payload['group']} [galat_{type(error).__name__}]", "status": "gagal",
+                            "requested_from": "pemilik data"}]}
+    done = dict(payload, status=result["status"], manifest=result.get("manifest"),
                 gaps=[collector_runner.normalize_gap(g) for g in result.get("gaps", [])], job_status="done")
     store.append("collection", run_id, done)
     return store.latest("collection", run_id)
 
 
-def recover(store, collector=None):
-    """Setelah restart: lanjutkan koleksi yang tertahan queued/running."""
+def recover_all(root, *, collector=None, lease_seconds=0):
+    """Pemulihan startup: proses semua koleksi dan diagnosis `queued` atau `running` (lease 0 = semua `running`
+    dianggap macet karena prosesnya sudah mati). Mengembalikan jumlah yang diproses."""
+    from .diagnosis_api import process_diagnosis
+
+    store = V4Store(root).initialize()
+    counts = {"collections": 0, "diagnoses": 0}
     for row in store.pending("collection"):
-        process_collection(store, row["key"], collector)
+        after = process_collection(store, row["key"], collector, lease_seconds=lease_seconds)
+        counts["collections"] += int(after is not None and after["revision"] != row["revision"])
+    for row in store.pending("diagnosis"):
+        after = process_diagnosis(store, row["key"], lease_seconds=lease_seconds)
+        counts["diagnoses"] += int(after is not None and after["revision"] != row["revision"])
+    return counts
 
 
 def facility_router(json_body, *, collector=None):
@@ -168,8 +184,8 @@ def facility_router(json_body, *, collector=None):
         row = store.latest("collection", collection_id)
         if row is None:
             raise ApiError(404, "collection_not_found", "Koleksi tidak ditemukan.")
-        if row["payload"]["status"] in ("queued", "running"):  # pemulihan setelah restart pekerja
-            row = process_collection(store, collection_id, collector)
+        if row["payload"]["job_status"] == "queued" or row["payload"]["status"] == "running":
+            row = process_collection(store, collection_id, collector)  # klaim atomik; running dalam lease: no-op
         return _json(collection_state(row))
 
     @router.get("/models")

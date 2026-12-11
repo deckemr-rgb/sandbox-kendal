@@ -17,6 +17,7 @@ from kendal.contract import canonical_json
 from .store import ApiError
 
 WIB = timezone(timedelta(hours=7))
+JOB_LEASE_SECONDS = 300  # pekerjaan running lebih lama dari ini dianggap macet dan boleh diklaim ulang
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS records (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -32,6 +33,9 @@ CREATE INDEX IF NOT EXISTS records_kind_key ON records(kind, key, revision);
 CREATE INDEX IF NOT EXISTS records_hash ON records(kind, request_hash);
 CREATE TRIGGER IF NOT EXISTS records_no_update BEFORE UPDATE ON records
 BEGIN SELECT RAISE(ABORT, 'records bersifat append-only'); END;
+CREATE TRIGGER IF NOT EXISTS records_no_replace BEFORE INSERT ON records
+WHEN EXISTS (SELECT 1 FROM records WHERE kind=NEW.kind AND key=NEW.key AND revision=NEW.revision)
+BEGIN SELECT RAISE(ABORT, 'records bersifat append-only: INSERT OR REPLACE ditolak'); END;
 CREATE TRIGGER IF NOT EXISTS records_no_delete BEFORE DELETE ON records
 BEGIN SELECT RAISE(ABORT, 'records bersifat append-only'); END;
 """
@@ -147,6 +151,33 @@ class V4Store:
             return self.latest(kind, key), True
 
     # -- antrean ---------------------------------------------------------------------------
+    def claim(self, kind, key, *, lease_seconds=JOB_LEASE_SECONDS, clock=None):
+        """Klaim atomik satu pekerjaan: tambah revisi `running` dengan expected_revision; hanya satu pemenang.
+
+        Mengembalikan baris klaim, atau None bila tidak ada pekerjaan, sudah selesai, sedang dikerjakan pihak lain
+        (running dalam lease), atau klaim kalah balapan.
+        """
+        row = self.latest(kind, key)
+        if row is None:
+            return None
+        payload = row["payload"]
+        state = payload.get("job_status")
+        if state == "running":
+            started = datetime.fromisoformat(payload.get("claimed_at") or row["at"])
+            current = clock() if clock else datetime.now(WIB)
+            if (current - started).total_seconds() <= lease_seconds:
+                return None
+        elif state != "queued":
+            return None
+        stamp = (clock() if clock else datetime.now(WIB)).isoformat(timespec="seconds")
+        claimed = dict(payload, job_status="running", claimed_at=stamp)
+        if "status" in payload:
+            claimed["status"] = "running"
+        try:
+            return self.append(kind, key, claimed, expected_revision=row["revision"])
+        except ApiError:
+            return None
+
     def pending(self, kind):
         """Tugas yang revisi terakhirnya masih queued/running (pemulihan setelah restart)."""
         return [row for row in self.latest_all(kind) if row["payload"].get("job_status") in ("queued", "running")]

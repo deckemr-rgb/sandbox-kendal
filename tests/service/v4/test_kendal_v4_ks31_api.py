@@ -238,7 +238,8 @@ def test_worker_restart_and_retry(env):
     """Tugas queued tanpa pekerja diselesaikan oleh instance baru; GET berulang tidak menambah revisi."""
     body = fx("diagnoses-post.json")["request"]
     core = {k: v for k, v in body.items() if k != "idempotency_key"}
-    env.store.append("diagnosis", "diag-tertahan", {"request": core, "job_status": "running", "result": None})
+    env.store.append("diagnosis", "diag-tertahan", {"request": core, "job_status": "running", "result": None,
+                                                    "claimed_at": "2020-01-01T00:00:00+07:00"})
     env.store.append("collection", "koleksi-tertahan", {"group": "fasilitas", "period": None, "status": "queued",
                                                          "job_status": "queued", "manifest": None, "gaps": []})
     restarted = build_app(env.root)
@@ -298,7 +299,8 @@ def test_export_same_package_and_small_cell_suppression(env):
     assert internal["sheet"]["options"][0]["affected"]["households"] == 3
     html = env.client.get(f"{P}/decision-sheets/{sid}/export/html", params={"raw": "true"})
     csv_ = env.client.get(f"{P}/decision-sheets/{sid}/export/csv")
-    assert html.headers["content-type"].startswith("text/html") and "OpenStreetMap contributors" in html.text
+    assert html.headers["content-type"].startswith("text/html")
+    assert "OpenStreetMap contributors" not in html.text and "lineage_data_tidak_diketahui" in html.text
     assert "ILUSTRATIF" in html.text and public["package_hash"] in html.text and public["package_hash"] in csv_.text
     assert "bukan persetujuan resmi" in public["disclaimer"]
     assert env.client.get(f"{P}/decision-sheets/{sid}/export/pdf").status_code == 404

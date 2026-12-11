@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from html import escape
 import io
 import os
-from decimal import Decimal, InvalidOperation
+import re
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
@@ -22,13 +22,15 @@ from kendal.decision import (RevisionConflict, compare_realization, make_review,
 from kendal.regional import chain as regional_chain
 from kendal.regional.flow_ledger import CrossStageSumForbidden, FlowLedgerError, sum_flows
 
-from .facility_api import v4_store
+from .facility_api import load_registry, v4_store
 from .kendal_api import NO_STORE, _json, _require_local
 from .store import ApiError
 from .v4_schema import (CORRECTION_ROLES, PUBLIC_ROLES, REVIEW_ROLES, SHEET_ROLES, WRITE_ROLES, request_hash,
-                        require_role, role_of, scan_personal, slug, suppress_small, validate)
+                        require_role, role_of, scan_personal, slug, suppress_public, validate)
 from .v4_store import now
 
+MAX_UNIT = 32
+DECIMAL = re.compile(r"-?[0-9]{1,15}(\.[0-9]{1,15})?")
 DISCLAIMER = ("Hasil ini bukan persetujuan resmi dan bukan pengganti kajian resmi. "
               "Inventaris OSM tak lengkap bila validasi silang tidak ada.")
 OSM_ATTRIBUTION = "© OpenStreetMap contributors (https://www.openstreetmap.org/copyright)"
@@ -84,21 +86,78 @@ def process_sheet_view(store, sheet_id, revision=None):
     raise ApiError(404, "sheet_not_found", "Revisi lembar tidak ditemukan.", {"revision": str(revision)})
 
 
+UNCLEAR_LICENSES = ("", "tidak_jelas", "unknown", "tidak diketahui", "none")
+
+
+def lineage(store, sheet):
+    """(data_version, sources, attribution, alasan) dari alternatif/run yang dipakai lembar dan snapshot fasilitas.
+
+    Atribusi hanya dari lisensi sumber yang benar-benar dipakai; lineage tak diketahui -> sources kosong dengan alasan."""
+    run = run_dict(store, sheet["run_id"])
+    diagnosis = next((r["payload"].get("result") for r in store.latest_all("diagnosis")
+                      if r["key"] == sheet["run_id"] and r["payload"].get("result")), None) or {}
+    snapshot_id = run.get("snapshot_id") or diagnosis.get("snapshot_id")
+    version = {"snapshot_id": snapshot_id, "rule_version": run.get("rule_version") or diagnosis.get("rule_version"),
+               "policy_version": sheet["policy_version"], "data_date": None}
+    sources, reason = [], None
+    if snapshot_id is None:
+        reason = "lineage_data_tidak_diketahui: run tidak membawa snapshot_id"
+    else:
+        try:
+            registry = load_registry(snapshot_id)
+        except ApiError:
+            registry = None
+            reason = f"lineage_data_tidak_diketahui: snapshot {snapshot_id} bukan snapshot fasilitas lokal"
+        if registry is not None:
+            for source in registry.sources.values():
+                license_ = str(source.get("license") or "").strip()
+                if license_.lower() in UNCLEAR_LICENSES:
+                    continue  # lisensi tidak jelas dikecualikan dari ekspor
+                sources.append({"source_id": source["source_id"], "title": source.get("title"),
+                                "accessed_date": source.get("accessed_date"), "license": license_,
+                                "publisher": source.get("publisher") or source.get("penerbit")})
+            sources.sort(key=lambda s: s["source_id"])
+            dates = [s["accessed_date"] for s in sources if s["accessed_date"]]
+            version["data_date"] = max(dates) if dates else None
+            if not sources:
+                reason = "tidak_ada_sumber_berlisensi_jelas_pada_snapshot"
+    attribution, seen = [], set()
+    for s in sources:
+        text = f"{s['title']} " + (f"({s['publisher']}) " if s["publisher"] else "") + f"- lisensi {s['license']}"
+        if "odbl" in s["license"].lower() or "openstreetmap" in (s["title"] or "").lower():
+            text = OSM_ATTRIBUTION
+        if text not in seen:
+            seen.add(text)
+            attribution.append(text)
+    return version, sources, attribution, reason
+
+
 def build_package(store, row, role):
-    """Paket hasil tunggal untuk semua format. Ekspor umum: sel kecil ditekan dan teks bebas dikeluarkan."""
+    """Paket hasil tunggal untuk semua format. Ekspor umum: sel kecil ditekan dan teks bebas dikeluarkan.
+
+    `package_hash` dihitung dari konten saja: waktu sisip disimpan di `generated_at` di luar hash."""
     sheet = row["payload"]["sheet"]
     public = role in PUBLIC_ROLES
-    shown = suppress_small(sheet) if public else dict(sheet)
+    shown = suppress_public(sheet) if public else dict(sheet)
     if public:
         shown["objections"] = []
         shown.pop("inputs", None)
+    version, sources, attribution, reason = lineage(store, sheet)
     package = {"sheet": shown, "sheet_id": sheet["sheet_id"], "revision": sheet["revision"],
                "illustrative_banner": BANNER if sheet["mode"] == "illustrative" else None,
-               "disclaimer": DISCLAIMER, "attribution": OSM_ATTRIBUTION,
-               "sources": [], "data_version": {"policy_version": sheet["policy_version"], "at": row["at"]},
+               "disclaimer": DISCLAIMER, "attribution": attribution, "sources": sources,
+               "sources_reason": reason, "data_version": version,
                "audience": "umum" if public else role}
     package["package_hash"] = request_hash(package)
+    package["generated_at"] = row["at"]
     return package
+
+
+def _cell(value):
+    """Cegah injeksi rumus CSV: sel string berawalan = + - @ TAB atau CR diberi awalan apostrof."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
 
 
 def render(package, fmt):
@@ -109,33 +168,57 @@ def render(package, fmt):
     if fmt == "csv":
         out = io.StringIO()
         writer = csv.writer(out, lineterminator="\n")
-        writer.writerow(["field", "value"])
+        write = lambda *cells: writer.writerow([_cell(c) for c in cells])  # noqa: E731
+        write("field", "value")
         for key in ("sheet_id", "run_id", "revision", "requested_decision", "status", "mode", "policy_version",
                     "authority"):
-            writer.writerow([key, sheet[key]])
-        for key in ("blockers", "safe_next_steps", "illustrative_reasons", "affected_parties"):
-            writer.writerow([key, "; ".join(map(str, sheet[key]))])
+            write(key, sheet[key])
+        for key in ("blockers", "safe_next_steps", "illustrative_reasons", "affected_parties", "reversal_evidence"):
+            write(key, "; ".join(map(str, sheet[key])))
+        for basis in sheet["status_basis"]:
+            write("status_basis", f"{basis['rule']}: {basis['detail']}")
+        for follow in sheet["follow_ups"]:
+            write("follow_up", f"{follow['owner']} (jatuh tempo {follow['due']})")
         for option in sheet["options"]:
-            writer.writerow(["option", f"{option['alt_id']}|{option['kind']}|{option['relocation']}"])
-        for line in (package["disclaimer"], package["attribution"], "package_hash=" + package["package_hash"]):
-            writer.writerow(["catatan", line])
-        return "﻿" + out.getvalue(), "text/csv; charset=utf-8"
+            write("option", f"{option['alt_id']}|{option['kind']}|{option['relocation']}")
+        for source in package["sources"]:
+            write("sumber", f"{source['title']} | {source['accessed_date']} | {source['license']}")
+        for line in (package["disclaimer"], *package["attribution"], package["sources_reason"] or "",
+                     "package_hash=" + package["package_hash"]):
+            if line:
+                write("catatan", line)
+        return "\ufeff" + out.getvalue(), "text/csv; charset=utf-8"
+
+    def ul(items):
+        return "<ul>" + "".join(f"<li>{escape(str(i))}</li>" for i in items) + "</ul>"
+
     banner = f'<p class="banner"><strong>{escape(package["illustrative_banner"])}</strong></p>' \
         if package["illustrative_banner"] else ""
     rows = "".join(f"<tr><th>{escape(k)}</th><td>{escape(str(sheet[k]))}</td></tr>" for k in
                    ("sheet_id", "run_id", "revision", "requested_decision", "status", "mode", "policy_version",
                     "authority"))
-    options = "".join(f"<li>{escape(o['alt_id'])} ({escape(o['kind'])}, relokasi {escape(o['relocation'])})</li>"
-                      for o in sheet["options"])
-    lists = "".join(f"<h2>{escape(k)}</h2><ul>" + "".join(f"<li>{escape(str(v))}</li>" for v in sheet[k]) + "</ul>"
-                    for k in ("blockers", "safe_next_steps", "illustrative_reasons"))
+    version = package["data_version"]
+    meta = (f"<p>Tanggal data: {escape(str(version['data_date'] or 'tidak diketahui'))}; snapshot: "
+            f"{escape(str(version['snapshot_id']))}; aturan: {escape(str(version['rule_version']))}; kebijakan: "
+            f"{escape(str(version['policy_version']))}; disusun: {escape(str(package['generated_at']))}</p>")
+    basis = ul(f"{b['rule']}: {b['detail']}" for b in sheet["status_basis"])
+    follow = ul(f"{f['owner']} (jatuh tempo {f['due']})" for f in sheet["follow_ups"])
+    options = ul(f"{o['alt_id']} ({o['kind']}, relokasi {o['relocation']})" for o in sheet["options"])
+    lists = "".join(f"<h2>{escape(k)}</h2>{ul(sheet[k])}" for k in
+                    ("blockers", "safe_next_steps", "illustrative_reasons", "affected_parties", "reversal_evidence"))
+    sources = ul(f"{s['title']} - diakses {s['accessed_date']} - lisensi {s['license']}"
+                 + (f" - {s['publisher']}" if s["publisher"] else "") for s in package["sources"])
+    reason = f"<p>{escape(package['sources_reason'])}</p>" if package["sources_reason"] else ""
+    attribution = "".join(
+        ('<p>&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>'
+         if line == OSM_ATTRIBUTION else f"<p>{escape(line)}</p>") for line in package["attribution"])
     html = ("<!doctype html><html lang=\"id\"><head><meta charset=\"utf-8\">"
             f"<title>Lembar pertimbangan {escape(sheet['sheet_id'])}</title>"
             "<style>body{font:14px sans-serif;margin:2em}th{text-align:left;padding-right:1em}"
             ".banner{border:2px solid #b00;padding:.5em}@media print{a{color:inherit}}</style></head><body>"
-            f"<h1>Lembar pertimbangan</h1>{banner}<table>{rows}</table>{lists}<h2>Opsi</h2><ul>{options}</ul>"
-            f"<p>{escape(package['disclaimer'])}</p>"
-            "<p>© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a></p>"
+            f"<h1>Lembar pertimbangan</h1>{banner}{meta}<table>{rows}</table>"
+            f"<h2>status_basis</h2>{basis}<h2>follow_ups</h2>{follow}{lists}<h2>Opsi</h2>{options}"
+            f"<h2>Sumber data</h2>{sources}{reason}{attribution}<p>{escape(package['disclaimer'])}</p>"
             f"<p><small>paket {escape(package['package_hash'])}</small></p></body></html>")
     return html, "text/html; charset=utf-8"
 
@@ -269,15 +352,30 @@ def decision_router(json_body):
         body = await json_body(request)
         if not isinstance(body, dict):
             raise ApiError(422, "invalid_input", "Isian tidak sah.", {"$": "objek JSON diperlukan"})
-        fields = {k: "wajib" for k in ("sheet_id", "metric_id", "target", "unit") if body.get(k) in (None, "")}
+        fields = {}
+        for name in ("sheet_id", "metric_id", "unit"):
+            if not isinstance(body.get(name), str) or not body[name].strip():
+                fields[name] = "teks wajib"
+        if isinstance(body.get("unit"), str) and (len(body["unit"]) > MAX_UNIT or not body["unit"].isprintable()):
+            fields["unit"] = f"maksimal {MAX_UNIT} karakter tercetak"
         for name in ("target", "realized"):
-            if body.get(name) is not None:
-                try:
-                    Decimal(str(body[name]))
-                except InvalidOperation:
-                    fields[name] = "bilangan desimal diperlukan"
+            value = body.get(name)
+            if value is None and name == "realized":
+                continue
+            if isinstance(value, bool) or not isinstance(value, (str, int)) or not DECIMAL.fullmatch(str(value)):
+                fields[name] = "bilangan desimal biasa diperlukan (tanpa eksponen/spasi/NaN, maksimal 15 digit bulat)"
+        recorded = body.get("recorded_at")
+        if recorded is not None:
+            try:
+                if not isinstance(recorded, str) or len(recorded) > 40:
+                    raise ValueError
+                datetime.fromisoformat(recorded)
+            except ValueError:
+                fields["recorded_at"] = "tanggal ISO 8601 diperlukan"
         if fields:
             raise ApiError(422, "invalid_input", "Isian tidak sah.", fields)
+        body = dict(body, target=str(body["target"]), realized=None if body.get("realized") is None
+                    else str(body["realized"]))
         store = v4_store(request)
         sheet = process_sheet_view(store, body["sheet_id"])["payload"]["sheet"]
         if body["metric_id"] not in {m["metric_id"] for m in contract_v4.metrics()}:
@@ -310,7 +408,11 @@ def decision_router(json_body):
     @router.get("/decision-sheets/{sheet_id}")
     def get_sheet(request: Request, sheet_id: str, revision: int | None = None):
         _require_local(request)
-        return _json(process_sheet_view(v4_store(request), sheet_id, revision)["payload"]["sheet"])
+        store = v4_store(request)
+        row = process_sheet_view(store, sheet_id, revision)
+        role = role_of(request)
+        return _json(build_package(store, row, role)["sheet"] if role in PUBLIC_ROLES
+                     else row["payload"]["sheet"])
 
     @router.get("/decision-sheets/{sheet_id}/reviews")
     def list_reviews(request: Request, sheet_id: str):
