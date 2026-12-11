@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, Info, Loader2, RefreshCw } from "lucide-react";
 import type { ApiError, Resource } from "./v4-api";
-import { reasonLabel } from "./v4-api";
+import { ROLE_LABEL, reasonLabel, type Role } from "./v4-api";
 import "./v4.css";
 
 const TABS = [
@@ -93,4 +93,15 @@ export function PartialNotice({ failed }: { failed: string[] }) {
 
 export function Scroller({ label, children }: { label: string; children: ReactNode }) {
   return <div className="k4-scroll" role="region" aria-label={label} tabIndex={0}>{children}</div>;
+}
+
+// Pemilih peran sesi (label MVP; header X-Sandbox-Role, bukan kontrol akses).
+export function RolePicker({ value, roles, onChange }: { value: Role; roles: Role[]; onChange: (role: Role) => void }) {
+  return (
+    <label>Peran sesi (label MVP, bukan keamanan)
+      <select value={value} onChange={event => onChange(event.currentTarget.value as Role)} data-testid="peran">
+        {roles.map(role => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
+      </select>
+    </label>
+  );
 }

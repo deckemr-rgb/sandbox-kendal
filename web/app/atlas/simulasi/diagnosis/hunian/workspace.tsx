@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClipboardCheck } from "lucide-react";
 import {
-  CHECK_LABEL, CHECK_STATUS_LABEL, HOUSING_CHECKS, apiPost, num, useResource,
-  type CheckStatus, type HousingCandidate, type HousingCheck, type HousingCheckKey, type HousingCheckResult,
+  CHECK_LABEL, CHECK_STATUS_LABEL, HOUSING_CHECKS, HOUSING_ROLES, apiPost, num, useResource,
+  type Role, type CheckStatus, type HousingCandidate, type HousingCheck, type HousingCheckKey, type HousingCheckResult,
 } from "../v4-api";
-import { Chip, ErrorBox, Loading, NotAvailable, PageHead, Scroller, SyntheticBanner, type Tone } from "../parts";
+import { Chip, ErrorBox, Loading, NotAvailable, PageHead, RolePicker, Scroller, SyntheticBanner, type Tone } from "../parts";
 
 const tone = (s: CheckStatus): Tone => (s === "lolos" ? "ok" : s === "gagal" ? "bad" : "warn");
 const pending: HousingCheck = { status: "perlu_verifikasi", evidence: [], reviewer: null, checked_at: null };
@@ -26,23 +26,30 @@ function sampleCandidates(): HousingCandidate[] {
 
 export function HousingWorkspace() {
   const [need, setNeed] = useState("18");
-  const [submitted, setSubmitted] = useState("18");
+  const [role, setRole] = useState<Role>("petugas_perumahan");
+  const [altId, setAltId] = useState("alt-b-sintetis"); // ?alt_id= memakai pilihan dari diagnosis nyata
+  useEffect(() => { const given = new URLSearchParams(window.location.search).get("alt_id"); if (given) setAltId(given); }, []);
+  const [submitted, setSubmitted] = useState({ need: "18", role: "petugas_perumahan" as Role });
   const [candidates] = useState(sampleCandidates);
   const result = useResource(signal => apiPost<HousingCheckResult>("/housing-checks", {
-    alt_id: "alt-b-sintetis", need_households: Number(submitted), access_mode: "motor", tolerance_min: 2, candidates,
-  }, signal), "hunian:" + submitted);
+    alt_id: altId, need_households: Number(submitted.need), access_mode: "motor", tolerance_min: 2, candidates,
+  }, signal, submitted.role), "hunian:" + altId + JSON.stringify(submitted));
 
   return (
     <div className="k4-root" id="k4-root" data-testid="halaman-hunian">
       <PageHead active="/atlas/simulasi/diagnosis/hunian" title="Pemeriksaan kelayakan hunian" lead="Calon hunian pengganti diperiksa pada sepuluh syarat. Calon yang gagal atau belum diperiksa tidak pernah diberi label layak. Halaman ini hanya menampilkan jumlah, bukan data rumah tangga perseorangan." />
-      <form className="k4-panel" aria-label="Kebutuhan hunian" onSubmit={event => { event.preventDefault(); setSubmitted(need); }}>
+      <form className="k4-panel" aria-label="Kebutuhan hunian" onSubmit={event => { event.preventDefault(); setSubmitted({ need, role }); }}>
         <div className="k4-form">
           <label>Kebutuhan (rumah tangga)<input type="number" min={0} step={1} value={need} onChange={e => setNeed(e.currentTarget.value)} required /></label>
+          <RolePicker value={role} roles={HOUSING_ROLES} onChange={setRole} />
           <button type="submit" className="k4-primary" disabled={result.state.phase === "loading"}><ClipboardCheck size={15} aria-hidden="true" /> Periksa</button>
         </div>
       </form>
       {result.state.phase === "loading" && <section className="k4-panel" data-state="loading" aria-label="Pemeriksaan"><Loading what="pemeriksaan hunian" /></section>}
-      {result.state.phase === "error" && <ErrorBox error={result.state.error} onRetry={result.reload} what="Pemeriksaan hunian" />}
+      {result.state.phase === "error" && <>
+        <ErrorBox error={result.state.error} onRetry={result.reload} what="Pemeriksaan hunian" />
+        {result.state.error.code === "alternative_not_found" && <p className="k4-meta">Pilihan intervensi {altId} belum ada di layanan; buka halaman ini dengan ?alt_id=kode dari hasil diagnosis.</p>}
+      </>}
       {result.state.phase === "ok" && <Outcome r={result.state.data} candidates={candidates} />}
     </div>
   );

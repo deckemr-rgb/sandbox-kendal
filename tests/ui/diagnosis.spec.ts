@@ -152,7 +152,7 @@ test.describe("Diagnosis dan prioritas", () => {
   });
 
   test("sebagian: titik fasilitas gagal, tabel tetap ada dan zona tanpa koordinat disebut", async ({ page }) => {
-    await page.route("**/api/v4/kendal/facilities", route => json(route, { code: "http_500", message: "Layanan fasilitas sedang gangguan.", fields: {} }, 500));
+    await page.route("**/api/v4/kendal/facilities?*", route => json(route, { code: "http_500", message: "Layanan fasilitas sedang gangguan.", fields: {} }, 500));
     await page.goto("/atlas/simulasi/diagnosis");
     await expect(page.getByTestId("sebagian")).toContainText("titik fasilitas");
     await expect(page.getByTestId("tabel-padanan")).toBeVisible();
@@ -290,4 +290,39 @@ test("navigasi antarhalaman lewat tab dapat dicapai dengan keyboard", async ({ p
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/diagnosis\/hunian/);
   await expect(page.getByTestId("halaman-hunian")).toBeVisible();
+});
+
+test("API v4: coverage tanpa snapshot_id, snapshot dari respons dipakai, header peran pada panggilan tulis", async ({ page }) => {
+  const seen: { url: string; role?: string; body?: any }[] = [];
+  page.on("request", r => { if (r.url().includes("/api/v4/kendal/")) seen.push({ url: r.url().split("/api/v4/kendal")[1], role: r.headers()["x-sandbox-role"], body: r.method() === "POST" ? r.postDataJSON() : undefined }); });
+  await page.goto("/atlas/simulasi/diagnosis");
+  await expect(page.getByTestId("tabel-padanan")).toBeVisible();
+  expect(seen.find(s => s.url.startsWith("/coverage"))?.url).toBe("/coverage");
+  const post = seen.find(s => s.url === "/diagnoses");
+  expect(post?.role).toBe("analis");
+  expect(post?.body.snapshot_id).toBe("snap-sintetis-0001");
+  await page.goto("/atlas/simulasi/diagnosis/hunian");
+  await expect(page.getByTestId("headline-hunian")).toBeVisible();
+  expect(seen.find(s => s.url === "/housing-checks")?.role).toBe("petugas_perumahan");
+  await page.goto("/atlas/simulasi/diagnosis/tapak");
+  await expect(page.getByTestId("hasil-preferensi")).toBeVisible();
+  expect(seen.find(s => s.url === "/site-comparisons")?.role).toBe("perencana");
+});
+
+test("diagnosis missing_input nyata: dijelaskan, tanpa angka, tetap menawarkan opsi pembanding", async ({ page }) => {
+  const body = fixture("diagnoses-get");
+  Object.assign(body, { status: "missing_input", data_quality: "tidak_ada", mode: "keputusan", gaps: [{ ...body.gaps[0], need: null, effective_access: null, target: null, gap_pp: null, data_quality: "tidak_ada", status: "missing_input" }], priority_list: [], options: [], held_indicators: [{ indicator_id: "kesehatan:layanan:target_cakupan", reason_codes: ["ATURAN_TIDAK_ADA"] }] });
+  await page.route("**/api/v4/kendal/diagnoses/*", route => json(route, body));
+  await page.goto("/atlas/simulasi/diagnosis");
+  await expect(page.getByTestId("belum-dihitung")).toContainText("Belum ada aturan teori yang disetujui");
+  await expect(page.getByTestId("nilai-indikator")).toContainText("Belum tersedia");
+  await expect(page.getByTestId("nilai-indikator")).not.toContainText(/\d/);
+  await expect(page.getByTestId("banner-ilustratif")).toHaveCount(0);
+});
+
+test("403 dari layanan: pesan jelas dan peran dapat diganti", async ({ page }) => {
+  await page.route("**/api/v4/kendal/diagnoses", route => json(route, { code: "forbidden_role", message: "Peran tidak berwenang untuk menjalankan diagnosis.", fields: {} }, 403));
+  await page.goto("/atlas/simulasi/diagnosis");
+  await expect(page.locator("#k4-root").getByRole("alert")).toContainText("Peran tidak berwenang");
+  await expect(page.getByTestId("peran")).toBeVisible();
 });
