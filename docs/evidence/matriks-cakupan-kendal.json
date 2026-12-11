@@ -1,0 +1,652 @@
+{
+ "dibuat": "2026-12-11",
+ "snapshot_fasilitas": "fasilitas-fbb7d4af20ec",
+ "fasilitas_per_keluarga": {
+  "pendidikan": {
+   "subtipe": 7,
+   "inventory": 304,
+   "coordinates": 304,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 7
+    },
+    "coordinates": {
+     "tersedia": 7
+    },
+    "capacity": {
+     "belum_tersedia": 7
+    },
+    "usage": {
+     "belum_tersedia": 7
+    },
+    "cost": {
+     "belum_tersedia": 7
+    },
+    "schedule": {
+     "belum_tersedia": 7
+    },
+    "hazard": {
+     "belum_tersedia": 7
+    },
+    "network": {
+     "belum_tersedia": 7
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "kesehatan": {
+   "subtipe": 7,
+   "inventory": 97,
+   "coordinates": 97,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 6,
+     "belum_tersedia": 1
+    },
+    "coordinates": {
+     "tersedia": 6,
+     "belum_tersedia": 1
+    },
+    "capacity": {
+     "belum_tersedia": 7
+    },
+    "usage": {
+     "belum_tersedia": 7
+    },
+    "cost": {
+     "belum_tersedia": 7
+    },
+    "schedule": {
+     "belum_tersedia": 7
+    },
+    "hazard": {
+     "belum_tersedia": 7
+    },
+    "network": {
+     "belum_tersedia": 7
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "pasar_rakyat": {
+   "subtipe": 2,
+   "inventory": 6,
+   "coordinates": 6,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 1,
+     "belum_tersedia": 1
+    },
+    "coordinates": {
+     "tersedia": 1,
+     "belum_tersedia": 1
+    },
+    "capacity": {
+     "belum_tersedia": 2
+    },
+    "usage": {
+     "belum_tersedia": 2
+    },
+    "cost": {
+     "belum_tersedia": 2
+    },
+    "schedule": {
+     "belum_tersedia": 2
+    },
+    "hazard": {
+     "belum_tersedia": 2
+    },
+    "network": {
+     "belum_tersedia": 2
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "pemerintahan": {
+   "subtipe": 5,
+   "inventory": 133,
+   "coordinates": 133,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 4,
+     "belum_tersedia": 1
+    },
+    "coordinates": {
+     "tersedia": 4,
+     "belum_tersedia": 1
+    },
+    "capacity": {
+     "belum_tersedia": 5
+    },
+    "usage": {
+     "belum_tersedia": 5
+    },
+    "cost": {
+     "belum_tersedia": 5
+    },
+    "schedule": {
+     "belum_tersedia": 5
+    },
+    "hazard": {
+     "belum_tersedia": 5
+    },
+    "network": {
+     "belum_tersedia": 5
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "pelayanan_sosial": {
+   "subtipe": 7,
+   "inventory": 178,
+   "coordinates": 178,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 7
+    },
+    "coordinates": {
+     "tersedia": 7
+    },
+    "capacity": {
+     "belum_tersedia": 7
+    },
+    "usage": {
+     "belum_tersedia": 7
+    },
+    "cost": {
+     "belum_tersedia": 7
+    },
+    "schedule": {
+     "belum_tersedia": 7
+    },
+    "hazard": {
+     "belum_tersedia": 7
+    },
+    "network": {
+     "belum_tersedia": 7
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "budaya": {
+   "subtipe": 5,
+   "inventory": 30,
+   "coordinates": 30,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 5
+    },
+    "coordinates": {
+     "tersedia": 5
+    },
+    "capacity": {
+     "belum_tersedia": 5
+    },
+    "usage": {
+     "belum_tersedia": 5
+    },
+    "cost": {
+     "belum_tersedia": 5
+    },
+    "schedule": {
+     "belum_tersedia": 5
+    },
+    "hazard": {
+     "belum_tersedia": 5
+    },
+    "network": {
+     "belum_tersedia": 5
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "olahraga": {
+   "subtipe": 5,
+   "inventory": 36,
+   "coordinates": 36,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 5
+    },
+    "coordinates": {
+     "tersedia": 5
+    },
+    "capacity": {
+     "belum_tersedia": 5
+    },
+    "usage": {
+     "belum_tersedia": 5
+    },
+    "cost": {
+     "belum_tersedia": 5
+    },
+    "schedule": {
+     "belum_tersedia": 5
+    },
+    "hazard": {
+     "belum_tersedia": 5
+    },
+    "network": {
+     "belum_tersedia": 5
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "keselamatan": {
+   "subtipe": 3,
+   "inventory": 11,
+   "coordinates": 11,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 2,
+     "belum_tersedia": 1
+    },
+    "coordinates": {
+     "tersedia": 2,
+     "belum_tersedia": 1
+    },
+    "capacity": {
+     "belum_tersedia": 3
+    },
+    "usage": {
+     "belum_tersedia": 3
+    },
+    "cost": {
+     "belum_tersedia": 3
+    },
+    "schedule": {
+     "belum_tersedia": 3
+    },
+    "hazard": {
+     "belum_tersedia": 3
+    },
+    "network": {
+     "belum_tersedia": 3
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "kebencanaan": {
+   "subtipe": 2,
+   "inventory": 4,
+   "coordinates": 4,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "belum_tersedia": 1,
+     "tersedia": 1
+    },
+    "coordinates": {
+     "belum_tersedia": 1,
+     "tersedia": 1
+    },
+    "capacity": {
+     "belum_tersedia": 2
+    },
+    "usage": {
+     "belum_tersedia": 2
+    },
+    "cost": {
+     "belum_tersedia": 2
+    },
+    "schedule": {
+     "belum_tersedia": 2
+    },
+    "hazard": {
+     "belum_tersedia": 2
+    },
+    "network": {
+     "belum_tersedia": 2
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_belum_tersedia",
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia"
+   ]
+  },
+  "transportasi": {
+   "subtipe": 5,
+   "inventory": 13,
+   "coordinates": 13,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 5
+    },
+    "coordinates": {
+     "tersedia": 5
+    },
+    "capacity": {
+     "belum_tersedia": 5
+    },
+    "usage": {
+     "belum_tersedia": 5
+    },
+    "cost": {
+     "belum_tersedia": 5
+    },
+    "schedule": {
+     "belum_tersedia": 5
+    },
+    "hazard": {
+     "belum_tersedia": 5
+    },
+    "network": {
+     "belum_tersedia": 5
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "utilitas": {
+   "subtipe": 3,
+   "inventory": 8,
+   "coordinates": 8,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 2,
+     "belum_tersedia": 1
+    },
+    "coordinates": {
+     "tersedia": 2,
+     "belum_tersedia": 1
+    },
+    "capacity": {
+     "belum_tersedia": 3
+    },
+    "usage": {
+     "belum_tersedia": 3
+    },
+    "cost": {
+     "belum_tersedia": 3
+    },
+    "schedule": {
+     "belum_tersedia": 3
+    },
+    "hazard": {
+     "belum_tersedia": 3
+    },
+    "network": {
+     "belum_tersedia": 3
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  },
+  "rth": {
+   "subtipe": 4,
+   "inventory": 20,
+   "coordinates": 20,
+   "capacity": 0,
+   "usage": 0,
+   "cost": 0,
+   "schedule": 0,
+   "hazard": 0,
+   "network": 0,
+   "status_per_atribut": {
+    "inventory": {
+     "tersedia": 3,
+     "belum_tersedia": 1
+    },
+    "coordinates": {
+     "tersedia": 3,
+     "belum_tersedia": 1
+    },
+    "capacity": {
+     "belum_tersedia": 4
+    },
+    "usage": {
+     "belum_tersedia": 4
+    },
+    "cost": {
+     "belum_tersedia": 4
+    },
+    "schedule": {
+     "belum_tersedia": 4
+    },
+    "hazard": {
+     "belum_tersedia": 4
+    },
+    "network": {
+     "belum_tersedia": 4
+    }
+   },
+   "penghambat_utama": [
+    "inventaris_tak_lengkap",
+    "kapasitas_belum_tersedia",
+    "jadwal_belum_tersedia",
+    "status_operasi_tidak_diketahui"
+   ]
+  }
+ },
+ "domain": [
+  {
+   "domain": "wilayah_administrasi",
+   "status": "lengkap",
+   "isi": "20 kecamatan, 286 desa/kelurahan; cocok dengan geography-index, 20+286 poligon BIG dan jumlah Podes (selisih 0)",
+   "sumber": "KS-11, paket BPS lokal, Atlas",
+   "bukti": "docs/evidence/ks-11.md"
+  },
+  {
+   "domain": "penduduk_kabupaten_2021_2025",
+   "status": "lengkap",
+   "isi": "1.027.950 / 1.040.530 / 1.052.830 / 1.064.810 / 1.076.480",
+   "sumber": "BPS lokal (sama dengan proyeksi SP2020 Atlas)",
+   "bukti": "docs/evidence/ks-11.md"
+  },
+  {
+   "domain": "penduduk_umur_kelamin_2025",
+   "status": "hampir_lengkap",
+   "isi": "47 dari 48 sel; kosong: 35-39 perempuan (format ribuan ambigu)",
+   "sumber": "BPS lokal",
+   "bukti": "docs/evidence/ks-11.md"
+  },
+  {
+   "domain": "penduduk_per_kecamatan_2025",
+   "status": "lengkap",
+   "isi": "20 kecamatan, jumlah 1.076.483",
+   "sumber": "BPS lokal",
+   "bukti": "docs/evidence/ks-11.md"
+  },
+  {
+   "domain": "penduduk_per_desa_2025",
+   "status": "diestimasi",
+   "isi": "286 desa terisi (143 sampai 22.457 jiwa); dialokasikan dari total kecamatan menurut jumlah bangunan OSM; jumlah per kecamatan sama dengan total BPS",
+   "sumber": "KS-16, REV-C (OSM, ODbL)",
+   "bukti": "docs/evidence/ks-16.md",
+   "catatan": "Bukan data resmi; semua hasil turunan berlabel illustrative. Pengganti sah: Kecamatan Dalam Angka BPS setelah kontak User-Agent ditetapkan."
+  },
+  {
+   "domain": "penduduk_kecamatan_2021_2024",
+   "status": "kosong",
+   "isi": "tidak ada di data lokal",
+   "alasan": "sumber_tidak_tersedia_lokal"
+  },
+  {
+   "domain": "podes_jarak_akses_desa",
+   "status": "kosong",
+   "isi": "tidak ada",
+   "alasan": "perlu permohonan resmi Podes per desa"
+  },
+  {
+   "domain": "sp2020_per_desa",
+   "status": "kosong",
+   "isi": "tidak ada",
+   "alasan": "URL sumber belum diverifikasi pemilik"
+  },
+  {
+   "domain": "grid_penduduk_worldpop",
+   "status": "kosong",
+   "isi": "tidak ada",
+   "alasan": "URL sumber belum diverifikasi"
+  },
+  {
+   "domain": "fasilitas_inventaris_koordinat",
+   "status": "ada_tanpa_atribut_kapasitas",
+   "isi": "840 fasilitas di 12 keluarga (OSM/Overture via REV-C), 840 layanan",
+   "sumber": "KS-12",
+   "bukti": "docs/evidence/ks-12.md"
+  },
+  {
+   "domain": "fasilitas_kapasitas_pemakaian_biaya_jadwal",
+   "status": "kosong",
+   "isi": "0 dari 840 untuk kapasitas, pemakaian, biaya dan jadwal",
+   "alasan": "tidak ada sumber terbuka; butuh data OPD/Dapodik/EMIS/Kemenkes (permintaan resmi)",
+   "dampak": "Akses berbasis kapasitas (2SFCA) dan alokasi belum bisa dihitung dari data nyata; hasil hanya demo illustrative."
+  },
+  {
+   "domain": "jaringan_jalan",
+   "status": "ada",
+   "isi": "graf 293.656 simpul, 99,3% komponen utama, 286/286 desa terhubung",
+   "sumber": "KS-13, REV-C",
+   "bukti": "docs/evidence/ks-13.md",
+   "catatan": "Kecepatan per kelas jalan hanya usulan (illustrative). Penyangga lintas batas tidak dapat diambil (robots)."
+  },
+  {
+   "domain": "bahaya_dan_lahan",
+   "status": "belum_diverifikasi_koordinator",
+   "isi": "dilaporkan KS-13; cakupan bahaya per fasilitas = 0 pada endpoint cakupan",
+   "alasan": "belum terhubung ke fasilitas"
+  },
+  {
+   "domain": "proyek_historis",
+   "status": "hampir_kosong",
+   "isi": "1 kandidat dari 6 target; 0 memenuhi syarat",
+   "sumber": "KS-14",
+   "bukti": "docs/evidence/ks-14.md"
+  },
+  {
+   "domain": "katalog_teori_aturan",
+   "status": "kosong",
+   "isi": "0 aturan, 0 persetujuan",
+   "alasan": "tidak ada sumber regulasi terbaca; butuh persetujuan pemilik",
+   "dampak": "Diagnosis nyata berstatus missing_input; mode demo berlabel illustrative."
+  },
+  {
+   "domain": "pita_umur_sasaran_dan_kecepatan_jalan",
+   "status": "kosong",
+   "isi": "belum ditetapkan",
+   "alasan": "keputusan pemilik",
+   "dampak": "kebutuhan dan akses efektif per desa tidak dihitung."
+  }
+ ],
+ "ringkasan": {
+  "fasilitas": 840,
+  "kapasitas_terisi": 0,
+  "penduduk_desa": "diestimasi"
+ }
+}
