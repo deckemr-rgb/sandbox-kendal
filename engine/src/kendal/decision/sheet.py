@@ -8,19 +8,19 @@ from decimal import Decimal
 
 from ..contract_v4 import schema_errors, validate
 from .inputs import derive_input
-from .rules import BLOCKS, LABELS, STATUSES, decide_status
+from .rules import LABELS, PARAM_LABELS, STATUSES, decide_status
 
 AUTHORITY_UNSET = "belum ditetapkan pemilik keputusan"
 AGGREGATE_LABELS = (("households", "rumah tangga"), ("tenants", "penyewa"), ("owners", "pemilik"),
                     ("businesses", "usaha"), ("local_services", "layanan lokal"),
                     ("livelihood_networks", "jejaring penghidupan"))
 REVERSAL = {
-    "tunda": ["dampak kelompok rentan terverifikasi berada dalam batas",
-              "selisih manfaat terhadap tanpa-proyek berada di luar toleransi indikator utama"],
-    "lanjut_studi_kelayakan": ["kelayakan finansial dihitung dari biaya, manfaat dan biaya operasi terverifikasi"],
-    "ubah_usulan": ["pagu mencukupi biaya, atau opsi operasional terbukti memberi manfaat di bawah ambang pada biaya lebih rendah"],
-    "pertimbangkan_penganggaran": ["salah satu bukti penentu berubah saat diverifikasi",
-                                   "pagu turun di bawah biaya atau dampak kelompok rentan melampaui batas"],
+    "tunda": ["Perlu: dampak bagi kelompok rentan terverifikasi berada dalam batas",
+              "Perlu: selisih manfaat terhadap kondisi tanpa proyek berada di luar toleransi indikator utama"],
+    "lanjut_studi_kelayakan": ["Perlu: kelayakan finansial dihitung dari biaya, manfaat dan biaya operasi yang terverifikasi"],
+    "ubah_usulan": ["Perlu: pagu terbukti mencukupi biaya, atau opsi operasional terbukti memberi manfaat di bawah ambang usulan pada biaya lebih rendah"],
+    "pertimbangkan_penganggaran": ["Perlu ditinjau ulang bila salah satu bukti penentu ternyata berbeda saat diverifikasi",
+                                   "Perlu ditinjau ulang bila pagu turun di bawah biaya atau dampak bagi kelompok rentan melampaui batas"],
 }
 
 
@@ -43,10 +43,10 @@ def _parties(options):
 def _reversal(decision):
     if decision["status"] == "verifikasi_lapangan":
         if decision.get("reason_code") == "aturan_tidak_mencakup":
-            return ["dampak kelompok rentan diketahui dan terverifikasi"]
+            return ["Perlu: dampak bagi kelompok rentan diketahui dan terverifikasi"]
         if decision.get("reason_code") == "parameter_tidak_ada":
-            return [f"parameter {name} ditetapkan pemilik dan disetujui" for name in decision.get("missing_parameters", [])]
-        return [f"{k} ({LABELS[k]}) terverifikasi dari observasi" for k in decision["blockers"]]
+            return [f"Perlu: {PARAM_LABELS[name]} ditetapkan dan disetujui pemilik" for name in decision.get("missing_parameters", [])]
+        return [f"Perlu: {LABELS[k]} terverifikasi dari observasi lapangan" for k in decision["blockers"]]
     return list(REVERSAL[decision["status"]])
 
 
