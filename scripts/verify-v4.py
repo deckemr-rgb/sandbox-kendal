@@ -4,7 +4,9 @@ Alur: katalog/cakupan -> diagnosis -> perbandingan tapak -> hunian -> handoff ->
 -> lembar pertimbangan -> ulasan -> ekspor -> realisasi -> pemulihan model -> impor proposal.
 
 Pemakaian (dari akar repo, setelah `. scripts/enter-env.ps1`):
-    python scripts/verify-v4.py <direktori-runtime-kosong>
+    python scripts/verify-v4.py <direktori-runtime-kosong> [--siapkan-demo]
+
+--siapkan-demo mencetak run_id dan sheet_id data demo sintetis yang tertinggal di runtime itu.
 
 Catatan jujur: katalog aturan teori yang dikomit kosong, sehingga diagnosis nyata berstatus `missing_input`.
 Alternatif tapak untuk langkah berikutnya diisi dari fixture beku berlabel sintetis (hasil `illustrative`).
@@ -21,10 +23,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
+    args = [a for a in sys.argv[1:] if a != "--siapkan-demo"]
+    demo = "--siapkan-demo" in sys.argv[1:]
+    if len(args) != 1:
         print(__doc__)
         return 2
-    runtime = Path(sys.argv[1]).resolve()
+    runtime = Path(args[0]).resolve()
     runtime.mkdir(parents=True, exist_ok=True)
     if any(runtime.iterdir()):
         print(f"Runtime harus kosong: {runtime}")
@@ -41,10 +45,10 @@ def main() -> int:
 
     app = create_app()
     with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 34343)) as client:
-        return jalankan(app, client, contract_v4, V4Store)
+        return jalankan(app, client, contract_v4, V4Store, demo)
 
 
-def jalankan(app, client, contract_v4, V4Store) -> int:
+def jalankan(app, client, contract_v4, V4Store, demo=False) -> int:
     store = V4Store(Path(app.state.store.root)).initialize()
     P = "/api/v4/kendal"
     results: list[tuple[str, bool, str]] = []
@@ -191,6 +195,10 @@ def jalankan(app, client, contract_v4, V4Store) -> int:
         print(f"{'LULUS ' if ok else 'GAGAL '} {name.ljust(width)}  {detail}")
     failed = [n for n, ok, _ in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} langkah lulus" + (f"; GAGAL: {', '.join(failed)}" if failed else ""))
+    if demo and not failed:
+        print(f"\nData demo SINTETIS berlabel (illustrative) siap di {app.state.store.root}:")
+        print(f"  run_id   = {state['run']}")
+        print(f"  sheet_id = {state['sheet']['sheet_id']}")
     return 1 if failed else 0
 
 
