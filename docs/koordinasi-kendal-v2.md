@@ -121,3 +121,32 @@ Batas jujur "data lengkap": hanya data lokal (hasil-bps, JSON REV-C, paket proye
 - Menunggu pemilik: kontak User-Agent allowlist; persetujuan katalog aturan teori; pita umur sasaran per keluarga; kecepatan jalan resmi; data kapasitas/pemakaian/biaya/jadwal fasilitas (OPD, Dapodik, EMIS, Kemenkes); keputusan nilai `theta`, `defaults.json` lain yang `missing_input`.
 - Ditunda sampai G4 dijawab: G2 hitung ulang independen, KS-24 model permintaan, KS-27 validasi, reviewer KS-91..95, KS-99 replay akseptansi bersih.
 
+
+## 10. Gelombang 4 (peninjau independen) dan penutupan temuan (2026-12-11, malam)
+
+Peninjau (baca-saja): KS-91 (perhitungan), KS-92 (data/hukum), KS-93 (UX/aksesibilitas), KS-94 (keamanan/ketahanan), KS-95 (regresi). KS-27 (validasi) digabung `8d5c7e8`.
+
+| Temuan | Status | Tindakan |
+|---|---|---|
+| KS-91: arah waktu tempuh zona→pintu; nilai kosong vs nol; validasi alokasi | ditutup | KS-21 `7807aef` (selisih waktu maks 23,95→0 menit) |
+| KS-91: `sum_flows` menjumlah lintas tahap | ditutup | KS-25 `6cbf0d7`; 422 `cross_stage_sum_forbidden` |
+| KS-91 #4: tahun harga/satuan belum dibawa FlowLedger; `travel_time_saving_min` searah vs perkalian rumah tangga | **catatan terbuka** | dicatat sebagai kesenjangan; tidak mengubah kontrak beku |
+| KS-91 #7: titik pusat desa (snap) | catatan | terdokumentasi KS-21 |
+| KS-92: status observasi, atribusi, nama pribadi, ambang dari defaults | ditutup | KS-12 `76508cb` |
+| KS-92: robots wildcard `Disallow: /*...` lolos (urllib) | ditutup | KS-10 `cab401d` (RFC 9309) |
+| KS-92: data pribadi bisa tersimpan di `mentah/` | ditutup | KS-10: pemindai bersama sebelum simpan, karantina |
+| KS-92 #6: lisensi data warisan (OSM dari Geofabrik bertanda robots-disallow; host Overture S3 tak ada di allowlist; BIG belum terverifikasi) | **terbuka — keputusan pemilik** | tercantum di matriks cakupan sebagai `referensi_saja`/`tidak_diketahui` |
+| KS-92 #10: sha256 `meta.json` statistik = id snapshot | catatan kecil | |
+| KS-92 #11: `docs/evidence/pdp-ringkas.md` belum ada | terbuka | ditulis pada KS-99 |
+| KS-93 #1 lembar tak bisa disusun (tanpa peran) | dalam perbaikan KS-33 | pemilih peran + `X-Sandbox-Role` |
+| KS-93 #2–3 bukti pembalik tampak sebagai fakta; dasar status berjargon | ditutup (engine) | KS-26 `f336f67`; label UI di KS-33 |
+| KS-93 #4–10 (kosong vs nol, default sintetis, overflow 390, axe SVG) | dalam perbaikan KS-32/KS-33 | |
+| KS-93: galat mentah `user=opini database=opini 127.0.0.1:5433` pada rute lama `/portofolio` "Ambil data BPS" | **dilaporkan ke pemilik** | rute v1–v3 tidak diubah tanpa diff terdokumentasi |
+| KS-94: sel kecil terbuka di GET publik, injeksi rumus CSV, pekerjaan `running` dijalankan ulang, NaN realisasi → 500, hash paket memuat waktu, HTML cetak tak lengkap, pemulihan startup, `INSERT OR REPLACE`, PII bersela | ditutup | KS-31 `804706c` (merge) + `recover_all` dipanggil di lifespan (`80bca25`) |
+| KS-94: kondisi balapan lintas proses | catatan | MVP proses tunggal; tes memakai thread |
+| KS-95: tidak ada regresi v1–v3 (1386 lulus, golden identik, rute lama 72 utuh) | tidak ada temuan berat | tes penjaga ditambahkan: hash kontrak v1–v3 dan rute lama (`test_kendal_v4_regression_guard.py`) |
+| KS-95: suite lama `atlas-sandbox.spec.ts` dsb. tak masuk `test:e2e` dan butuh runtime berisi proyek | **terbuka** | dijalankan ulang pada KS-99 bila runtime Pelabuhan tersedia |
+
+Keputusan K tambahan: (K-9) `evidence_class` ditambahkan opsional pada `DecisionInputs.budget_ceiling` (aditif, `3801a0c`); (K-10) `sum_flows` kini menolak penjumlahan lintas tahap (perubahan semantik tersengaja, tes KS-31 diperbarui); (K-11) `prioritize()` murni tetap menerima label opsional karena F-PRIO beku memerlukannya; (K-12) `observed_status` bawaan = `asumsi`; (K-13) snapshot fasilitas aktif `fasilitas-f0a52b0b1245`.
+
+Verifikasi gabungan terakhir (setelah merge KS-31/KS-26/KS-10): `pytest engine/tests tests/service engine/tests_handcalc_v4` = 1550 lulus, 17 dilewati (lama, opt-in), 0 gagal; `engine/tests/data engine/tests/facility tests/service/v4` = 842 lulus, 1 dilewati (lama).
