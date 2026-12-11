@@ -1,6 +1,6 @@
 {
  "dibuat": "2026-12-11",
- "snapshot_fasilitas": "fasilitas-fbb7d4af20ec",
+ "snapshot_fasilitas": "fasilitas-f0a52b0b1245",
  "fasilitas_per_keluarga": {
   "pendidikan": {
    "subtipe": 7,
@@ -539,7 +539,8 @@
    "status": "lengkap",
    "isi": "20 kecamatan, 286 desa/kelurahan; cocok dengan geography-index, 20+286 poligon BIG dan jumlah Podes (selisih 0)",
    "sumber": "KS-11, paket BPS lokal, Atlas",
-   "bukti": "docs/evidence/ks-11.md"
+   "bukti": "docs/evidence/ks-11.md",
+   "catatan": "Lengkap secara isi. Lisensi poligon batas BIG: izin publikasi belum diverifikasi, hanya pemakaian lokal (diperlakukan referensi_saja); tidak boleh masuk ekspor publik sebelum pemilik memutuskan."
   },
   {
    "domain": "penduduk_kabupaten_2021_2025",
@@ -568,7 +569,7 @@
    "isi": "286 desa terisi (143 sampai 22.457 jiwa); dialokasikan dari total kecamatan menurut jumlah bangunan OSM; jumlah per kecamatan sama dengan total BPS",
    "sumber": "KS-16, REV-C (OSM, ODbL)",
    "bukti": "docs/evidence/ks-16.md",
-   "catatan": "Bukan data resmi; semua hasil turunan berlabel illustrative. Pengganti sah: Kecamatan Dalam Angka BPS setelah kontak User-Agent ditetapkan."
+   "catatan": "Bukan data resmi; proksi OSM berlisensi ODbL; semua hasil turunan berlabel illustrative. Pengganti sah: Kecamatan Dalam Angka BPS setelah kontak User-Agent ditetapkan."
   },
   {
    "domain": "penduduk_kecamatan_2021_2024",
