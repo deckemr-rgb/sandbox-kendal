@@ -55,6 +55,10 @@ def test_full_flow_both_prefixes(tmp_path, monkeypatch):
     assert not contract_v4.schema_errors("Diagnosis", diagnosis, api=True)
     assert diagnosis["status"] == "missing_input" and diagnosis["held_indicators"]
 
+    supply = store.latest("diagnosis", posted.json()["run_id"])["payload"]["supply"]
+    assert supply["need"]["status"] == "missing_input" and supply["empty_zones"] == ["33.24.01.2001"]
+    assert supply["population"]["status"] in ("tersedia_estimasi", "missing_input")
+
     # alternatif tersimpan (opsi tersedia hanya bila diagnosis berisi; di sini dari fixture beku)
     for option in fx("decision-sheets-post.json")["response"]["options"]:
         store.append("alternative", option["alt_id"], {

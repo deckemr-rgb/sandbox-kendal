@@ -29,26 +29,30 @@ def _fallback(run_id, body, reason="BELUM_DIIMPLEMENTASIKAN"):
             "evidence": [], "data_quality": "tidak_ada"}
 
 
-def supply_data(body):
-    """Masukan `diagnose` dari data lokal nyata. Kosong tetap kosong dengan alasan (tidak ada data karangan).
+def supply_report(body):
+    """Ketersediaan data lokal untuk diagnosis (tanpa angka): penduduk desa KS-16 dan pita umur sasaran.
 
-    Penduduk per desa (KS-16, `kendal.data.penduduk`) dimuat malas; selama modul/fungsinya belum ada, tiap sel
-    zona x keluarga tidak membawa kelompok kebutuhan sehingga kesenjangannya `missing_input`.
-    Akses (kendal.access.adapter) memerlukan kecepatan jalan yang masih `missing_input` di defaults.json, jadi
-    tidak diisi; fasilitas dari snapshot KS-12 baru dipakai bila akses dapat dihitung.
+    Penduduk per desa (`kendal.data.penduduk.load_desa_population`) berlabel estimasi, jadi hasil turunannya
+    illustrative. Kebutuhan per keluarga memerlukan pita umur sasaran yang belum ditetapkan pemilik dan akses
+    efektif memerlukan kecepatan jalan yang masih `missing_input`; keduanya tidak dikarang, sehingga sel
+    zona x keluarga tidak membawa kelompok dan kesenjangannya `missing_input` dengan alasan.
     """
     try:
-        import kendal.data.penduduk as penduduk
-        demand = getattr(penduduk, "demand_by_zone", None)
-    except ImportError:
-        penduduk, demand = None, None
-    zones = {}
-    if demand is not None:
-        try:
-            zones = demand(body["zone_ids"], body["family_ids"]) or {}
-        except Exception:  # sumber penduduk gagal: tetap kosong, bukan karangan
-            zones = {}
-    return {"zones": zones, "profiles": {}, "target_indicators": {}, "evidence": [body["snapshot_id"]]}
+        from kendal.data.penduduk import load_desa_population
+        load_desa_population()
+        population = {"status": "tersedia_estimasi", "reason_codes": []}
+    except (ImportError, FileNotFoundError, OSError, ValueError) as error:
+        population = {"status": "missing_input", "reason_codes": ["penduduk_desa_tidak_tersedia",
+                                                                  type(error).__name__]}
+    return {"population": population,
+            "need": {"status": "missing_input", "reason_codes": ["pita_umur_sasaran_per_keluarga_belum_ditetapkan"]},
+            "access": {"status": "missing_input", "reason_codes": ["kecepatan_jalan_belum_ditetapkan"]},
+            "empty_zones": list(body["zone_ids"])}
+
+
+def supply_data(body):
+    """Masukan `diagnose`: kosong dengan alasan (lihat `supply_report`), bukan data karangan."""
+    return {"zones": {}, "profiles": {}, "target_indicators": {}, "evidence": [body["snapshot_id"]]}
 
 
 def compute_diagnosis(run_id, body):
@@ -77,7 +81,8 @@ def process_diagnosis(store, run_id):
         store.append("diagnosis", run_id, {"request": request, "job_status": status,
                                            "error": type(error).__name__, "result": None})
         return store.latest("diagnosis", run_id)
-    store.append("diagnosis", run_id, {"request": request, "job_status": status, "result": result})
+    store.append("diagnosis", run_id, {"request": request, "job_status": status, "result": result,
+                                       "supply": supply_report(request)})
     snapshot = {k: result[k] for k in ("snapshot_id", "rule_version", "policy_version")}
     for option in result.get("options", []):
         if store.latest("alternative", option["alt_id"]) is None:
