@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { errorText, statusLabel, v4, type Sheet } from "../sistem2";
-import { Disclaimer, Pesan } from "../sistem2-ui";
+import { Disclaimer, NavSistem2, Pesan } from "../sistem2-ui";
 import { listEntries, saveEntry } from "./arsip";
 
 export function SheetList() {
@@ -41,6 +41,7 @@ export function SheetList() {
   }
 
   return <div className="s2-page">
+    <NavSistem2 aktif="lembar" />
     <header className="s2-hero">
       <p className="s2-eyebrow">Sistem 2 · Simulasi proyek</p>
       <h1>Lembar pertimbangan</h1>

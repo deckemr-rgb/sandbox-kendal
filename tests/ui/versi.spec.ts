@@ -1,4 +1,4 @@
-﻿import { test, expect, type Page } from "../../web/node_modules/@playwright/test";
+import { test, expect, type Page } from "../../web/node_modules/@playwright/test";
 import AxeBuilder from "../../web/node_modules/@axe-core/playwright";
 
 const noOverflow = (page: Page) => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -29,7 +29,7 @@ test("versi: selisih tapak, legenda tinggi asumsi dan penelusuran angka", async 
   await expect(hasil.getByRole("table", { name: "Kelompok B (berpotensi relokasi)" })).toContainText("Rp12.400.000.000");
 
   // Penelusuran angka: definisi dari katalog, jejak belum tersedia dari mock -> pesan jelas.
-  await page.getByLabel("ID run", { exact: true }).fill("run-sintetis-1");
+  await page.getByTestId("penelusuran-angka").getByLabel("ID run", { exact: true }).fill("run-sintetis-1");
   await expect(page.getByLabel("Angka yang ditelusuri").locator("option")).not.toHaveCount(1);
   await page.getByLabel("Angka yang ditelusuri").selectOption("additional_people_served");
   await expect(page.getByTestId("definisi-angka")).toContainText("warga");
@@ -43,14 +43,16 @@ test("versi: selisih tapak, legenda tinggi asumsi dan penelusuran angka", async 
 test("versi: jejak angka dari layanan ditampilkan bila tersedia (stub uji untuk rute yang belum ada di mock)", async ({ page }) => {
   await page.route("**/api/v4/kendal/runs/*/numbers/*/trace", route => route.fulfill({
     status: 200, contentType: "application/json",
-    body: JSON.stringify({ metric_id: "additional_people_served", rule: "kendal.access.alloc.v1", source_ids: "sumber-uji", version: "uji-1" }),
+    body: JSON.stringify({ metric_id: "additional_people_served", value: "432000000", status: "illustrative", formula: "nilai induk x rasio pada tiap langkah", reason_codes: [], evidence_ids: [],
+      trail: [{ figure_id: "A60-4", value: "432000000", assumptions: ["ratio 0.6"], source_ids: ["sumber-uji"] }] }),
   }));
   await page.goto("/atlas/simulasi/versi");
-  await page.getByLabel("ID run", { exact: true }).fill("run-uji");
+  await page.getByTestId("penelusuran-angka").getByLabel("ID run", { exact: true }).fill("run-uji");
   await expect(page.getByLabel("Angka yang ditelusuri").locator("option")).not.toHaveCount(1);
   await page.getByLabel("Angka yang ditelusuri").selectOption("additional_people_served");
   await page.getByRole("button", { name: "Telusuri angka" }).click();
-  await expect(page.getByTestId("jejak-angka")).toContainText("kendal.access.alloc.v1");
+  await expect(page.getByTestId("jejak-angka")).toContainText("432000000");
+  await expect(page.getByTestId("jejak-angka")).toContainText("ILUSTRATIF");
   await expect(page.getByTestId("jejak-angka")).toContainText("sumber-uji");
 });
 

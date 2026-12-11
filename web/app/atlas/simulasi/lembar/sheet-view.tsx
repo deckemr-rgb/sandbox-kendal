@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { FlowPanel } from "../aliran/flow-panel";
@@ -6,7 +6,7 @@ import {
   ApiError, ROLES, blockerLabel, dateId, download, errorText, fieldLabel, kindLabel, printHtml, rupiah, ruleLabel, smallCell, statusLabel, v4,
   type Alternative, type Review, type Sheet,
 } from "../sistem2";
-import { Disclaimer, Ilustratif, Kosong, Pesan, TabelGulir } from "../sistem2-ui";
+import { Disclaimer, Ilustratif, Kosong, NavSistem2, Pesan, TabelGulir } from "../sistem2-ui";
 import { readEntry, saveEntry } from "./arsip";
 
 type ExportBody = { body?: string; content_type?: string; illustrative_banner?: string | null };
@@ -110,7 +110,8 @@ export function SheetView({ sheetId }: { sheetId: string }) {
 
   const lastReview = reviews[0];
   return <div className="s2-page" data-sheet={sheet.sheet_id}>
-    <p><a href="/atlas/simulasi/lembar">← Daftar lembar</a></p>
+    <NavSistem2 aktif="lembar" />
+    <p><a href="/atlas/simulasi/lembar">← Daftar lembar</a> · <a href={"/atlas/simulasi/aliran?run=" + encodeURIComponent(sheet.run_id)}>Aliran dampak run ini</a></p>
     <header className="s2-hero">
       <p className="s2-eyebrow">Lembar pertimbangan · revisi {sheet.revision}</p>
       <h1>{sheet.requested_decision}</h1>

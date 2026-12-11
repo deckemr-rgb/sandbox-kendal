@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { NavSistem2 } from "../sistem2-ui";
 import { FlowPanel } from "./flow-panel";
 
 export function FlowWorkspace() {
@@ -11,6 +12,7 @@ export function FlowWorkspace() {
     setInput(q); setRunId(q);
   }, []);
   return <div className="s2-page">
+    <NavSistem2 aktif="aliran" />
     <header className="s2-hero">
       <p className="s2-eyebrow">Sistem 2 · Simulasi proyek</p>
       <h1>Aliran dampak</h1>
