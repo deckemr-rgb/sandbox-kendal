@@ -106,7 +106,8 @@ def test_sheet_valid_schema_and_aggregate_only():
     assert schema_errors("DecisionSheet", sheet) == {}
     assert sheet["status"] == "pertimbangkan_penganggaran" and sheet["mode"] == "keputusan"
     assert sheet["realization_plan"] and decision.banner(sheet) is None
-    assert any("rumah tangga" in p and "18" in p for p in sheet["affected_parties"])
+    assert any("rumah tangga" in p and "lihat agregat" in p for p in sheet["affected_parties"])
+    assert sheet["options"][1]["affected"]["households"] == 18
     assert all(a["alt_id"] for a in sheet["options"]) and sheet["authority"]
 
 
@@ -210,3 +211,22 @@ def test_realization_record_shape_and_comparison():
     assert decision.compare_realization(record) is None
     done = dict(record, realized="270")
     assert decision.compare_realization(done) == {"difference": "-30", "ratio": "0.9"}
+
+
+@pytest.mark.parametrize("small", [1, 2, 3, 4])
+def test_small_counts_appear_only_in_options_affected(small):
+    import json
+    import re
+    run = _run()
+    aggregate = run["alternatives"][1]["affected"]
+    for key in ("households", "tenants", "owners", "businesses", "local_services", "livelihood_networks"):
+        aggregate[key] = small
+    sheet = _sheet(run)
+    assert sheet["options"][1]["affected"]["households"] == small
+    stripped = copy.deepcopy(sheet)
+    for option in stripped["options"]:
+        option.pop("affected", None)
+    text = json.dumps(stripped, ensure_ascii=False).replace("2026-12-11", "")
+    labels = r"(rumah tangga|penyewa|pemilik|usaha|layanan lokal|jejaring penghidupan)"
+    assert not re.search(labels + r'[^"]{0,80}\b' + str(small) + r"\b", text)
+    assert not any(re.search(r"\d", p.replace("2026-12-11", "")) for p in sheet["affected_parties"])
