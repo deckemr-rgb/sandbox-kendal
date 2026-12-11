@@ -19,3 +19,6 @@ test-results/
 !.env.example
 
 .next-portfolio/
+
+# Sandbox Kendal v2: data mentah dan terstandar hasil kolektor (satu direktori bersama semua worktree)
+/data-kendal/
