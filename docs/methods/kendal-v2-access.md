@@ -27,3 +27,9 @@ Dua tahap HiGHS (`linprog`, `highs-ds`): maksimalkan sum x lalu minimalkan sum t
 
 ## Batas yang diketahui
 Penyangga lintas batas 15 km belum ada di graf (lihat `docs/evidence/ks-13.md`): zona tepi bias ke bawah. Kecepatan KS-13 hanya `usulan`; hasil dengannya berlabel illustrative. Hambatan non-arah (jembatan, arungan) tidak ada di graf.
+
+## Perbaikan setelah tinjauan KS-91
+* **Arah waktu:** AccessMatrix = waktu zona -> titik pintu. `build_access_matrix` menjalankan Dijkstra dari titik pintu pada graf TRANSPOSE; graf REV-C asimetris (way searah). `shortest_times` bermakna sumber -> simpul; `direction: "to_source"` memberi simpul -> sumber. Hitung ulang puskesmas (t0 30, Gaussian, C=1 illustrative): selisih waktu maks sebelum 23,95 menit dan selisih A relatif maks 130,447%; sesudah 0 menit dan 5e-21 (0%), Spearman 1,0.
+* **Kosong vs nol:** `None`/teks kosong = tidak diketahui (`capacity_unknown`, `demand_unknown`) -> `missing_input` terstruktur; `"0"` tetap nol sah (R=0). Fasilitas tanpa kapasitas dan fasilitas yang terjangkau zona tanpa demand: R null; zona yang bergantung padanya `partial_missing_input` (A batas bawah); zona tanpa demand: A null. Yang lain tetap dihitung. Nilai negatif -> `invalid_input`.
+* **allocate:** demand/kapasitas non-bulat ditolak (`*_not_integer`), tidak dipotong diam-diam; pemanggil membulatkan eksplisit (mis. `adapter.integerize`, sisa terbesar). Negatif -> `invalid_input`. Tak diketahui -> zona/fasilitas dikecualikan dan ditandai (`status` missing_input).
+* **Validitas zona:** centroid desa dipakai sebagai wakil zona (bukan sebaran penduduk); jarak snap ke simpul jalan dilaporkan di diagnostik (`max_snap_zone_m`, `median_snap_zone_m`; Kendal: maks 916 m, median sekitar 57 m). Hasil desa dengan snap besar kurang andal; sub-desa tidak terwakili.
