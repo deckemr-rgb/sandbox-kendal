@@ -98,3 +98,14 @@
 .k4-entry a:hover{background:#eef4f3}
 .k4-entry strong{color:#0b5a5c}
 .k4-entry span{font-size:.85rem;line-height:1.4;color:#2c3e47}
+
+.k4-hint{font-weight:400;font-size:.76rem;line-height:1.35;color:#3b4d56}
+.k4-root [aria-invalid=true]{border-color:#a61b1b!important;outline:1px solid #a61b1b}
+.k4-card,.k4-prio>li,.k4-dl,.k4-meta,.k4-list,.k4-result,.k4-headline,.k4-banner p,.k4-partial p,.k4-error{overflow-wrap:anywhere}
+.k4-table{min-width:36rem}
+.k4-table[data-testid=matriks-cakupan]{min-width:64rem}
+.k4-table thead th{white-space:normal;min-width:6.5rem}
+.k4-scroll{background:linear-gradient(90deg,#fff 30%,rgba(255,255,255,0)),linear-gradient(90deg,rgba(255,255,255,0),#fff 70%) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.25),rgba(0,0,0,0)),radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.25),rgba(0,0,0,0)) 100% 0;background-repeat:no-repeat;background-size:2.5rem 100%,2.5rem 100%,.8rem 100%,.8rem 100%;background-attachment:local,local,scroll,scroll;scrollbar-width:auto}
+.k4-scroll::after{content:"";display:block}
+.k4-scrollnote{font-size:.76rem;color:#3b4d56;margin:.2rem 0 0}
+.k4-entry+h3,.k4-root>h3{margin:.4rem 0 0}

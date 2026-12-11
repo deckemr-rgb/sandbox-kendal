@@ -51,12 +51,13 @@ export function NotAvailable({ reasons, children }: { reasons?: string[]; childr
   );
 }
 
-export function ErrorBox({ error, onRetry, what }: { error: ApiError; onRetry?: () => void; what: string }) {
+export function ErrorBox({ error, onRetry, what, roles }: { error: ApiError; onRetry?: () => void; what: string; roles?: Role[] }) {
   const fields = Object.entries(error.fields);
   return (
     <div className="k4-error" role="alert">
       <p><strong>{what} gagal dimuat.</strong> {error.message}</p>
       {fields.length > 0 && <ul>{fields.map(([name, text]) => <li key={name}><code>{name}</code>: {text}</li>)}</ul>}
+      {error.httpStatus === 403 && <p data-testid="saran-peran">Peran sesi ini tidak boleh melakukan aksi tersebut.{roles?.length ? " Peran yang boleh: " + roles.map(r => ROLE_LABEL[r]).join(", ") + "." : ""} Ganti peran sesi pada formulir lalu jalankan lagi.</p>}
       <p className="k4-meta">Kode: {error.code}{error.httpStatus ? " · HTTP " + error.httpStatus : ""}{error.runId ? " · run " + error.runId : ""}</p>
       {onRetry && <button type="button" onClick={onRetry}><RefreshCw size={15} aria-hidden="true" /> Coba lagi</button>}
     </div>
@@ -92,7 +93,7 @@ export function PartialNotice({ failed }: { failed: string[] }) {
 }
 
 export function Scroller({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="k4-scroll" role="region" aria-label={label} tabIndex={0}>{children}</div>;
+  return <><div className="k4-scroll" role="region" aria-label={label} tabIndex={0}>{children}</div><p className="k4-scrollnote">Tabel dapat digulir ke samping untuk melihat semua kolom.</p></>;
 }
 
 // Pemilih peran sesi (label MVP; header X-Sandbox-Role, bukan kontrol akses).
@@ -104,4 +105,8 @@ export function RolePicker({ value, roles, onChange }: { value: Role; roles: Rol
       </select>
     </label>
   );
+}
+
+export function InfoNote({ children, testId }: { children: ReactNode; testId?: string }) {
+  return <div className="k4-partial" role="note" data-testid={testId}><Info size={18} aria-hidden="true" /><p>{children}</p></div>;
 }

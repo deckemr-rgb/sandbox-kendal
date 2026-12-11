@@ -12,7 +12,9 @@ const ENTRIES = [
 export function PintuMasukDiagnosis() {
   return (
     <section className="k4-root" aria-labelledby="pintu-diagnosis-h" data-testid="pintu-diagnosis">
-      <h2 id="pintu-diagnosis-h">Diagnosis wilayah</h2>
+      <h2 id="pintu-diagnosis-h">Dua cara memakai Sandbox Kendal</h2>
+      <p className="k4-lead"><strong>Sistem 1, Diagnosis wilayah:</strong> mulai dari kebutuhan layanan. Lihat data fasilitas, kesenjangan antarzona, prioritas dan pilihan intervensi. <strong>Sistem 2, Simulasi proyek:</strong> mulai dari sebuah usulan. Gunakan peta dan panel skenario di bawah, <a href="/atlas/simulasi/portofolio">portofolio pembangunan</a> dan <a href="/atlas/simulasi/lembar">lembar pertimbangan</a> untuk melihat dampaknya.</p>
+      <h3>Sistem 1 · Diagnosis wilayah</h3>
       <nav aria-label="Halaman diagnosis wilayah" className="k4-entry">
         {ENTRIES.map(({ href, title, text, icon: Icon }) => (
           <a key={href} href={href}><strong><Icon size={16} aria-hidden="true" /> {title}</strong><span>{text}</span></a>
