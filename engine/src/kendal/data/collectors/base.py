@@ -17,6 +17,9 @@ pemanggil memberi ``manifest_path``.
 Status hasil per tugas (``Status``): ``diambil``, ``tidak_berubah`` (304 atau ETag/isi sama),
 ``dilarang_robots``, ``perlu_akun`` (401/403, halaman login atau CAPTCHA), ``gagal`` dan
 ``dilewati_lisensi`` (tugas bertanda ``license_allows_fetch=False``, tidak ada permintaan).
+Penegakan allowlist menambah ``domain_tidak_diizinkan``, ``domain_ditahan``,
+``allowlist_belum_disetujui`` dan ``kontak_belum_ditetapkan`` (lihat ``http.py``); semuanya
+menjadi kesenjangan di manifes.
 Hanya ``diambil`` dan ``tidak_berubah`` diteruskan ke ``normalize`` dan ``provenance``.
 Tugas lain menjadi kesenjangan di manifes beserta jenis data yang diminta dari pemilik
 (``FetchTask.requested_data``).
@@ -53,6 +56,11 @@ class Status(StrEnum):
     PERLU_AKUN = "perlu_akun"
     GAGAL = "gagal"
     DILEWATI_LISENSI = "dilewati_lisensi"
+    # Penegakan allowlist (contracts/kendal/sumber/allowlist.json); tidak ada permintaan jaringan.
+    DOMAIN_TIDAK_DIIZINKAN = "domain_tidak_diizinkan"
+    DOMAIN_DITAHAN = "domain_ditahan"
+    ALLOWLIST_BELUM_DISETUJUI = "allowlist_belum_disetujui"
+    KONTAK_BELUM_DITETAPKAN = "kontak_belum_ditetapkan"
 
 
 USABLE_STATUSES = frozenset({Status.DIAMBIL, Status.TIDAK_BERUBAH})

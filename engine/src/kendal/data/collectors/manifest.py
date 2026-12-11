@@ -46,7 +46,11 @@ from pathlib import Path
 from .base import Status
 
 FORMAT = "kendal-sumber-manifest/1"
-GAP_STATUSES = (Status.DILARANG_ROBOTS, Status.PERLU_AKUN, Status.GAGAL, Status.DILEWATI_LISENSI)
+GAP_STATUSES = (
+    Status.DILARANG_ROBOTS, Status.PERLU_AKUN, Status.GAGAL, Status.DILEWATI_LISENSI,
+    Status.DOMAIN_TIDAK_DIIZINKAN, Status.DOMAIN_DITAHAN, Status.ALLOWLIST_BELUM_DISETUJUI,
+    Status.KONTAK_BELUM_DITETAPKAN,
+)
 IGNORED_KEYS = frozenset({"tanggal_akses", "accessed_date"})
 CONTENT_KEYS = ("sha256", "ukuran_byte")
 _OWNER_ACTION = {
@@ -54,6 +58,10 @@ _OWNER_ACTION = {
     Status.PERLU_AKUN: "Pemilik akun mengunduh manual; manifes mencatat bahwa unduhan itu manual.",
     Status.GAGAL: "Periksa alamat sumber, ulangi nanti, atau minta unduhan manual dari pemilik.",
     Status.DILEWATI_LISENSI: "Minta izin tertulis penggunaan dari pemilik; berstatus referensi_saja.",
+    Status.DOMAIN_TIDAK_DIIZINKAN: "Pemilik memutuskan apakah domain masuk allowlist; sementara minta unduhan manual.",
+    Status.DOMAIN_DITAHAN: "Pemilik memutuskan mode domain di allowlist (syarat penggunaan belum diputuskan).",
+    Status.ALLOWLIST_BELUM_DISETUJUI: "Pemilik menyetujui allowlist (approved_by) sebelum pengambilan langsung.",
+    Status.KONTAK_BELUM_DITETAPKAN: "Pemilik menetapkan kontak User-Agent di allowlist sebelum pengambilan langsung.",
 }
 
 

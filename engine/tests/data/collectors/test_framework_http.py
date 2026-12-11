@@ -12,7 +12,7 @@ from kendal.data.collectors import (
 from kendal.data.collectors.base import DEFAULT_DATA_DIR
 from test_framework_support import (
     START, EndlessStream, FailingStream, FakeClock, Site, files_under, no_network,  # noqa: F401
-    read_log,
+    read_log, write_allowlist,
 )
 
 pytestmark = pytest.mark.usefixtures("no_network")
@@ -30,9 +30,11 @@ def env(tmp_path):
     clock = FakeClock()
     site = Site(clock)
     data = tmp_path / "data"
+    allow = write_allowlist(tmp_path / "allowlist.json")
 
     def make(**kwargs):
-        return HttpClient(data, transport=site.transport, clock=clock.now, sleep=clock.sleep, **kwargs)
+        return HttpClient(data, transport=site.transport, clock=clock.now, sleep=clock.sleep,
+                          allowlist_path=allow, **kwargs)
 
     return SimpleNamespace(clock=clock, site=site, data=data, make=make, client=make())
 
@@ -163,7 +165,9 @@ def test_pengalihan_ke_host_lain_memeriksa_robots_host_itu(env):
 
     router = Router(env.clock)
     router.routes = env.site.routes
-    client = HttpClient(env.data, transport=router.transport, clock=env.clock.now, sleep=env.clock.sleep)
+    both = write_allowlist(env.data.parent / "dua.json", ("data.example.go.id", "lain.example.org"))
+    client = HttpClient(env.data, transport=router.transport, clock=env.clock.now, sleep=env.clock.sleep,
+                        allowlist_path=both)
     artifact = client.get(task("/pindah.csv"))
     assert artifact.status is Status.DILARANG_ROBOTS
     assert seen == ["/robots.txt"]
@@ -336,7 +340,7 @@ def test_401_403_perlu_akun_tanpa_percobaan_alternatif(env, code):
     assert len(env.site.data_requests()) == 1
     assert not (env.data / "mentah").exists()
     agents = {r[2]["user-agent"] for r in env.site.requests}
-    assert agents == {"SandboxKendalCollector/1.0"}
+    assert agents == {"SandboxKendalCollector/1.0 (+uji@example.invalid)"}
 
 
 def test_pengalihan_ke_halaman_login_perlu_akun_tanpa_membuka_halaman_login(env):
@@ -441,7 +445,7 @@ def test_identitas_generik_tanpa_kredensial_dan_cookie_dibuang(env):
     env.client.get(task("/a.csv"))
     env.client.get(task("/b.csv"))
     for _, _, headers, _ in env.site.requests:
-        assert headers["user-agent"] == "SandboxKendalCollector/1.0"
+        assert headers["user-agent"] == "SandboxKendalCollector/1.0 (+uji@example.invalid)"
         assert not {"authorization", "cookie", "proxy-authorization"} & headers.keys()
 
 
@@ -519,7 +523,9 @@ def test_klien_memakai_variabel_lingkungan_untuk_penyimpanan_dan_log(monkeypatch
     site = Site(clock)
     site.body("/a.csv", CSV)
     monkeypatch.setenv("SANDBOX_DATA_DIR", str(tmp_path / "dari-env"))
-    with HttpClient(transport=site.transport, clock=clock.now, sleep=clock.sleep) as client:
+    allow = write_allowlist(tmp_path / "allowlist.json")
+    with HttpClient(transport=site.transport, clock=clock.now, sleep=clock.sleep,
+                    allowlist_path=allow) as client:
         artifact = client.get(task("/a.csv"))
     assert Path(artifact.path).is_relative_to(tmp_path / "dari-env" / "mentah")
     assert (tmp_path / "dari-env" / "log").is_dir()
