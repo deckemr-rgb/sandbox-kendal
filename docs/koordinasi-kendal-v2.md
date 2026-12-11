@@ -85,3 +85,19 @@ Ringkasan tiga recon baca-saja (SHA 51117a8). Fakta = dibaca agen dan diperiksa 
 ## 7. Blocker dan kesenjangan
 
 (kosong)
+
+## 8. Rencana dipadatkan: perangkat lunak berjalan di localhost pukul 21.00 (diputuskan 2026-12-11 17.55, atas permintaan pemilik)
+
+Tujuan: aplikasi lokal menyala dan fitur utama aktif (Sistem 1 → handoff → Sistem 2 → lembar pertimbangan) pada 21.00 WIB. Fase pemeriksaan atau yang dapat dimundurkan tanpa mengganggu fase utama dipindahkan ke sesudah aplikasi menyala.
+
+| Urutan | Pekerjaan | Perkiraan selesai |
+|---|---|---|
+| 1 | Selesaikan Wave 1 (KS-11, KS-12, KS-14), verifikasi dan gabung; matriks cakupan | ±18.30 |
+| 2 | Wave 2 (KS-21, KS-22, KS-23, KS-25, KS-32) lalu integrasi dengan tes hitung tangan hijau | ±19.30 |
+| 3 | Wave 3 (KS-26, KS-31, KS-33, KS-34) lalu integrasi; koordinator mendaftarkan router, navigasi, `scripts/verify-v4.py` | ±20.30 |
+| 4 | Aplikasi menyala di localhost, uji alur penuh, laporan G4 kepada pemilik | 21.00 |
+
+Dimundurkan sampai sesudah aplikasi menyala (tetap wajib, bukan dibatalkan): hitung ulang independen lima desa G2, KS-24 (model permintaan, hanya dibutuhkan bila data lolos gerbang ML), KS-27 (validasi dan performa), pembaca review KS-91 sampai KS-95, replay acceptance di worktree bersih (KS-99), pembaca ulang audit pemda, e2e tambahan (axe penuh, 390 px lengkap).
+Tetap dikerjakan sebelum 21.00: tes hitung tangan hijau untuk tiap modul yang digabung, regresi penuh dan golden pelabuhan identik setiap penggabungan, `npm run check` dan `npm run build`.
+Gerbang G1: laporan dan matriks cakupan tetap diterbitkan, tetapi Wave 2 TIDAK menunggu jawaban (permintaan pemilik "atur ulang fase kerja"). Keputusan yang butuh pemilik (persetujuan TheoryRule, OPD, kontak User-Agent) tidak memblokir: tanpanya hasil berlabel `illustrative`/mode demo. Gerbang G4 tetap titik berhenti manusia.
+Batas jujur "data lengkap": hanya data lokal (hasil-bps, JSON REV-C, paket proyek) yang bisa lengkap pada 21.00. Pengambilan langsung dari internet tertutup sampai kontak User-Agent ditetapkan; jalur Overpass/Geofabrik dilarang robots; regulasi (TheoryRule) kosong. Kesenjangan ini ditampilkan sebagai kosong beralasan, tidak diisi angka karangan.
