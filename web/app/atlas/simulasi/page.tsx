@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AtlasSandboxShell } from "../../atlas-shell/atlas-sandbox-shell";
 import { SimulatorWorkspace } from "./workspace";
+import { PintuMasukDiagnosis } from "./pintu-masuk";
 import "../../kondisi/kendal.css";
 import "./simulasi.css";
 
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function SimulatorPage() {
-  return <AtlasSandboxShell><SimulatorWorkspace/></AtlasSandboxShell>;
+  return <AtlasSandboxShell><PintuMasukDiagnosis/><SimulatorWorkspace/></AtlasSandboxShell>;
 }
