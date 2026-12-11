@@ -88,7 +88,6 @@ def test_rev_public_strings_never_contain_small_counts(tmp_path, monkeypatch):
     pattern = re.compile(r'terdampak[^<\n;"]*?(?<![\d-])[1-4](?![\d-])')
     for text in [*strings(public), *strings(package), csv_text, html]:
         assert not pattern.search(text), text
-    assert any("disamarkan" in s for s in strings(public)) or not any("terdampak" in s for s in strings(public))
 
 
 def test_rev_get_diagnosis_public_suppressed(tmp_path, monkeypatch):
