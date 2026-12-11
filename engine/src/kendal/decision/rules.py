@@ -38,6 +38,8 @@ SAFE_STEPS = {
 # Kelas bukti yang boleh menjadi bukti penentu. Kelas lain (sintetis, diestimasi, imputasi, tak dikenal)
 # membuat hasil illustrative dan bukan bukti penentu.
 OBSERVED = frozenset({"observation", "observasi", "official", "resmi", "survey"})
+KNOWN_NON_OBSERVED = frozenset({"synthetic", "sintetis", "estimated", "diestimasi", "imputed", "imputasi",
+                                "assumption", "asumsi"})
 VERIFIED = "terverifikasi"
 STATUSES = ("verifikasi_lapangan", "lanjut_studi_kelayakan", "ubah_usulan", "pertimbangkan_penganggaran", "tunda")
 
@@ -89,8 +91,9 @@ def decide_status(input):
     impact = input.get("vulnerable_impact")
     beyond = input.get("benefit_beyond_tolerance")
 
-    reasons = [f"{k}: bukti berkelas {items[k][1]!r} bukan observasi" for k in keys
-               if items[k][0] != "tidak_ada" and items[k][1] not in OBSERVED]
+    reasons = [f"{k}: bukti berkelas {items[k][1]!r} bukan observasi"
+               + ("" if items[k][1] in KNOWN_NON_OBSERVED else "; kelas_bukti_tidak_tegas")
+               for k in keys if items[k][0] != "tidak_ada" and items[k][1] not in OBSERVED]
     if input.get("demo") or input.get("mode") == "demo":
         reasons.append("mode demo: aturan teori usulan dipakai")
     mode = "illustrative" if reasons else "keputusan"

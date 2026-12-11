@@ -2200,6 +2200,17 @@
                 "source": {
                   "type": "string",
                   "minLength": 1
+                },
+                "evidence_class": {
+                  "enum": [
+                    "observation",
+                    "official",
+                    "survey",
+                    "synthetic",
+                    "estimated",
+                    "imputed",
+                    "assumption"
+                  ]
                 }
               }
             },

@@ -144,11 +144,21 @@ def reconcile(flows):
     return {"ok": not problems, "problems": problems, "roots": roots, "entries": len(by_id)}
 
 
-def sum_flows(flows):
-    """Jumlah nilai aliran SATU kanal, SATU fase dan SATU periode; selain itu ditolak.
+def _ancestors(flow, by_id):
+    seen, parent = set(), flow.get("parent_flow_id")
+    while parent is not None and parent in by_id and parent not in seen:
+        seen.add(parent)
+        parent = by_id[parent].get("parent_flow_id")
+    return seen
 
-    Menjumlahkan antarkanal (pengadaan + penghematan pengguna + operasi) atau antartahap (konstruksi satu kali +
-    operasi tahunan) menyesatkan, jadi dilarang dengan `cross_stage_sum_forbidden` (HTTP 422).
+
+def sum_flows(flows):
+    """Jumlah nilai aliran yang sah dijumlahkan; selain itu `cross_stage_sum_forbidden` (HTTP 422).
+
+    Himpunan sah bila: satu kanal, satu fase, satu periode; flow_id unik (aliran yang sama tidak dihitung dua kali);
+    tidak ada aliran yang leluhur atau turunan aliran lain dalam himpunan (nilai anak sudah memuat induknya);
+    dan seluruhnya pada langkah yang sama, yaitu berinduk sama (saudara) atau semuanya akar.
+    Empat langkah satu rantai pengadaan (kontrak, pemasok, upah, belanja keluarga) adalah tahap berbeda, jadi ditolak.
     """
     flows = list(flows)
     if not flows:
@@ -156,6 +166,17 @@ def sum_flows(flows):
     for key in ("channel", "phase_id", "period"):
         if len({flow[key] for flow in flows}) > 1:
             raise CrossStageSumForbidden(f"penjumlahan lintas {key} dilarang")
+    ids = [flow["flow_id"] for flow in flows]
+    if len(set(ids)) != len(ids):
+        raise CrossStageSumForbidden("penjumlahan dilarang: aliran duplikat (flow_id sama dihitung dua kali)")
+    by_id = {flow["flow_id"]: flow for flow in flows}
+    for flow in flows:
+        related = _ancestors(flow, by_id)
+        if related:
+            raise CrossStageSumForbidden(
+                f"penjumlahan dilarang: {flow['flow_id']} adalah turunan {sorted(related)[0]} dalam himpunan yang sama")
+    if len({flow.get("parent_flow_id") for flow in flows}) > 1:
+        raise CrossStageSumForbidden("penjumlahan lintas tahap dilarang: aliran berada pada langkah rantai berbeda")
     total = Decimal(0)
     for flow in flows:
         total = CONTEXT.add(total, Decimal(flow["value"]))

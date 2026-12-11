@@ -14,7 +14,6 @@ from ..contract_v4 import default
 from .rules import OBSERVED
 
 THETA_ID = "theta_operational_vs_investment"
-SYNTHETIC_SOURCE_WORDS = ("sintetis", "synthetic", "estimat", "diestimasi")
 OPERATIONAL_KINDS = ("operasional", "aset_tersedia")
 
 
@@ -76,15 +75,15 @@ def derive_input(run, inputs, parameters=None):
     evidence = {key: dict(value) for key, value in (run.get("evidence") or {}).items()}
     ceiling = inputs.get("budget_ceiling")
     if ceiling is None:
-        evidence["budget"] = {"status": "tidak_ada", "class": (evidence.get("budget") or {}).get("class", "observation")}
+        evidence["budget"] = {"status": "tidak_ada", "class": None}
     else:
-        source = str(ceiling.get("source", "")).lower()
-        kelas = "synthetic" if any(word in source for word in SYNTHETIC_SOURCE_WORDS) else "observation"
-        evidence["budget"] = {"status": "terverifikasi", "class": kelas}
+        # Kelas hanya dari bidang eksplisit; `source` hanyalah keterangan dan tidak pernah menaikkan kelas.
+        kelas = ceiling.get("evidence_class")
+        evidence["budget"] = {"status": "terverifikasi", "class": kelas if isinstance(kelas, str) else None}
     route = evidence.get("vulnerable_route") or {}
     evidence["vulnerable_route"] = {
         "status": "terverifikasi" if inputs.get("vulnerable_route_verified") else "belum_terverifikasi",
-        "class": route.get("class", "observation"),
+        "class": route.get("class"),
     }
     proposed = _proposed(run)
     relocation = run.get("relocation")

@@ -36,7 +36,7 @@ def _parties(options):
             continue
         for key, label in AGGREGATE_LABELS:
             if aggregate.get(key):
-                out.append(f"{label} terdampak pada {alt['alt_id']}: {aggregate[key]} (agregat per {aggregate['as_of']})")
+                out.append(f"{label} terdampak pada {alt['alt_id']} — lihat agregat pada opsi (per {aggregate['as_of']})")
     return out or ["belum ada agregat pihak terdampak"]
 
 
