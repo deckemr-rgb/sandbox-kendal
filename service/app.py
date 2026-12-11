@@ -19,6 +19,9 @@ from .portfolio_api import initialize as initialize_portfolio, portfolio_router
 from .county_api import county_router
 from .kendal_api import kendal_router
 from .kendal_macro_api import kendal_macro_router
+from .facility_api import facility_router
+from .diagnosis_api import diagnosis_router
+from .decision_api import decision_router
 from .county_store import CountyStore
 from .exports import csv_export, html_export
 from .store import ApiError, Store
@@ -224,6 +227,10 @@ def create_app(*, root=None, source=None, code_ref=None, county_engine=..., coun
     macro_router = kendal_macro_router(_json_body)
     api.include_router(macro_router, prefix="/v3/kendal/macro")
     api.include_router(macro_router, prefix="/api/v3/kendal/macro")
+    # Kontrak v4 (Sandbox Kendal v2): setiap router ber-prefix /v4/kendal; cermin /api/v4/kendal.
+    for v4_router in (facility_router(_json_body), diagnosis_router(_json_body), decision_router(_json_body)):
+        api.include_router(v4_router)
+        api.include_router(v4_router, prefix="/api")
     return api
 
 
