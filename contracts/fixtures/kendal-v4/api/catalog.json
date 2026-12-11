@@ -1,0 +1,97 @@
+{
+  "operation": "catalog",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "CatalogResponse",
+  "request": null,
+  "response": {
+    "families": [
+      {
+        "family_id": "pendidikan",
+        "label": "pendidikan",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "kesehatan",
+        "label": "kesehatan",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "pasar_rakyat",
+        "label": "pasar rakyat",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "pemerintahan",
+        "label": "pemerintahan",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "pelayanan_sosial",
+        "label": "pelayanan sosial",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "budaya",
+        "label": "budaya",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "olahraga",
+        "label": "olahraga",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "keselamatan",
+        "label": "keselamatan",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "kebencanaan",
+        "label": "kebencanaan",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "transportasi",
+        "label": "transportasi",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "utilitas",
+        "label": "utilitas",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      },
+      {
+        "family_id": "rth",
+        "label": "rth",
+        "support_level": 0,
+        "subtypes": [],
+        "source_ids": []
+      }
+    ]
+  },
+  "note": "Tingkat dukungan 0 pada fixture: nilai nyata dihitung dari data dan syarat PRD 3.6."
+}

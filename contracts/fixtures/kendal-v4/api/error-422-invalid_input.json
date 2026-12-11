@@ -1,0 +1,16 @@
+{
+  "operation": "error-422-invalid_input",
+  "label": "sintetis",
+  "http_status": 422,
+  "request_schema": null,
+  "response_schema": "ErrorEnvelope",
+  "request": null,
+  "response": {
+    "code": "invalid_input",
+    "message": "Isian tidak sah.",
+    "fields": {
+      "capacity.unit": "satuan wajib"
+    },
+    "run_id": null
+  }
+}

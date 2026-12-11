@@ -1,0 +1,110 @@
+{
+  "operation": "decision-sheets-post",
+  "label": "sintetis",
+  "http_status": 201,
+  "request_schema": "DecisionSheetRequest",
+  "response_schema": "DecisionSheet",
+  "request": {
+    "run_id": "run-sintetis-1",
+    "requested_decision": "Apakah usulan dilanjutkan ke studi kelayakan?",
+    "inputs": {
+      "budget_ceiling": {
+        "value": "15000000000",
+        "price_year": 2026,
+        "source": "sintetis"
+      },
+      "financial_feasibility": "missing_input",
+      "vulnerable_route_verified": false
+    },
+    "follow_ups": [
+      {
+        "owner": "Bappeda (sintetis)",
+        "due": "2027-01-31"
+      }
+    ]
+  },
+  "response": {
+    "sheet_id": "lembar-sintetis-1",
+    "run_id": "run-sintetis-1",
+    "revision": 1,
+    "requested_decision": "Apakah usulan dilanjutkan ke studi kelayakan?",
+    "status": "verifikasi_lapangan",
+    "status_basis": [
+      {
+        "rule": "baris_1_bukti_penentu_belum_terverifikasi",
+        "metric_id": null,
+        "detail": "kapasitas efektif belum terverifikasi"
+      }
+    ],
+    "mode": "illustrative",
+    "illustrative_reasons": [
+      "bukti sintetis"
+    ],
+    "safe_next_steps": [
+      "verifikasi kapasitas efektif"
+    ],
+    "blockers": [
+      "capacity"
+    ],
+    "options": [
+      {
+        "alt_id": "alt-a-sintetis",
+        "diagnosis_id": "diag-sintetis-1",
+        "kind": "aset_tersedia",
+        "site_candidate_id": null,
+        "relocation": "tanpa",
+        "costs": {
+          "investasi": "12000000000"
+        },
+        "benefits": {
+          "additional_people_served": 280,
+          "travel_time_saving_min": 12
+        },
+        "excluded_reasons": []
+      },
+      {
+        "alt_id": "alt-b-sintetis",
+        "diagnosis_id": "diag-sintetis-1",
+        "kind": "bangunan_baru",
+        "site_candidate_id": "tapak-sintetis-1",
+        "relocation": "berpotensi",
+        "costs": {
+          "investasi": "12400000000"
+        },
+        "benefits": {
+          "additional_people_served": 286,
+          "travel_time_saving_min": 13
+        },
+        "excluded_reasons": [],
+        "affected": {
+          "scope_id": "alt-b-sintetis",
+          "households": 18,
+          "tenants": 0,
+          "owners": 0,
+          "businesses": 0,
+          "local_services": 0,
+          "livelihood_networks": 0,
+          "as_of": "2026-12-11",
+          "source_ids": []
+        }
+      }
+    ],
+    "affected_parties": [
+      "penyewa",
+      "warga tanpa kendaraan"
+    ],
+    "reversal_evidence": [
+      "kapasitas terverifikasi"
+    ],
+    "authority": "Kabupaten (sintetis)",
+    "follow_ups": [
+      {
+        "owner": "Bappeda (sintetis)",
+        "due": "2027-01-31"
+      }
+    ],
+    "objections": [],
+    "realization_plan": null,
+    "policy_version": "policy-sintetis-1"
+  }
+}

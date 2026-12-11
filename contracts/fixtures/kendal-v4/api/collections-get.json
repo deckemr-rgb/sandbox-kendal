@@ -1,0 +1,24 @@
+{
+  "operation": "collections-get",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "CollectionState",
+  "request": null,
+  "response": {
+    "collection_id": "koleksi-sintetis-1",
+    "run_id": "koleksi-sintetis-1",
+    "group": "fasilitas",
+    "status": "succeeded",
+    "manifest": {
+      "files": 0
+    },
+    "gaps": [
+      {
+        "source": "portal-sintetis",
+        "status": "perlu_akun",
+        "requested_from": "pemilik data"
+      }
+    ]
+  }
+}

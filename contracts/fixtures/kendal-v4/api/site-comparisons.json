@@ -1,0 +1,108 @@
+{
+  "operation": "site-comparisons",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": "SiteComparisonRequest",
+  "response_schema": "SiteComparisonResponse",
+  "request": {
+    "alt_ids": [
+      "alt-a-sintetis",
+      "alt-b-sintetis"
+    ],
+    "tolerance_set": {
+      "set_id": "tol-sintetis-1",
+      "version": "1",
+      "items": [
+        {
+          "indicator_id": "additional_people_served",
+          "tolerance": 10,
+          "unit": "warga"
+        },
+        {
+          "indicator_id": "travel_time_saving_min",
+          "tolerance": 2,
+          "unit": "menit"
+        }
+      ],
+      "group_limits": [
+        {
+          "group_id": "kelompok_rentan",
+          "limit": 0,
+          "unit": "fraksi"
+        }
+      ],
+      "agreed_by": "fixture-sintetis",
+      "agreed_at": "2026-12-11",
+      "label": "disepakati"
+    }
+  },
+  "response": {
+    "a_group": [
+      {
+        "alt_id": "alt-a-sintetis",
+        "diagnosis_id": "diag-sintetis-1",
+        "kind": "aset_tersedia",
+        "site_candidate_id": null,
+        "relocation": "tanpa",
+        "costs": {
+          "investasi": "12000000000"
+        },
+        "benefits": {
+          "additional_people_served": 280,
+          "travel_time_saving_min": 12
+        },
+        "excluded_reasons": []
+      }
+    ],
+    "b_group": [
+      {
+        "alt_id": "alt-b-sintetis",
+        "diagnosis_id": "diag-sintetis-1",
+        "kind": "bangunan_baru",
+        "site_candidate_id": "tapak-sintetis-1",
+        "relocation": "berpotensi",
+        "costs": {
+          "investasi": "12400000000"
+        },
+        "benefits": {
+          "additional_people_served": 286,
+          "travel_time_saving_min": 13
+        },
+        "excluded_reasons": [],
+        "affected": {
+          "scope_id": "alt-b-sintetis",
+          "households": 18,
+          "tenants": 0,
+          "owners": 0,
+          "businesses": 0,
+          "local_services": 0,
+          "livelihood_networks": 0,
+          "as_of": "2026-12-11",
+          "source_ids": []
+        }
+      }
+    ],
+    "preference": {
+      "result": "DAHULUKAN_A",
+      "a_shown": true,
+      "b_shown": true,
+      "label": null,
+      "uncapped_result": null,
+      "reason_codes": [],
+      "social_burden": null,
+      "deltas": [
+        {
+          "indicator_id": "additional_people_served",
+          "lo": 6,
+          "hi": 6
+        },
+        {
+          "indicator_id": "travel_time_saving_min",
+          "lo": 1,
+          "hi": 1
+        }
+      ]
+    },
+    "panel_b_reason": null
+  }
+}

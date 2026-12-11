@@ -1,0 +1,1363 @@
+{
+  "fixture_id": "F-HOUSE",
+  "label": "sintetis",
+  "provenance": "dibuat_agen: hitung tangan; seluruh angka sintetis, bukan data hunian Kendal",
+  "entry": "kendal.siting.check_housing(input) -> HousingCheckResult",
+  "tolerance": {
+    "kind": "exact"
+  },
+  "request_schema": "HousingCheckRequest",
+  "result_schema": "HousingCheckResult",
+  "cases": [
+    {
+      "case": "dasar_semua_belum_layak",
+      "note": "H1 gagal bahaya, H2 perlu_verifikasi: tak ada label layak",
+      "input": {
+        "alt_id": "alt-b-sintetis",
+        "need_households": 18,
+        "access_mode": "motor",
+        "tolerance_min": 2,
+        "candidates": [
+          {
+            "candidate_id": "H1",
+            "potential_units": 20,
+            "verified_units": 0,
+            "unit_ids": [
+              "h1-01",
+              "h1-02",
+              "h1-03",
+              "h1-04",
+              "h1-05",
+              "h1-06",
+              "h1-07",
+              "h1-08",
+              "h1-09",
+              "h1-10",
+              "h1-11",
+              "h1-12",
+              "h1-13",
+              "h1-14",
+              "h1-15",
+              "h1-16",
+              "h1-17",
+              "h1-18",
+              "h1-19",
+              "h1-20"
+            ],
+            "verified_unit_ids": [],
+            "distance_km": 1.2,
+            "time_min": 6,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "gagal",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "gagal",
+            "label": "sintetis"
+          },
+          {
+            "candidate_id": "H2",
+            "potential_units": 24,
+            "verified_units": 0,
+            "unit_ids": [
+              "h2-01",
+              "h2-02",
+              "h2-03",
+              "h2-04",
+              "h2-05",
+              "h2-06",
+              "h2-07",
+              "h2-08",
+              "h2-09",
+              "h2-10",
+              "h2-11",
+              "h2-12",
+              "h2-13",
+              "h2-14",
+              "h2-15",
+              "h2-16",
+              "h2-17",
+              "h2-18",
+              "h2-19",
+              "h2-20",
+              "h2-21",
+              "h2-22",
+              "h2-23",
+              "h2-24"
+            ],
+            "verified_unit_ids": [],
+            "distance_km": 2.1,
+            "time_min": 11,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "penggunaan_nyata": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "keterjangkauan": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "bahaya": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "air_sanitasi": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "disabilitas": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "akses_penghidupan": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              },
+              "pilihan_warga": {
+                "status": "perlu_verifikasi",
+                "evidence": [],
+                "reviewer": null,
+                "checked_at": null
+              }
+            },
+            "overall": "perlu_verifikasi",
+            "label": "sintetis"
+          }
+        ]
+      },
+      "expected": {
+        "need_households": 18,
+        "overall": {
+          "H1": "gagal",
+          "H2": "perlu_verifikasi"
+        },
+        "ranking": [],
+        "feasible_ids": [],
+        "combination": {
+          "unit_count": 0,
+          "remaining_need": 18,
+          "need_met": false
+        },
+        "headline": "Belum ada hunian layak terverifikasi"
+      }
+    },
+    {
+      "case": "h2_terverifikasi",
+      "note": "seluruh bukti H2 lolos: H2 calon terdekat yang layak, sisa 0",
+      "input": {
+        "alt_id": "alt-b-sintetis",
+        "need_households": 18,
+        "access_mode": "motor",
+        "tolerance_min": 2,
+        "candidates": [
+          {
+            "candidate_id": "H1",
+            "potential_units": 20,
+            "verified_units": 0,
+            "unit_ids": [
+              "h1-01",
+              "h1-02",
+              "h1-03",
+              "h1-04",
+              "h1-05",
+              "h1-06",
+              "h1-07",
+              "h1-08",
+              "h1-09",
+              "h1-10",
+              "h1-11",
+              "h1-12",
+              "h1-13",
+              "h1-14",
+              "h1-15",
+              "h1-16",
+              "h1-17",
+              "h1-18",
+              "h1-19",
+              "h1-20"
+            ],
+            "verified_unit_ids": [],
+            "distance_km": 1.2,
+            "time_min": 6,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "gagal",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "gagal",
+            "label": "sintetis"
+          },
+          {
+            "candidate_id": "H2",
+            "potential_units": 24,
+            "verified_units": 24,
+            "unit_ids": [
+              "h2-01",
+              "h2-02",
+              "h2-03",
+              "h2-04",
+              "h2-05",
+              "h2-06",
+              "h2-07",
+              "h2-08",
+              "h2-09",
+              "h2-10",
+              "h2-11",
+              "h2-12",
+              "h2-13",
+              "h2-14",
+              "h2-15",
+              "h2-16",
+              "h2-17",
+              "h2-18",
+              "h2-19",
+              "h2-20",
+              "h2-21",
+              "h2-22",
+              "h2-23",
+              "h2-24"
+            ],
+            "verified_unit_ids": [
+              "h2-01",
+              "h2-02",
+              "h2-03",
+              "h2-04",
+              "h2-05",
+              "h2-06",
+              "h2-07",
+              "h2-08",
+              "h2-09",
+              "h2-10",
+              "h2-11",
+              "h2-12",
+              "h2-13",
+              "h2-14",
+              "h2-15",
+              "h2-16",
+              "h2-17",
+              "h2-18",
+              "h2-19",
+              "h2-20",
+              "h2-21",
+              "h2-22",
+              "h2-23",
+              "h2-24"
+            ],
+            "distance_km": 2.1,
+            "time_min": 11,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "lolos",
+            "label": "sintetis"
+          }
+        ]
+      },
+      "expected": {
+        "need_households": 18,
+        "overall": {
+          "H1": "gagal",
+          "H2": "lolos"
+        },
+        "ranking": [
+          "H2"
+        ],
+        "feasible_ids": [
+          "H2"
+        ],
+        "combination": {
+          "unit_count": 24,
+          "remaining_need": 0,
+          "need_met": true
+        },
+        "headline": null
+      }
+    },
+    {
+      "case": "a_unit_ganda",
+      "note": "H3 dan H4 satu bangunan dengan 10 unit bersama: kapasitas gabungan 10 bukan 20",
+      "input": {
+        "alt_id": "alt-b-sintetis",
+        "need_households": 18,
+        "access_mode": "motor",
+        "tolerance_min": 2,
+        "candidates": [
+          {
+            "candidate_id": "H3",
+            "potential_units": 10,
+            "verified_units": 10,
+            "unit_ids": [
+              "bgn-01",
+              "bgn-02",
+              "bgn-03",
+              "bgn-04",
+              "bgn-05",
+              "bgn-06",
+              "bgn-07",
+              "bgn-08",
+              "bgn-09",
+              "bgn-10"
+            ],
+            "verified_unit_ids": [
+              "bgn-01",
+              "bgn-02",
+              "bgn-03",
+              "bgn-04",
+              "bgn-05",
+              "bgn-06",
+              "bgn-07",
+              "bgn-08",
+              "bgn-09",
+              "bgn-10"
+            ],
+            "distance_km": 1.5,
+            "time_min": 8,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "lolos",
+            "label": "sintetis"
+          },
+          {
+            "candidate_id": "H4",
+            "potential_units": 10,
+            "verified_units": 10,
+            "unit_ids": [
+              "bgn-01",
+              "bgn-02",
+              "bgn-03",
+              "bgn-04",
+              "bgn-05",
+              "bgn-06",
+              "bgn-07",
+              "bgn-08",
+              "bgn-09",
+              "bgn-10"
+            ],
+            "verified_unit_ids": [
+              "bgn-01",
+              "bgn-02",
+              "bgn-03",
+              "bgn-04",
+              "bgn-05",
+              "bgn-06",
+              "bgn-07",
+              "bgn-08",
+              "bgn-09",
+              "bgn-10"
+            ],
+            "distance_km": 1.6,
+            "time_min": 8,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "lolos",
+            "label": "sintetis"
+          }
+        ]
+      },
+      "expected": {
+        "need_households": 18,
+        "overall": {
+          "H3": "lolos",
+          "H4": "lolos"
+        },
+        "ranking": [
+          "H3",
+          "H4"
+        ],
+        "feasible_ids": [
+          "H3",
+          "H4"
+        ],
+        "combination": {
+          "unit_count": 10,
+          "remaining_need": 8,
+          "need_met": false
+        },
+        "headline": null
+      }
+    },
+    {
+      "case": "b_kapasitas_kurang",
+      "note": "dua calon lolos total 12 < 18: sisa 6, tidak dinyatakan terpenuhi",
+      "input": {
+        "alt_id": "alt-b-sintetis",
+        "need_households": 18,
+        "access_mode": "motor",
+        "tolerance_min": 2,
+        "candidates": [
+          {
+            "candidate_id": "B1",
+            "potential_units": 6,
+            "verified_units": 6,
+            "unit_ids": [
+              "b1-01",
+              "b1-02",
+              "b1-03",
+              "b1-04",
+              "b1-05",
+              "b1-06"
+            ],
+            "verified_unit_ids": [
+              "b1-01",
+              "b1-02",
+              "b1-03",
+              "b1-04",
+              "b1-05",
+              "b1-06"
+            ],
+            "distance_km": 1.0,
+            "time_min": 5,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "lolos",
+            "label": "sintetis"
+          },
+          {
+            "candidate_id": "B2",
+            "potential_units": 6,
+            "verified_units": 6,
+            "unit_ids": [
+              "b2-01",
+              "b2-02",
+              "b2-03",
+              "b2-04",
+              "b2-05",
+              "b2-06"
+            ],
+            "verified_unit_ids": [
+              "b2-01",
+              "b2-02",
+              "b2-03",
+              "b2-04",
+              "b2-05",
+              "b2-06"
+            ],
+            "distance_km": 2.0,
+            "time_min": 9,
+            "keeps_community_proximity": null,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "lolos",
+            "label": "sintetis"
+          }
+        ]
+      },
+      "expected": {
+        "need_households": 18,
+        "overall": {
+          "B1": "lolos",
+          "B2": "lolos"
+        },
+        "ranking": [
+          "B1",
+          "B2"
+        ],
+        "feasible_ids": [
+          "B1",
+          "B2"
+        ],
+        "combination": {
+          "unit_count": 12,
+          "remaining_need": 6,
+          "need_met": false
+        },
+        "headline": null
+      }
+    },
+    {
+      "case": "c_kedekatan_warga",
+      "note": "selisih waktu 1 menit <= toleransi 2: calon yang menjaga kedekatan warga didahulukan",
+      "input": {
+        "alt_id": "alt-b-sintetis",
+        "need_households": 18,
+        "access_mode": "motor",
+        "tolerance_min": 2,
+        "candidates": [
+          {
+            "candidate_id": "C2",
+            "potential_units": 20,
+            "verified_units": 20,
+            "unit_ids": [
+              "c2-01",
+              "c2-02",
+              "c2-03",
+              "c2-04",
+              "c2-05",
+              "c2-06",
+              "c2-07",
+              "c2-08",
+              "c2-09",
+              "c2-10",
+              "c2-11",
+              "c2-12",
+              "c2-13",
+              "c2-14",
+              "c2-15",
+              "c2-16",
+              "c2-17",
+              "c2-18",
+              "c2-19",
+              "c2-20"
+            ],
+            "verified_unit_ids": [
+              "c2-01",
+              "c2-02",
+              "c2-03",
+              "c2-04",
+              "c2-05",
+              "c2-06",
+              "c2-07",
+              "c2-08",
+              "c2-09",
+              "c2-10",
+              "c2-11",
+              "c2-12",
+              "c2-13",
+              "c2-14",
+              "c2-15",
+              "c2-16",
+              "c2-17",
+              "c2-18",
+              "c2-19",
+              "c2-20"
+            ],
+            "distance_km": 1.8,
+            "time_min": 11,
+            "keeps_community_proximity": false,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "lolos",
+            "label": "sintetis"
+          },
+          {
+            "candidate_id": "C1",
+            "potential_units": 20,
+            "verified_units": 20,
+            "unit_ids": [
+              "c1-01",
+              "c1-02",
+              "c1-03",
+              "c1-04",
+              "c1-05",
+              "c1-06",
+              "c1-07",
+              "c1-08",
+              "c1-09",
+              "c1-10",
+              "c1-11",
+              "c1-12",
+              "c1-13",
+              "c1-14",
+              "c1-15",
+              "c1-16",
+              "c1-17",
+              "c1-18",
+              "c1-19",
+              "c1-20"
+            ],
+            "verified_unit_ids": [
+              "c1-01",
+              "c1-02",
+              "c1-03",
+              "c1-04",
+              "c1-05",
+              "c1-06",
+              "c1-07",
+              "c1-08",
+              "c1-09",
+              "c1-10",
+              "c1-11",
+              "c1-12",
+              "c1-13",
+              "c1-14",
+              "c1-15",
+              "c1-16",
+              "c1-17",
+              "c1-18",
+              "c1-19",
+              "c1-20"
+            ],
+            "distance_km": 2.0,
+            "time_min": 12,
+            "keeps_community_proximity": true,
+            "checks": {
+              "hak_penggunaan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "penggunaan_nyata": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "ketersediaan_waktu_pindah": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "kapasitas_tipe_rumah_tangga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "keterjangkauan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "bahaya": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "air_sanitasi": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "disabilitas": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "akses_penghidupan": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              },
+              "pilihan_warga": {
+                "status": "lolos",
+                "evidence": [
+                  "bukti sintetis"
+                ],
+                "reviewer": "verifikator-sintetis",
+                "checked_at": "2026-12-11"
+              }
+            },
+            "overall": "lolos",
+            "label": "sintetis"
+          }
+        ]
+      },
+      "expected": {
+        "need_households": 18,
+        "overall": {
+          "C1": "lolos",
+          "C2": "lolos"
+        },
+        "ranking": [
+          "C1",
+          "C2"
+        ],
+        "feasible_ids": [
+          "C1",
+          "C2"
+        ],
+        "combination": {
+          "unit_count": 20,
+          "remaining_need": 0,
+          "need_met": true
+        },
+        "headline": null
+      }
+    }
+  ]
+}

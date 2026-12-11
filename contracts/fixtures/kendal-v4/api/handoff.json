@@ -1,0 +1,25 @@
+{
+  "operation": "handoff",
+  "label": "sintetis",
+  "http_status": 201,
+  "request_schema": "HandoffRequest",
+  "response_schema": "HandoffResponse",
+  "request": {
+    "alt_ids": [
+      "alt-a-sintetis",
+      "alt-b-sintetis"
+    ]
+  },
+  "response": {
+    "target": "portfolio",
+    "draft_ref": "draf-portofolio-sintetis-1",
+    "snapshot_id": "snap-sintetis-0001",
+    "rule_version": "aturan-sintetis-1",
+    "policy_version": "policy-sintetis-1",
+    "alt_ids": [
+      "alt-a-sintetis",
+      "alt-b-sintetis"
+    ],
+    "locked": true
+  }
+}

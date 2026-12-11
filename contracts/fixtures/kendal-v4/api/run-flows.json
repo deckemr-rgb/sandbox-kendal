@@ -1,0 +1,99 @@
+{
+  "operation": "run-flows",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "FlowsResponse",
+  "request": null,
+  "response": {
+    "run_id": "run-sintetis-1",
+    "flows": [
+      {
+        "flow_id": "A60-1",
+        "scenario_version_id": "A60",
+        "phase_id": "konstruksi",
+        "channel": "procurement",
+        "from_geo": "Pemda",
+        "to_geo": "Kendal",
+        "payer": "pemda",
+        "payee": "penyedia-utama",
+        "base_value": "12000000000",
+        "ratio": "0.6",
+        "value": "7200000000",
+        "period": "konstruksi",
+        "evidence_ids": []
+      },
+      {
+        "flow_id": "A60-2",
+        "parent_flow_id": "A60-1",
+        "scenario_version_id": "A60",
+        "phase_id": "konstruksi",
+        "channel": "procurement",
+        "from_geo": "Kendal",
+        "to_geo": "Kendal",
+        "payer": "pelaku-1",
+        "payee": "pemasok-lokal",
+        "base_value": "7200000000",
+        "ratio": "0.4",
+        "value": "2880000000",
+        "period": "konstruksi",
+        "evidence_ids": []
+      },
+      {
+        "flow_id": "A60-3",
+        "parent_flow_id": "A60-2",
+        "scenario_version_id": "A60",
+        "phase_id": "konstruksi",
+        "channel": "procurement",
+        "from_geo": "Kendal",
+        "to_geo": "Kendal",
+        "payer": "pelaku-2",
+        "payee": "pekerja-lokal",
+        "base_value": "2880000000",
+        "ratio": "0.25",
+        "value": "720000000",
+        "period": "konstruksi",
+        "evidence_ids": []
+      },
+      {
+        "flow_id": "A60-4",
+        "parent_flow_id": "A60-3",
+        "scenario_version_id": "A60",
+        "phase_id": "konstruksi",
+        "channel": "procurement",
+        "from_geo": "Kendal",
+        "to_geo": "Kendal",
+        "payer": "pelaku-3",
+        "payee": "usaha-lokal",
+        "base_value": "720000000",
+        "ratio": "0.6",
+        "value": "432000000",
+        "period": "konstruksi",
+        "evidence_ids": []
+      }
+    ],
+    "reconciliation": [
+      {
+        "flow_id": "A60-1",
+        "parent_flow_id": null,
+        "child_base_equals_parent_value": null
+      },
+      {
+        "flow_id": "A60-2",
+        "parent_flow_id": "A60-1",
+        "child_base_equals_parent_value": true
+      },
+      {
+        "flow_id": "A60-3",
+        "parent_flow_id": "A60-2",
+        "child_base_equals_parent_value": true
+      },
+      {
+        "flow_id": "A60-4",
+        "parent_flow_id": "A60-3",
+        "child_base_equals_parent_value": true
+      }
+    ],
+    "cross_stage_sum_forbidden": true
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "operation": "coverage",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "CoverageResponse",
+  "request": null,
+  "response": {
+    "snapshot_id": "snap-sintetis-0001",
+    "rows": [
+      {
+        "family_id": "kesehatan",
+        "subtype": "puskesmas (sintetis)",
+        "inventory": {
+          "status": "tersedia",
+          "count": 3,
+          "reason_codes": []
+        },
+        "coordinates": {
+          "status": "tersedia",
+          "count": 3,
+          "reason_codes": []
+        },
+        "capacity": {
+          "status": "belum_tersedia",
+          "count": null,
+          "reason_codes": [
+            "sumber_belum_dikumpulkan"
+          ]
+        },
+        "schedule": {
+          "status": "belum_tersedia",
+          "count": null,
+          "reason_codes": [
+            "sumber_belum_dikumpulkan"
+          ]
+        },
+        "usage": {
+          "status": "belum_tersedia",
+          "count": null,
+          "reason_codes": [
+            "sumber_belum_dikumpulkan"
+          ]
+        },
+        "network": {
+          "status": "belum_tersedia",
+          "count": null,
+          "reason_codes": [
+            "sumber_belum_dikumpulkan"
+          ]
+        },
+        "hazard": {
+          "status": "belum_tersedia",
+          "count": null,
+          "reason_codes": [
+            "sumber_belum_dikumpulkan"
+          ]
+        },
+        "cost": {
+          "status": "belum_tersedia",
+          "count": null,
+          "reason_codes": [
+            "sumber_belum_dikumpulkan"
+          ]
+        },
+        "support_level": 1,
+        "evidence_class": "synthetic",
+        "blockers": [
+          "kapasitas_tidak_tersedia_terbuka"
+        ],
+        "alt_sources": [
+          "permintaan resmi ke Dinas Kesehatan"
+        ],
+        "source_ids": [
+          "src-sintetis-1"
+        ]
+      }
+    ]
+  }
+}

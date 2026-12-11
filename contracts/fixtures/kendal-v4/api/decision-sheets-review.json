@@ -1,0 +1,22 @@
+{
+  "operation": "decision-sheets-review",
+  "label": "sintetis",
+  "http_status": 201,
+  "request_schema": "ReviewRequest",
+  "response_schema": "ReviewRecord",
+  "request": {
+    "role": "penelaah",
+    "decision": "tetap",
+    "reason": "Alasan sintetis",
+    "expected_revision": 1
+  },
+  "response": {
+    "review_id": "tinjau-sintetis-1",
+    "sheet_id": "lembar-sintetis-1",
+    "revision": 1,
+    "role": "penelaah",
+    "decision": "tetap",
+    "reason": "Alasan sintetis",
+    "at": "2026-12-11T10:00:00+07:00"
+  }
+}

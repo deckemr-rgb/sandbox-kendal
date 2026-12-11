@@ -1,0 +1,33 @@
+{
+  "operation": "models",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "ModelsResponse",
+  "request": null,
+  "response": {
+    "cards": [
+      {
+        "card_id": "kartu-sintetis-1",
+        "target": "kunjungan_bulanan",
+        "data_ids": [],
+        "code_ref": "belum-ada",
+        "features": [],
+        "n": 0,
+        "regions_covered": [],
+        "comparators": [],
+        "errors": {
+          "mae": null,
+          "per_region": {},
+          "per_group": {}
+        },
+        "interval_coverage": null,
+        "limits": [
+          "data tidak memenuhi gerbang"
+        ],
+        "reviewer": null,
+        "status": "ditolak_data"
+      }
+    ]
+  }
+}

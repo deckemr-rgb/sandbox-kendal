@@ -1,0 +1,131 @@
+{
+  "operation": "diagnoses-get",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "Diagnosis",
+  "request": null,
+  "response": {
+    "diagnosis_id": "diag-sintetis-1",
+    "snapshot_id": "snap-sintetis-0001",
+    "zone_ids": [
+      "33.24.01.2001"
+    ],
+    "family_ids": [
+      "kesehatan"
+    ],
+    "rule_version": "aturan-sintetis-1",
+    "policy_version": "policy-sintetis-1",
+    "mode": "demo",
+    "status": "illustrative",
+    "gaps": [
+      {
+        "zone_id": "33.24.01.2001",
+        "family_id": "kesehatan",
+        "group_id": "semua",
+        "need": 30,
+        "effective_access": 18,
+        "target": 100,
+        "gap_pp": 30,
+        "unit": "poin persen",
+        "data_quality": "sintetis",
+        "status": "illustrative"
+      }
+    ],
+    "causes": [
+      {
+        "zone_id": "33.24.01.2001",
+        "family_id": "kesehatan",
+        "cause_code": "penyebab_belum_dapat_ditentukan",
+        "missing_fields": [
+          "jadwal"
+        ],
+        "measured": null,
+        "comparator": null,
+        "data_quality": "tidak_ada"
+      }
+    ],
+    "options": [
+      {
+        "alt_id": "alt-a-sintetis",
+        "diagnosis_id": "diag-sintetis-1",
+        "kind": "aset_tersedia",
+        "site_candidate_id": null,
+        "relocation": "tanpa",
+        "costs": {
+          "investasi": "12000000000"
+        },
+        "benefits": {
+          "additional_people_served": 280,
+          "travel_time_saving_min": 12
+        },
+        "excluded_reasons": []
+      },
+      {
+        "alt_id": "alt-b-sintetis",
+        "diagnosis_id": "diag-sintetis-1",
+        "kind": "bangunan_baru",
+        "site_candidate_id": "tapak-sintetis-1",
+        "relocation": "berpotensi",
+        "costs": {
+          "investasi": "12400000000"
+        },
+        "benefits": {
+          "additional_people_served": 286,
+          "travel_time_saving_min": 13
+        },
+        "excluded_reasons": [],
+        "affected": {
+          "scope_id": "alt-b-sintetis",
+          "households": 18,
+          "tenants": 0,
+          "owners": 0,
+          "businesses": 0,
+          "local_services": 0,
+          "livelihood_networks": 0,
+          "as_of": "2026-12-11",
+          "source_ids": []
+        }
+      }
+    ],
+    "priority_list": [
+      {
+        "rank": 1,
+        "zone_id": "33.24.01.2001",
+        "family_id": "kesehatan",
+        "target_population": 1000,
+        "gap_pp": 30,
+        "weight": 1,
+        "score": 30,
+        "consequence_if_delayed": {
+          "value": null,
+          "unit": "poin persen",
+          "horizon_years": 3,
+          "status": "missing_input",
+          "reason_codes": [
+            "deret_waktu_tidak_ada"
+          ]
+        },
+        "cause_code": "penyebab_belum_dapat_ditentukan",
+        "vulnerable_groups": [],
+        "data_quality": "sintetis",
+        "options": [
+          "alt-a-sintetis",
+          "alt-b-sintetis"
+        ]
+      }
+    ],
+    "held_indicators": [
+      {
+        "indicator_id": "access_ai",
+        "reason_codes": [
+          "aturan_belum_disetujui"
+        ]
+      }
+    ],
+    "evidence": [
+      "src-sintetis-1"
+    ],
+    "data_quality": "sintetis"
+  }
+}

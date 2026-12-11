@@ -1,0 +1,14 @@
+{
+  "operation": "error-403-forbidden_role",
+  "label": "sintetis",
+  "http_status": 403,
+  "request_schema": null,
+  "response_schema": "ErrorEnvelope",
+  "request": null,
+  "response": {
+    "code": "forbidden_role",
+    "message": "Peran tidak berwenang untuk rincian hunian.",
+    "fields": {},
+    "run_id": null
+  }
+}

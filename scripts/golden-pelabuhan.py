@@ -25,6 +25,7 @@ from service.app import create_app  # noqa: E402
 
 CASES = ("tanpa-program", "aktivasi", "terminal-i-12", "terminal-i-14", "program-12", "program-14")
 SEED = 9
+VOLATILE = {"input_hash"}
 KEYS = ("input_hash", "result_hash", "baseline_manifest_hash", "baseline_projection_hash",
         "catalog_hash", "package_hash", "geography_hash", "geography_version",
         "project_cost_snapshot_id", "model_version", "contract_version")
@@ -71,7 +72,9 @@ def main(argv: list[str]) -> int:
     changed = {}
     for case, expected in golden["cases"].items():
         actual = current["cases"].get(case, {})
-        diff = {k: [expected[k], actual.get(k)] for k in expected if expected[k] != actual.get(k)}
+        # input_hash memuat sidik pohon kode (code_ref) sehingga berubah pada setiap berkas baru; hasil tidak.
+        diff = {k: [expected[k], actual.get(k)] for k in expected
+                if k not in VOLATILE and expected[k] != actual.get(k)}
         if diff:
             changed[case] = diff
     if changed:

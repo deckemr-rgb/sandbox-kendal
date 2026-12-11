@@ -1,0 +1,23 @@
+{
+  "version": "ml-panel-gate-v4.0-usulan",
+  "status": "usulan",
+  "agreed_by": null,
+  "keterangan": "Gerbang data panel fasilitas, sejajar dengan gerbang ML v1 di docs/contract-v1.md. Ditetapkan sebelum holdout dibuka; kegagalan berarti jalur aturan dan ModelCard.status = ditolak_data.",
+  "sumber": "PRD-Sandbox-Kendal.md bagian 2.1; design.md bagian 3",
+  "panel": {
+    "min_months": 24,
+    "min_school_years": 3,
+    "min_facilities": 30,
+    "min_folds": 6
+  },
+  "ml_v1_minimum": {
+    "min_observations": 24,
+    "min_train": 12,
+    "min_folds": 6,
+    "min_skill_over_benchmark": 0.05,
+    "target_interval_coverage": 0.8,
+    "min_interval_coverage": 0.65,
+    "source": "docs/contract-v1.md"
+  },
+  "mulai_keluarga_mendalam": "G1: aturan PRD 2.1 menetapkan empat keluarga dari inventaris berkoordinat, kapasitas/proksi dan label penggunaan yang memenuhi panel"
+}

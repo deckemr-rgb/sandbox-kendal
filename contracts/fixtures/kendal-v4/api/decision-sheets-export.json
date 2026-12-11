@@ -1,0 +1,16 @@
+{
+  "operation": "decision-sheets-export",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "ExportResponse",
+  "request": null,
+  "response": {
+    "sheet_id": "lembar-sintetis-1",
+    "revision": 1,
+    "format": "html",
+    "content_type": "text/html; charset=utf-8",
+    "illustrative_banner": "ILUSTRATIF — bukti sintetis atau diestimasi",
+    "body": "<!doctype html><title>Lembar sintetis</title>"
+  }
+}

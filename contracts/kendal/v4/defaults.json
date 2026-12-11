@@ -1,0 +1,243 @@
+{
+  "version": "defaults-v4.0-usulan",
+  "keterangan": "Semua nilai berlabel usulan dengan agreed_by kosong. Nilai tanpa sumber di dokumen spesifikasi berstatus missing_input dan tidak boleh dikarang agen; pemilik menetapkannya di gerbang G1.",
+  "parameters": [
+    {
+      "parameter_id": "theta_operational_vs_investment",
+      "label": "Ambang θ opsi operasional terhadap investasi (urutan 3 lembar)",
+      "unit": "fraksi",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "tau_detour_ratio",
+      "label": "Rasio hambatan τ (waktu jaringan / waktu jarak lurus sebanding)",
+      "unit": "rasio",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "kernel_t0_min",
+      "label": "t0 kernel akses per profil",
+      "unit": "menit",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null,
+      "note": "Per keluarga dan moda"
+    },
+    {
+      "parameter_id": "t_max_min",
+      "label": "t_max per profil",
+      "unit": "menit",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null,
+      "note": "Per keluarga dan moda"
+    },
+    {
+      "parameter_id": "speed_by_road_class",
+      "label": "Kecepatan per kelas jalan",
+      "unit": "km/jam",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null,
+      "note": "Asumsi berlabel sampai dikalibrasi"
+    },
+    {
+      "parameter_id": "tolerance_default",
+      "label": "Toleransi bawaan per indikator utama",
+      "unit": "unit indikator",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null,
+      "note": "Nilai 10 warga dan 2 menit hanya berlaku pada fixture sintetis F-PREF"
+    },
+    {
+      "parameter_id": "vulnerable_group_limit",
+      "label": "Batas dampak kelompok rentan",
+      "unit": "unit indikator",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "visits_per_capita",
+      "label": "Frekuensi kunjungan per kapita",
+      "unit": "kunjungan/tahun",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "cost_per_minute",
+      "label": "Biaya per menit perjalanan",
+      "unit": "IDR/menit",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "slot_to_person_factor",
+      "label": "Faktor konversi slot ke warga unik",
+      "unit": "warga/slot",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "gap_change_rate",
+      "label": "Laju perubahan kesenjangan tanpa proyek",
+      "unit": "poin persen/tahun",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null,
+      "note": "Per keluarga dan zona; tanpa deret waktu nyata consequence_if_delayed = missing_input"
+    },
+    {
+      "parameter_id": "vulnerable_group_weight",
+      "label": "Bobot kelompok rentan pada kebijakan prioritas",
+      "unit": "pengali",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null,
+      "note": "Nilai 2 dan 1 hanya pada fixture sintetis F-PRIO"
+    },
+    {
+      "parameter_id": "support_inventory_geocoded_share",
+      "label": "Syarat naik ke inventaris_tersedia: fasilitas dengan koordinat tervalidasi dan ID stabil",
+      "unit": "fraksi",
+      "value": 0.9,
+      "status": "usulan",
+      "source": "PRD-Sandbox-Kendal.md bagian 3.6",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "support_rule_network_connected_share",
+      "label": "Syarat naik ke perhitungan berbasis aturan: titik terhubung jaringan",
+      "unit": "fraksi",
+      "value": 0.95,
+      "status": "usulan",
+      "source": "PRD-Sandbox-Kendal.md bagian 3.6",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "small_cell_threshold_households",
+      "label": "Ambang sel kecil pada ekspor umum",
+      "unit": "rumah tangga",
+      "value": 5,
+      "status": "usulan",
+      "source": "design.md bagian 9",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "conflation_distance_m",
+      "label": "Jarak maksimum konflasi titik fasilitas",
+      "unit": "meter",
+      "value": 150,
+      "status": "usulan",
+      "source": "design.md bagian 4",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "cross_border_buffer_km",
+      "label": "Penyangga lintas batas untuk jaringan",
+      "unit": "km",
+      "value": 15,
+      "status": "usulan",
+      "source": "design.md bagian 5 langkah 2",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "collector_delay_s",
+      "label": "Jeda antarpermintaan kolektor per domain",
+      "unit": "detik",
+      "value": 2,
+      "status": "usulan",
+      "source": "design.md bagian 4",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "extraction_confidence_threshold",
+      "label": "Ambang keyakinan ekstraksi proposal",
+      "unit": "fraksi",
+      "value": 0.8,
+      "status": "usulan",
+      "source": "requirement.md K09",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "diagnosis_horizon_years",
+      "label": "Horizon konsekuensi bila ditunda",
+      "unit": "tahun",
+      "value": 3,
+      "status": "usulan",
+      "source": "design.md bagian 11",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "k17_data_max_age_months",
+      "label": "K17: umur data maksimum sebelum perlu telaah",
+      "unit": "bulan",
+      "value": 12,
+      "status": "usulan",
+      "source": "requirement.md K17",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "k17_mae_rise_fraction",
+      "label": "K17: kenaikan MAE rolling dari MAE saat rilis yang memicu perlu telaah",
+      "unit": "fraksi",
+      "value": 0.2,
+      "status": "usulan",
+      "source": "requirement.md K17",
+      "reason_code": null,
+      "agreed_by": null
+    },
+    {
+      "parameter_id": "download_retention_days",
+      "label": "Masa simpan DownloadLog",
+      "unit": "hari",
+      "value": null,
+      "status": "missing_input",
+      "source": null,
+      "reason_code": "nilai_belum_ditetapkan_pemilik",
+      "agreed_by": null,
+      "note": "Dapat dikonfigurasi pemilik"
+    }
+  ]
+}

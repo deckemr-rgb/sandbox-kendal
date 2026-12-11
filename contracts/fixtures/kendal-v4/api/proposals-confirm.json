@@ -1,0 +1,21 @@
+{
+  "operation": "proposals-confirm",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": "ProposalConfirmRequest",
+  "response_schema": "ProposalConfirmResponse",
+  "request": {
+    "import_id": "impor-sintetis-1",
+    "confirmed": [
+      {
+        "field": "belanja_konstruksi",
+        "value": "12000000000",
+        "unit": "IDR"
+      }
+    ]
+  },
+  "response": {
+    "draft_ref": "draf-proposal-sintetis-1",
+    "rejected": []
+  }
+}

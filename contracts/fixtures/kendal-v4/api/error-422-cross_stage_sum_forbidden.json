@@ -1,0 +1,16 @@
+{
+  "operation": "error-422-cross_stage_sum_forbidden",
+  "label": "sintetis",
+  "http_status": 422,
+  "request_schema": null,
+  "response_schema": "ErrorEnvelope",
+  "request": null,
+  "response": {
+    "code": "cross_stage_sum_forbidden",
+    "message": "Agregat lintas kanal atau tahap ditolak.",
+    "fields": {
+      "flows": "cross_stage"
+    },
+    "run_id": null
+  }
+}

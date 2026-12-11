@@ -1,0 +1,26 @@
+{
+  "operation": "diagnoses-post",
+  "label": "sintetis",
+  "http_status": 202,
+  "request_schema": "DiagnosisRequest",
+  "response_schema": "RunAccepted",
+  "request": {
+    "snapshot_id": "snap-sintetis-0001",
+    "zone_ids": [
+      "33.24.01.2001"
+    ],
+    "family_ids": [
+      "kesehatan"
+    ],
+    "access_mode": "motor",
+    "rule_version": "aturan-sintetis-1",
+    "policy_version": "policy-sintetis-1",
+    "mode": "demo",
+    "idempotency_key": "kunci-sintetis-1"
+  },
+  "response": {
+    "run_id": "diag-sintetis-1",
+    "status": "queued",
+    "idempotent_replay": false
+  }
+}

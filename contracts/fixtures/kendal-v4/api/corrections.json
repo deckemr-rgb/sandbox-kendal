@@ -1,0 +1,20 @@
+{
+  "operation": "corrections",
+  "label": "sintetis",
+  "http_status": 201,
+  "request_schema": "CorrectionRequest",
+  "response_schema": "CitizenCorrection",
+  "request": {
+    "submitted_via": "fasilitator-sintetis",
+    "subject_ref": "fasilitas:aset-sintetis-1",
+    "text": "Koreksi sintetis"
+  },
+  "response": {
+    "correction_id": "koreksi-sintetis-1",
+    "submitted_via": "fasilitator-sintetis",
+    "subject_ref": "fasilitas:aset-sintetis-1",
+    "status": "diterima",
+    "referenced_in_sheet": null,
+    "at": "2026-12-11T10:00:00+07:00"
+  }
+}

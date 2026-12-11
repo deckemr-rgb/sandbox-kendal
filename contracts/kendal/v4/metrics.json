@@ -1,0 +1,427 @@
+[
+  {
+    "metric_id": "supply_ratio_rj",
+    "label": "Rasio pasokan fasilitas (Rj)",
+    "unit": "unit kapasitas per unit permintaan",
+    "domain": "access",
+    "method_id": "kendal.access.2sfca.v1",
+    "formula": "Rj = Cj / Σi(Di·w(tij)); penyebut nol → null dengan status di luar daerah tangkapan.",
+    "comparator": "Standar sektor yang disetujui atau tanpa-proyek",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Tidak dijumlahkan antarfasilitas; rata-rata berbobot permintaan per zona",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 6
+  },
+  {
+    "metric_id": "access_ai",
+    "label": "Akses potensial zona (Ai)",
+    "unit": "unit kapasitas per kapita",
+    "domain": "access",
+    "method_id": "kendal.access.2sfca.v1",
+    "formula": "Ai = Σj(Rj·w(tij)) atas fasilitas terjangkau.",
+    "comparator": "Target sektor dan kondisi tanpa-proyek",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Rata-rata berbobot penduduk sasaran ke tingkat atas",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 6
+  },
+  {
+    "metric_id": "additional_people_served",
+    "label": "Tambahan warga terlayani",
+    "unit": "warga",
+    "domain": "access",
+    "method_id": "kendal.access.alloc.v1",
+    "formula": "Selisih Σx_ij alokasi dua tahap (dengan proyek − tanpa proyek); slot dikonversi lewat faktor terdokumentasi, bila tidak ada tampilkan slot.",
+    "comparator": "Kondisi tanpa-proyek pada tahun dan zona sama",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Jumlah antarzona yang tidak tumpang tindih",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "travel_time_saving_min",
+    "label": "Penghematan waktu per perjalanan sekali jalan",
+    "unit": "menit",
+    "domain": "access",
+    "method_id": "kendal.access.alloc.v1",
+    "formula": "Selisih rata-rata waktu tempuh terbobot warga terlayani, dengan − tanpa proyek.",
+    "comparator": "Kondisi tanpa-proyek",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Rata-rata berbobot warga terlayani",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 1
+  },
+  {
+    "metric_id": "relocation_households",
+    "label": "Rumah tangga berpotensi direlokasi",
+    "unit": "rumah tangga",
+    "domain": "siting",
+    "method_id": "kendal.siting.affected.v1",
+    "formula": "Agregat AffectedAggregate.households untuk alternatif; sel di bawah ambang ditekan pada ekspor umum.",
+    "comparator": "Alternatif tanpa relokasi",
+    "geo_hierarchy": [
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Jumlah",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "household_travel_saving",
+    "label": "Penghematan biaya perjalanan rumah tangga",
+    "unit": "IDR per tahun",
+    "domain": "flow",
+    "method_id": "kendal.flow.user_saving.v1",
+    "formula": "kunjungan × tarif_hemat; kunjungan = additional_people_served × frekuensi_per_kapita; tarif_hemat = travel_time_saving_min × biaya_per_menit + biaya_langsung. Input manual berlabel asumsi_analis.",
+    "comparator": "Tanpa-proyek dinamis per layanan",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Jumlah per tahun, tidak dijumlahkan dengan jalur pengadaan",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "procurement_contract_local",
+    "label": "Kontrak pengadaan ke penyedia lokal",
+    "unit": "IDR",
+    "domain": "flow",
+    "method_id": "kendal.flow.procurement.v1",
+    "formula": "belanja × porsi_lokal.",
+    "comparator": "Nol arus tambahan tanpa proyek pada demonstrasi; arus yang tetap terjadi pada evaluasi riil",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Jumlah per fase konstruksi; tidak dijumlahkan antartahap",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "supplier_orders_local",
+    "label": "Pesanan penyedia utama ke pemasok lokal",
+    "unit": "IDR",
+    "domain": "flow",
+    "method_id": "kendal.flow.procurement.v1",
+    "formula": "kontrak_lokal × porsi_pemasok_lokal. Porsi 0% → 0, bukan kosong.",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Tidak dijumlahkan antartahap",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "supplier_wages_local",
+    "label": "Upah pekerja pada lapis pemasok lokal",
+    "unit": "IDR",
+    "domain": "flow",
+    "method_id": "kendal.flow.procurement.v1",
+    "formula": "pesanan_pemasok × porsi_upah.",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Tidak dijumlahkan antartahap",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "worker_spending_local",
+    "label": "Belanja keluarga pekerja pada usaha lokal",
+    "unit": "IDR",
+    "domain": "flow",
+    "method_id": "kendal.flow.procurement.v1",
+    "formula": "upah × porsi_belanja_lokal; induk = aliran upah.",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Tidak dijumlahkan antartahap",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "user_saving_local_spending",
+    "label": "Belanja lokal dari penghematan pengguna layanan",
+    "unit": "IDR per tahun",
+    "domain": "flow",
+    "method_id": "kendal.flow.user_saving.v1",
+    "formula": "penghematan × porsi_lokal; induk = aliran penghematan, bukan jalur pengadaan.",
+    "comparator": "Tanpa-proyek dinamis per layanan",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Per tahun operasi",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "facility_support_level",
+    "label": "Tingkat dukungan indikator",
+    "unit": "tingkat 0–3",
+    "domain": "data",
+    "method_id": "kendal.data.support.v1",
+    "formula": "0 belum_tersedia, 1 inventaris_tersedia, 2 aturan, 3 prediksi_lolos_uji; naik hanya bila syarat PRD 3.6 terpenuhi.",
+    "comparator": "Tidak ada",
+    "geo_hierarchy": [
+      "subjenis",
+      "keluarga",
+      "kabupaten"
+    ],
+    "aggregation": "Minimum antarsubjenis pada keluarga",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "consequence_if_delayed",
+    "label": "Konsekuensi bila ditunda",
+    "unit": "poin persen",
+    "domain": "diagnosis",
+    "method_id": "kendal.diagnosis.priority.v1",
+    "formula": "Kesenjangan pada horizon H dikurangi kesenjangan awal bila intervensi ditunda, memakai laju perubahan kesenjangan berlabel asumsi. Tanpa deret waktu: missing_input.",
+    "comparator": "Kondisi tanpa-proyek",
+    "geo_hierarchy": [
+      "desa_kelurahan",
+      "kecamatan",
+      "kabupaten"
+    ],
+    "aggregation": "Tidak dijumlahkan antarzona",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 1
+  },
+  {
+    "metric_id": "leakage_share",
+    "label": "Bagian kebocoran ke luar Kendal",
+    "unit": "fraksi",
+    "domain": "flow",
+    "method_id": "kendal.flow.leakage.v1",
+    "formula": "Nilai belanja terpetakan yang mengalir ke luar Kendal dibagi basis investasi terpetakan; dialokasikan satu kali.",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "kabupaten",
+      "provinsi"
+    ],
+    "aggregation": "Rasio, dihitung ulang dari penyebut dan pembilang",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 4
+  },
+  {
+    "metric_id": "value_added_local",
+    "label": "Nilai tambah lokal",
+    "unit": "IDR",
+    "domain": "regional",
+    "method_id": "kendal.regional.type_i.v1",
+    "formula": "koefisien nilai tambah × output; hasil Kendal diturunkan dari IRIO provinsi dengan asumsi dan berstatus diestimasi.",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "kabupaten"
+    ],
+    "aggregation": "Jumlah antarsektor pada satu fase",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "logistics_cost_change",
+    "label": "Perubahan biaya logistik",
+    "unit": "IDR per tahun",
+    "domain": "regional",
+    "method_id": "kendal.regional.logistics.v1",
+    "formula": "Selisih biaya logistik pengguna jalan/pelabuhan, dengan − tanpa proyek.",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "kabupaten"
+    ],
+    "aggregation": "Jumlah per tahun",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 0
+  },
+  {
+    "metric_id": "mapped_share",
+    "label": "Bagian belanja terpetakan ke sektor",
+    "unit": "fraksi",
+    "domain": "regional",
+    "method_id": "kendal.regional.mapping.v1",
+    "formula": "Belanja yang terpetakan ke sektor IRIO dibagi total belanja memenuhi syarat.",
+    "comparator": "Tidak ada",
+    "geo_hierarchy": [
+      "kabupaten"
+    ],
+    "aggregation": "Rasio",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 4
+  },
+  {
+    "metric_id": "person_years_construction",
+    "label": "Tahun-orang konstruksi",
+    "unit": "tahun-orang",
+    "domain": "regional",
+    "method_id": "kendal.regional.labour.v1",
+    "formula": "belanja terpetakan × koefisien tenaga kerja (masukan berlabel usulan dengan sumbernya; missing_input bila tidak ada).",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "kabupaten"
+    ],
+    "aggregation": "Jumlah per fase konstruksi",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 1
+  },
+  {
+    "metric_id": "fte_operation",
+    "label": "Ekuivalen pekerja operasi",
+    "unit": "FTE per tahun",
+    "domain": "regional",
+    "method_id": "kendal.regional.labour.v1",
+    "formula": "biaya operasi × koefisien tenaga kerja operasi (missing_input bila tidak ada).",
+    "comparator": "Tanpa-proyek",
+    "geo_hierarchy": [
+      "kabupaten"
+    ],
+    "aggregation": "Per tahun operasi",
+    "status_values": [
+      "computed",
+      "illustrative",
+      "missing_input",
+      "not_applicable",
+      "failed"
+    ],
+    "display_decimals": 1
+  }
+]

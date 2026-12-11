@@ -1,0 +1,43 @@
+{
+  "operation": "proposals-import",
+  "label": "sintetis",
+  "http_status": 201,
+  "request_schema": "ProposalImportRequest",
+  "response_schema": "ProposalImportResponse",
+  "request": {
+    "filename": "proposal-sintetis.pdf",
+    "content_type": "application/pdf",
+    "size_bytes": 120000,
+    "use_language_model": false
+  },
+  "response": {
+    "import_id": "impor-sintetis-1",
+    "fields": [
+      {
+        "field": "belanja_konstruksi",
+        "value": "12000000000",
+        "unit": "IDR",
+        "page": 14,
+        "quote": "Rp12,0 miliar (sintetis)",
+        "confidence": 0.95,
+        "needs_confirmation": true,
+        "reason_codes": []
+      },
+      {
+        "field": "kapasitas",
+        "value": null,
+        "unit": null,
+        "page": null,
+        "quote": null,
+        "confidence": 0.4,
+        "needs_confirmation": true,
+        "reason_codes": [
+          "keyakinan_di_bawah_ambang"
+        ]
+      }
+    ],
+    "unconfirmed": [
+      "kapasitas"
+    ]
+  }
+}

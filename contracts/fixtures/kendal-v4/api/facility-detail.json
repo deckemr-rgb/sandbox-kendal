@@ -1,0 +1,86 @@
+{
+  "operation": "facility-detail",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "FacilityDetail",
+  "request": null,
+  "response": {
+    "asset": {
+      "asset_id": "aset-sintetis-1",
+      "snapshot_id": "snap-sintetis-0001",
+      "name": "Fasilitas Sintetis A",
+      "entrance_points": [
+        {
+          "lon": 110.0,
+          "lat": -7.0,
+          "geocode_confidence": 0.9
+        }
+      ],
+      "admin_code": "33.24.01.2001",
+      "observed_status": "asumsi",
+      "geo_status": "di_dalam_batas",
+      "source_ids": [
+        "src-sintetis-1"
+      ]
+    },
+    "services": [
+      {
+        "service_id": "svc-sintetis-1",
+        "asset_id": "aset-sintetis-1",
+        "family_id": "pendidikan",
+        "subtype": "SD (sintetis)",
+        "capacity": {
+          "kind": "kursi",
+          "value": "240",
+          "unit": "kursi",
+          "period": "tahun_ajaran",
+          "effective_from": "2026-07-01",
+          "effective_to": null
+        },
+        "schedule": [
+          {
+            "day": "sen",
+            "open": "07:00",
+            "close": "13:00"
+          }
+        ],
+        "target_groups": [
+          "anak usia sekolah dasar"
+        ],
+        "verified_at": null,
+        "status": "aktif",
+        "reason_codes": [],
+        "source_ids": [
+          "src-sintetis-1"
+        ]
+      },
+      {
+        "service_id": "svc-sintetis-2",
+        "asset_id": "aset-sintetis-1",
+        "family_id": "kebencanaan",
+        "subtype": "tempat evakuasi (sintetis)",
+        "capacity": null,
+        "schedule": null,
+        "target_groups": [],
+        "verified_at": null,
+        "status": "tidak_diketahui",
+        "reason_codes": [
+          "capacity_unknown"
+        ],
+        "source_ids": [
+          "src-sintetis-1"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "source_id": "src-sintetis-1",
+        "title": "Sumber sintetis untuk fixture",
+        "accessed_date": "2026-12-11",
+        "license": "sintetis"
+      }
+    ]
+  },
+  "note": "Satu bangunan, dua layanan (sekolah dan tempat evakuasi); layanan tanpa kapasitas tetap tersimpan."
+}

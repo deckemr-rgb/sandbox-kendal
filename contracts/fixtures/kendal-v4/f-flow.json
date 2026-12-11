@@ -1,0 +1,458 @@
+{
+  "fixture_id": "F-FLOW",
+  "label": "sintetis",
+  "provenance": "dibuat_agen: Decimal, hitung tangan PRD 5.2",
+  "value_format": "decimal_string",
+  "tolerance": {
+    "kind": "exact_decimal"
+  },
+  "entry": "kendal.regional.chain.run_flows(input) -> dict",
+  "procurement_cases": {
+    "A60": {
+      "input": {
+        "spend": "12000000000",
+        "local_share": "0.6",
+        "supplier_share": "0.4",
+        "wage_share": "0.25",
+        "local_spend_share": "0.6",
+        "price_year": "synthetic"
+      },
+      "expected": {
+        "values": {
+          "procurement_contract_local": "7200000000",
+          "supplier_orders_local": "2880000000",
+          "supplier_wages_local": "720000000",
+          "worker_spending_local": "432000000"
+        },
+        "flows": [
+          {
+            "flow_id": "A60-1",
+            "scenario_version_id": "A60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Pemda",
+            "to_geo": "Kendal",
+            "payer": "pemda",
+            "payee": "penyedia-utama",
+            "base_value": "12000000000",
+            "ratio": "0.6",
+            "value": "7200000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A60-2",
+            "parent_flow_id": "A60-1",
+            "scenario_version_id": "A60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-1",
+            "payee": "pemasok-lokal",
+            "base_value": "7200000000",
+            "ratio": "0.4",
+            "value": "2880000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A60-3",
+            "parent_flow_id": "A60-2",
+            "scenario_version_id": "A60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-2",
+            "payee": "pekerja-lokal",
+            "base_value": "2880000000",
+            "ratio": "0.25",
+            "value": "720000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A60-4",
+            "parent_flow_id": "A60-3",
+            "scenario_version_id": "A60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-3",
+            "payee": "usaha-lokal",
+            "base_value": "720000000",
+            "ratio": "0.6",
+            "value": "432000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          }
+        ]
+      }
+    },
+    "A40": {
+      "input": {
+        "spend": "12000000000",
+        "local_share": "0.4",
+        "supplier_share": "0.4",
+        "wage_share": "0.25",
+        "local_spend_share": "0.6",
+        "price_year": "synthetic"
+      },
+      "expected": {
+        "values": {
+          "procurement_contract_local": "4800000000",
+          "supplier_orders_local": "1920000000",
+          "supplier_wages_local": "480000000",
+          "worker_spending_local": "288000000"
+        },
+        "flows": [
+          {
+            "flow_id": "A40-1",
+            "scenario_version_id": "A40",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Pemda",
+            "to_geo": "Kendal",
+            "payer": "pemda",
+            "payee": "penyedia-utama",
+            "base_value": "12000000000",
+            "ratio": "0.4",
+            "value": "4800000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A40-2",
+            "parent_flow_id": "A40-1",
+            "scenario_version_id": "A40",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-1",
+            "payee": "pemasok-lokal",
+            "base_value": "4800000000",
+            "ratio": "0.4",
+            "value": "1920000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A40-3",
+            "parent_flow_id": "A40-2",
+            "scenario_version_id": "A40",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-2",
+            "payee": "pekerja-lokal",
+            "base_value": "1920000000",
+            "ratio": "0.25",
+            "value": "480000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A40-4",
+            "parent_flow_id": "A40-3",
+            "scenario_version_id": "A40",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-3",
+            "payee": "usaha-lokal",
+            "base_value": "480000000",
+            "ratio": "0.6",
+            "value": "288000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          }
+        ]
+      }
+    },
+    "A80": {
+      "input": {
+        "spend": "12000000000",
+        "local_share": "0.8",
+        "supplier_share": "0.4",
+        "wage_share": "0.25",
+        "local_spend_share": "0.6",
+        "price_year": "synthetic"
+      },
+      "expected": {
+        "values": {
+          "procurement_contract_local": "9600000000",
+          "supplier_orders_local": "3840000000",
+          "supplier_wages_local": "960000000",
+          "worker_spending_local": "576000000"
+        },
+        "flows": [
+          {
+            "flow_id": "A80-1",
+            "scenario_version_id": "A80",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Pemda",
+            "to_geo": "Kendal",
+            "payer": "pemda",
+            "payee": "penyedia-utama",
+            "base_value": "12000000000",
+            "ratio": "0.8",
+            "value": "9600000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A80-2",
+            "parent_flow_id": "A80-1",
+            "scenario_version_id": "A80",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-1",
+            "payee": "pemasok-lokal",
+            "base_value": "9600000000",
+            "ratio": "0.4",
+            "value": "3840000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A80-3",
+            "parent_flow_id": "A80-2",
+            "scenario_version_id": "A80",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-2",
+            "payee": "pekerja-lokal",
+            "base_value": "3840000000",
+            "ratio": "0.25",
+            "value": "960000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A80-4",
+            "parent_flow_id": "A80-3",
+            "scenario_version_id": "A80",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-3",
+            "payee": "usaha-lokal",
+            "base_value": "960000000",
+            "ratio": "0.6",
+            "value": "576000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          }
+        ]
+      }
+    },
+    "B60": {
+      "input": {
+        "spend": "12400000000",
+        "local_share": "0.6",
+        "supplier_share": "0.4",
+        "wage_share": "0.25",
+        "local_spend_share": "0.6",
+        "price_year": "synthetic"
+      },
+      "expected": {
+        "values": {
+          "procurement_contract_local": "7440000000",
+          "supplier_orders_local": "2976000000",
+          "supplier_wages_local": "744000000",
+          "worker_spending_local": "446400000"
+        },
+        "flows": [
+          {
+            "flow_id": "B60-1",
+            "scenario_version_id": "B60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Pemda",
+            "to_geo": "Kendal",
+            "payer": "pemda",
+            "payee": "penyedia-utama",
+            "base_value": "12400000000",
+            "ratio": "0.6",
+            "value": "7440000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "B60-2",
+            "parent_flow_id": "B60-1",
+            "scenario_version_id": "B60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-1",
+            "payee": "pemasok-lokal",
+            "base_value": "7440000000",
+            "ratio": "0.4",
+            "value": "2976000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "B60-3",
+            "parent_flow_id": "B60-2",
+            "scenario_version_id": "B60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-2",
+            "payee": "pekerja-lokal",
+            "base_value": "2976000000",
+            "ratio": "0.25",
+            "value": "744000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "B60-4",
+            "parent_flow_id": "B60-3",
+            "scenario_version_id": "B60",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-3",
+            "payee": "usaha-lokal",
+            "base_value": "744000000",
+            "ratio": "0.6",
+            "value": "446400000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          }
+        ]
+      }
+    },
+    "A60_porsi_pemasok_0": {
+      "input": {
+        "spend": "12000000000",
+        "local_share": "0.6",
+        "supplier_share": "0",
+        "wage_share": "0.25",
+        "local_spend_share": "0.6"
+      },
+      "expected": {
+        "values": {
+          "procurement_contract_local": "7200000000",
+          "supplier_orders_local": "0",
+          "supplier_wages_local": "0",
+          "worker_spending_local": "0"
+        },
+        "flows": [
+          {
+            "flow_id": "A60-pemasok0-1",
+            "scenario_version_id": "A60-pemasok0",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Pemda",
+            "to_geo": "Kendal",
+            "payer": "pemda",
+            "payee": "penyedia-utama",
+            "base_value": "12000000000",
+            "ratio": "0.6",
+            "value": "7200000000",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A60-pemasok0-2",
+            "parent_flow_id": "A60-pemasok0-1",
+            "scenario_version_id": "A60-pemasok0",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-1",
+            "payee": "pemasok-lokal",
+            "base_value": "7200000000",
+            "ratio": "0",
+            "value": "0",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A60-pemasok0-3",
+            "parent_flow_id": "A60-pemasok0-2",
+            "scenario_version_id": "A60-pemasok0",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-2",
+            "payee": "pekerja-lokal",
+            "base_value": "0",
+            "ratio": "0.25",
+            "value": "0",
+            "period": "konstruksi",
+            "evidence_ids": []
+          },
+          {
+            "flow_id": "A60-pemasok0-4",
+            "parent_flow_id": "A60-pemasok0-3",
+            "scenario_version_id": "A60-pemasok0",
+            "phase_id": "konstruksi",
+            "channel": "procurement",
+            "from_geo": "Kendal",
+            "to_geo": "Kendal",
+            "payer": "pelaku-3",
+            "payee": "usaha-lokal",
+            "base_value": "0",
+            "ratio": "0.6",
+            "value": "0",
+            "period": "konstruksi",
+            "evidence_ids": []
+          }
+        ],
+        "note": "aliran hilir bernilai nol (string \"0\"), bukan kosong dan bukan null"
+      }
+    }
+  },
+  "rules": [
+    "child.base_value == parent.value",
+    "agregat lintas kanal atau tahap ditolak 422 cross_stage_sum_forbidden",
+    "porsi 0% memberi \"0\" pada seluruh aliran hilir"
+  ],
+  "service_use_path": {
+    "input": {
+      "visits_per_year": "3000",
+      "saving_per_visit": "6000",
+      "volume_range": [
+        "0.8",
+        "1.2"
+      ],
+      "local_share": "0.5",
+      "alt_saving_per_visit": "8000"
+    },
+    "expected": {
+      "saving_per_year": "18000000",
+      "saving_range_low": "14400000",
+      "saving_range_high": "21600000",
+      "local_spend_per_year": "9000000",
+      "saving_per_year_at_tarif_8000": "24000000",
+      "range_kind": "sensitivity",
+      "independent_of_procurement_path": true
+    }
+  },
+  "diagnosis_derived": {
+    "formula": "kunjungan = additional_people_served × visits_per_capita; tarif_hemat = travel_time_saving_min × cost_per_minute + direct_cost",
+    "manual_input_label": "asumsi_analis",
+    "manual_input_allowed_for_site_comparison": false
+  }
+}

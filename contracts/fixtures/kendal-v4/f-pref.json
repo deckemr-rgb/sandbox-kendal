@@ -1,0 +1,400 @@
+{
+  "fixture_id": "F-PREF",
+  "label": "sintetis",
+  "provenance": "dibuat_agen: urutan aturan design.md bagian 5 langkah 7, konsistensi internal",
+  "entry": "kendal.siting.prefer(input) -> PreferenceResult",
+  "tolerance": {
+    "kind": "exact"
+  },
+  "result_schema": "PreferenceResult",
+  "cases": [
+    {
+      "case": 1,
+      "note": "contoh sintetis, syarat kelompok terpenuhi",
+      "input": {
+        "tolerance_set": {
+          "set_id": "tol-sintetis-1",
+          "version": "1",
+          "items": [
+            {
+              "indicator_id": "additional_people_served",
+              "tolerance": 10,
+              "unit": "warga"
+            },
+            {
+              "indicator_id": "travel_time_saving_min",
+              "tolerance": 2,
+              "unit": "menit"
+            }
+          ],
+          "group_limits": [
+            {
+              "group_id": "kelompok_rentan",
+              "limit": 0,
+              "unit": "fraksi"
+            }
+          ],
+          "agreed_by": "fixture-sintetis",
+          "agreed_at": "2026-12-11",
+          "label": "disepakati"
+        },
+        "delta": {
+          "additional_people_served": {
+            "lo": 6,
+            "hi": 6
+          },
+          "travel_time_saving_min": {
+            "lo": 1,
+            "hi": 1
+          }
+        },
+        "a_feasible": true,
+        "b_feasible": true,
+        "group_impact_known": true,
+        "a_violates_group_limit": false,
+        "b_violates_group_limit": false,
+        "b_candidates_empty": false,
+        "relocation_households_b": 0
+      },
+      "expected": {
+        "result": "DAHULUKAN_A",
+        "a_shown": true,
+        "b_shown": true,
+        "label": null
+      }
+    },
+    {
+      "case": 2,
+      "note": "selisih tepat di batas dinilai dalam toleransi",
+      "input": {
+        "tolerance_set": {
+          "set_id": "tol-sintetis-1",
+          "version": "1",
+          "items": [
+            {
+              "indicator_id": "additional_people_served",
+              "tolerance": 10,
+              "unit": "warga"
+            },
+            {
+              "indicator_id": "travel_time_saving_min",
+              "tolerance": 2,
+              "unit": "menit"
+            }
+          ],
+          "group_limits": [
+            {
+              "group_id": "kelompok_rentan",
+              "limit": 0,
+              "unit": "fraksi"
+            }
+          ],
+          "agreed_by": "fixture-sintetis",
+          "agreed_at": "2026-12-11",
+          "label": "disepakati"
+        },
+        "delta": {
+          "additional_people_served": {
+            "lo": 10,
+            "hi": 10
+          },
+          "travel_time_saving_min": {
+            "lo": 2,
+            "hi": 2
+          }
+        },
+        "a_feasible": true,
+        "b_feasible": true,
+        "group_impact_known": true,
+        "a_violates_group_limit": false,
+        "b_violates_group_limit": false,
+        "b_candidates_empty": false,
+        "relocation_households_b": 0
+      },
+      "expected": {
+        "result": "DAHULUKAN_A",
+        "a_shown": true,
+        "b_shown": true,
+        "label": null
+      }
+    },
+    {
+      "case": 3,
+      "note": "rentang melintasi batas",
+      "input": {
+        "tolerance_set": {
+          "set_id": "tol-sintetis-1",
+          "version": "1",
+          "items": [
+            {
+              "indicator_id": "additional_people_served",
+              "tolerance": 10,
+              "unit": "warga"
+            },
+            {
+              "indicator_id": "travel_time_saving_min",
+              "tolerance": 2,
+              "unit": "menit"
+            }
+          ],
+          "group_limits": [
+            {
+              "group_id": "kelompok_rentan",
+              "limit": 0,
+              "unit": "fraksi"
+            }
+          ],
+          "agreed_by": "fixture-sintetis",
+          "agreed_at": "2026-12-11",
+          "label": "disepakati"
+        },
+        "delta": {
+          "additional_people_served": {
+            "lo": 4,
+            "hi": 14
+          },
+          "travel_time_saving_min": {
+            "lo": 1,
+            "hi": 1
+          }
+        },
+        "a_feasible": true,
+        "b_feasible": true,
+        "group_impact_known": true,
+        "a_violates_group_limit": false,
+        "b_violates_group_limit": false,
+        "b_candidates_empty": false,
+        "relocation_households_b": 0
+      },
+      "expected": {
+        "result": "TELAAH",
+        "a_shown": true,
+        "b_shown": true,
+        "label": null
+      }
+    },
+    {
+      "case": 4,
+      "note": "A melanggar batas kelompok rentan",
+      "input": {
+        "tolerance_set": {
+          "set_id": "tol-sintetis-1",
+          "version": "1",
+          "items": [
+            {
+              "indicator_id": "additional_people_served",
+              "tolerance": 10,
+              "unit": "warga"
+            },
+            {
+              "indicator_id": "travel_time_saving_min",
+              "tolerance": 2,
+              "unit": "menit"
+            }
+          ],
+          "group_limits": [
+            {
+              "group_id": "kelompok_rentan",
+              "limit": 0,
+              "unit": "fraksi"
+            }
+          ],
+          "agreed_by": "fixture-sintetis",
+          "agreed_at": "2026-12-11",
+          "label": "disepakati"
+        },
+        "delta": {
+          "additional_people_served": {
+            "lo": 6,
+            "hi": 6
+          },
+          "travel_time_saving_min": {
+            "lo": 1,
+            "hi": 1
+          }
+        },
+        "a_feasible": true,
+        "b_feasible": true,
+        "group_impact_known": true,
+        "a_violates_group_limit": true,
+        "b_violates_group_limit": false,
+        "b_candidates_empty": false,
+        "relocation_households_b": 0
+      },
+      "expected": {
+        "result": "TELAAH",
+        "a_shown": true,
+        "b_shown": true,
+        "label": null
+      }
+    },
+    {
+      "case": 5,
+      "note": "dampak kelompok belum diketahui",
+      "input": {
+        "tolerance_set": {
+          "set_id": "tol-sintetis-1",
+          "version": "1",
+          "items": [
+            {
+              "indicator_id": "additional_people_served",
+              "tolerance": 10,
+              "unit": "warga"
+            },
+            {
+              "indicator_id": "travel_time_saving_min",
+              "tolerance": 2,
+              "unit": "menit"
+            }
+          ],
+          "group_limits": [
+            {
+              "group_id": "kelompok_rentan",
+              "limit": 0,
+              "unit": "fraksi"
+            }
+          ],
+          "agreed_by": "fixture-sintetis",
+          "agreed_at": "2026-12-11",
+          "label": "disepakati"
+        },
+        "delta": {
+          "additional_people_served": {
+            "lo": 6,
+            "hi": 6
+          },
+          "travel_time_saving_min": {
+            "lo": 1,
+            "hi": 1
+          }
+        },
+        "a_feasible": true,
+        "b_feasible": true,
+        "group_impact_known": false,
+        "a_violates_group_limit": false,
+        "b_violates_group_limit": false,
+        "b_candidates_empty": false,
+        "relocation_households_b": 0
+      },
+      "expected": {
+        "result": "TELAAH",
+        "a_shown": true,
+        "b_shown": true,
+        "label": null
+      }
+    },
+    {
+      "case": 6,
+      "note": "selisih besar dengan 18 rumah tangga relokasi",
+      "input": {
+        "tolerance_set": {
+          "set_id": "tol-sintetis-1",
+          "version": "1",
+          "items": [
+            {
+              "indicator_id": "additional_people_served",
+              "tolerance": 10,
+              "unit": "warga"
+            },
+            {
+              "indicator_id": "travel_time_saving_min",
+              "tolerance": 2,
+              "unit": "menit"
+            }
+          ],
+          "group_limits": [
+            {
+              "group_id": "kelompok_rentan",
+              "limit": 0,
+              "unit": "fraksi"
+            }
+          ],
+          "agreed_by": "fixture-sintetis",
+          "agreed_at": "2026-12-11",
+          "label": "disepakati"
+        },
+        "delta": {
+          "additional_people_served": {
+            "lo": 40,
+            "hi": 40
+          },
+          "travel_time_saving_min": {
+            "lo": 5,
+            "hi": 5
+          }
+        },
+        "a_feasible": true,
+        "b_feasible": true,
+        "group_impact_known": true,
+        "a_violates_group_limit": false,
+        "b_violates_group_limit": false,
+        "b_candidates_empty": false,
+        "relocation_households_b": 18
+      },
+      "expected": {
+        "result": "TAMPILKAN_KEDUANYA",
+        "a_shown": true,
+        "b_shown": true,
+        "label": null,
+        "social_burden": {
+          "households": 18
+        }
+      }
+    },
+    {
+      "case": 7,
+      "note": "kelompok kandidat B kosong",
+      "input": {
+        "tolerance_set": {
+          "set_id": "tol-sintetis-1",
+          "version": "1",
+          "items": [
+            {
+              "indicator_id": "additional_people_served",
+              "tolerance": 10,
+              "unit": "warga"
+            },
+            {
+              "indicator_id": "travel_time_saving_min",
+              "tolerance": 2,
+              "unit": "menit"
+            }
+          ],
+          "group_limits": [
+            {
+              "group_id": "kelompok_rentan",
+              "limit": 0,
+              "unit": "fraksi"
+            }
+          ],
+          "agreed_by": "fixture-sintetis",
+          "agreed_at": "2026-12-11",
+          "label": "disepakati"
+        },
+        "delta": {
+          "additional_people_served": {
+            "lo": 0,
+            "hi": 0
+          },
+          "travel_time_saving_min": {
+            "lo": 0,
+            "hi": 0
+          }
+        },
+        "a_feasible": true,
+        "b_feasible": true,
+        "group_impact_known": true,
+        "a_violates_group_limit": false,
+        "b_violates_group_limit": false,
+        "b_candidates_empty": true,
+        "relocation_households_b": 0
+      },
+      "expected": {
+        "result": "A_TUNGGAL",
+        "a_shown": true,
+        "b_shown": true,
+        "label": null
+      }
+    }
+  ]
+}

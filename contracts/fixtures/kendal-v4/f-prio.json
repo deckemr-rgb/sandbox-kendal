@@ -1,0 +1,182 @@
+{
+  "fixture_id": "F-PRIO",
+  "label": "sintetis",
+  "provenance": "dibuat_agen: hitung tangan",
+  "entry": "kendal.diagnosis.prioritize(input) -> dict",
+  "tolerance": {
+    "kind": "exact"
+  },
+  "horizon_years": 3,
+  "cases": [
+    {
+      "case": "kebijakan_v1_bobot_rentan_2",
+      "policy_version": "policy-sintetis-1",
+      "input": {
+        "zones": [
+          {
+            "zone_id": "Z1",
+            "gap_pp": 30,
+            "rate_pp_per_year": 2,
+            "weight": 1,
+            "score": 30,
+            "consequence_if_delayed": 6
+          },
+          {
+            "zone_id": "Z2",
+            "gap_pp": 20,
+            "rate_pp_per_year": 0,
+            "weight": 1,
+            "score": 20,
+            "consequence_if_delayed": 0
+          },
+          {
+            "zone_id": "Z3",
+            "gap_pp": 12,
+            "rate_pp_per_year": -1,
+            "weight": 2,
+            "score": 24,
+            "consequence_if_delayed": -3
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          "Z1",
+          "Z3",
+          "Z2"
+        ],
+        "scores": {
+          "Z1": 30,
+          "Z2": 20,
+          "Z3": 24
+        },
+        "consequence_if_delayed": {
+          "Z1": {
+            "value": 6,
+            "status": "computed"
+          },
+          "Z2": {
+            "value": 0,
+            "status": "computed"
+          },
+          "Z3": {
+            "value": -3,
+            "status": "computed"
+          }
+        }
+      }
+    },
+    {
+      "case": "kebijakan_v2_bobot_rentan_1",
+      "policy_version": "policy-sintetis-2",
+      "input": {
+        "zones": [
+          {
+            "zone_id": "Z1",
+            "gap_pp": 30,
+            "rate_pp_per_year": 2,
+            "weight": 1,
+            "score": 30,
+            "consequence_if_delayed": 6
+          },
+          {
+            "zone_id": "Z2",
+            "gap_pp": 20,
+            "rate_pp_per_year": 0,
+            "weight": 1,
+            "score": 20,
+            "consequence_if_delayed": 0
+          },
+          {
+            "zone_id": "Z3",
+            "gap_pp": 12,
+            "rate_pp_per_year": -1,
+            "weight": 1,
+            "score": 12,
+            "consequence_if_delayed": -3
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          "Z1",
+          "Z2",
+          "Z3"
+        ],
+        "scores": {
+          "Z1": 30,
+          "Z2": 20,
+          "Z3": 12
+        },
+        "note": "perubahan bobot = versi kebijakan baru dan urutan berubah"
+      }
+    },
+    {
+      "case": "imbang_diputus_konsekuensi",
+      "policy_version": "policy-sintetis-3",
+      "input": {
+        "zones": [
+          {
+            "zone_id": "Z1",
+            "gap_pp": 30,
+            "rate_pp_per_year": 2,
+            "weight": 1,
+            "score": 30,
+            "consequence_if_delayed": 6
+          },
+          {
+            "zone_id": "Z2",
+            "gap_pp": 20,
+            "rate_pp_per_year": 0,
+            "weight": 1.5,
+            "score": 30.0,
+            "consequence_if_delayed": 0
+          },
+          {
+            "zone_id": "Z3",
+            "gap_pp": 12,
+            "rate_pp_per_year": -1,
+            "weight": 2,
+            "score": 24,
+            "consequence_if_delayed": -3
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          "Z1",
+          "Z2",
+          "Z3"
+        ],
+        "tie": [
+          "Z1",
+          "Z2"
+        ],
+        "tie_broken_by": "consequence_if_delayed terbesar"
+      }
+    },
+    {
+      "case": "tanpa_deret_waktu",
+      "policy_version": "policy-sintetis-1",
+      "input": {
+        "zones": [
+          {
+            "zone_id": "Z4",
+            "gap_pp": 10,
+            "rate_pp_per_year": null,
+            "weight": 1
+          }
+        ]
+      },
+      "expected": {
+        "consequence_if_delayed": {
+          "Z4": {
+            "value": null,
+            "status": "missing_input"
+          }
+        },
+        "note": "tidak dikarang"
+      }
+    }
+  ]
+}

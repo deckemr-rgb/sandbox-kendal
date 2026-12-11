@@ -1,0 +1,98 @@
+{
+  "fixture_id": "F-ACC",
+  "label": "sintetis",
+  "provenance": "dibuat_agen: hitung tangan dengan Fraction, uji konsistensi internal, bukan validasi",
+  "value_format": "fraction",
+  "tolerance": {
+    "kind": "fraction_exact",
+    "abs": "1e-9",
+    "note": "Bandingkan dengan Fraction; 6 desimal hanya untuk dibaca manusia."
+  },
+  "entry": "kendal.access.two_step(input) -> dict",
+  "input": {
+    "zones": [
+      {
+        "zone_id": "Z1",
+        "demand": "100"
+      },
+      {
+        "zone_id": "Z2",
+        "demand": "100"
+      }
+    ],
+    "facilities": [
+      {
+        "facility_id": "F1",
+        "capacity": "60"
+      },
+      {
+        "facility_id": "F2",
+        "capacity": "40"
+      }
+    ],
+    "weights": {
+      "Z1": {
+        "F1": "1",
+        "F2": "1/2"
+      },
+      "Z2": {
+        "F1": "1/2",
+        "F2": "1"
+      }
+    }
+  },
+  "expected": {
+    "R": {
+      "F1": "2/5",
+      "F2": "4/15"
+    },
+    "A": {
+      "Z1": "8/15",
+      "Z2": "7/15"
+    },
+    "sum_demand_times_access": "100",
+    "total_capacity": "100",
+    "human_readable_6dp": {
+      "R": {
+        "F1": "0.400000",
+        "F2": "0.266667"
+      },
+      "A": {
+        "Z1": "0.533333",
+        "Z2": "0.466667"
+      }
+    }
+  },
+  "edge_cases": [
+    {
+      "case": "penyebut_nol",
+      "input_change": "semua bobot ke F2 = 0",
+      "expected": {
+        "R": {
+          "F2": null
+        },
+        "status": "di_luar_daerah_tangkapan"
+      }
+    },
+    {
+      "case": "kapasitas_nol",
+      "input_change": "C(F1) = 0",
+      "expected": {
+        "R": {
+          "F1": "0"
+        },
+        "note": "nol terukur, bukan kosong"
+      }
+    },
+    {
+      "case": "zona_tak_terhubung",
+      "input_change": "semua bobot Z2 = 0 karena unreachable",
+      "expected": {
+        "A": {
+          "Z2": "0"
+        },
+        "zone_status": "unreachable"
+      }
+    }
+  ]
+}

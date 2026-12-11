@@ -1,0 +1,614 @@
+{
+  "fixture_id": "F-SHEET",
+  "label": "sintetis",
+  "provenance": "dibuat_agen: aturan design.md bagian 5 langkah 11; kelas bukti pada kasus 1-10 dan 12 adalah masukan uji aturan, bukan klaim data nyata",
+  "entry": "kendal.decision.decide_status(input) -> dict",
+  "tolerance": {
+    "kind": "exact"
+  },
+  "rule_order": [
+    "0 tunda (dampak rentan terverifikasi melampaui batas atau manfaat dalam toleransi; hanya bukti non-sintetis)",
+    "1 verifikasi_lapangan (bukti penentu belum terverifikasi atau sintetis/diestimasi)",
+    "2 lanjut_studi_kelayakan",
+    "3 ubah_usulan (opsi operasional >= θ pada biaya lebih rendah, atau pagu kurang)",
+    "4 pertimbangkan_penganggaran",
+    "5 verifikasi_lapangan aturan_tidak_mencakup"
+  ],
+  "cases": [
+    {
+      "case": "1_lengkap",
+      "note": "bukti penentu lengkap (kelas bukti = masukan uji aturan)",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "pertimbangkan_penganggaran",
+        "rule_row": 4,
+        "mode": "keputusan",
+        "blockers": [],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "2_kapasitas_kosong",
+      "note": "kapasitas terverifikasi dikosongkan",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "tidak_ada",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "verifikasi_lapangan",
+        "rule_row": 1,
+        "mode": "keputusan",
+        "blockers": [
+          "capacity"
+        ],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "3_biaya_operasi_hilang",
+      "note": "biaya operasi dihapus: tetap ada langkah aman",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "tidak_ada",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "verifikasi_lapangan",
+        "rule_row": 1,
+        "mode": "keputusan",
+        "blockers": [
+          "opex"
+        ],
+        "safe_next_steps_nonempty": true,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "4_hunian_belum_terverifikasi",
+      "note": "relokasi dan semua hunian perlu_verifikasi: tak menyatakan layak",
+      "input": {
+        "relocation": true,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "belum_terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "verifikasi_lapangan",
+        "rule_row": 1,
+        "mode": "keputusan",
+        "blockers": [
+          "housing"
+        ],
+        "safe_next_steps_nonempty": true,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "5_pagu_kurang",
+      "note": "pagu lebih kecil dari biaya",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "9000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "ubah_usulan",
+        "rule_row": 3,
+        "mode": "keputusan",
+        "blockers": [],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "6_rute_rentan_belum_terverifikasi",
+      "note": "rute kelompok rentan belum terverifikasi",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "belum_terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "verifikasi_lapangan",
+        "rule_row": 1,
+        "mode": "keputusan",
+        "blockers": [
+          "vulnerable_route"
+        ],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "7_dampak_rentan_melampaui",
+      "note": "dampak kelompok rentan terverifikasi melampaui batas",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "exceeds_verified",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "tunda",
+        "rule_row": 0,
+        "mode": "keputusan",
+        "blockers": [],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "8_manfaat_dalam_toleransi",
+      "note": "selisih manfaat terhadap tanpa-proyek di dalam toleransi",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": false,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "tunda",
+        "rule_row": 0,
+        "mode": "keputusan",
+        "blockers": [],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "9_aturan_tidak_mencakup",
+      "note": "bukti lengkap tetapi dampak kelompok rentan tidak diketahui: tak ada baris cocok",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "unknown",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "verifikasi_lapangan",
+        "rule_row": 5,
+        "mode": "keputusan",
+        "blockers": [],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true,
+        "reason_code": "aturan_tidak_mencakup"
+      }
+    },
+    {
+      "case": "10_kelayakan_finansial_belum",
+      "note": "bukti lengkap, financial_feasibility = missing_input",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "missing_input",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "lanjut_studi_kelayakan",
+        "rule_row": 2,
+        "mode": "keputusan",
+        "blockers": [],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "11_bukti_sintetis",
+      "note": "satu bukti penentu sintetis: illustrative, status paling jauh verifikasi_lapangan",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "synthetic"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": null,
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "verifikasi_lapangan",
+        "rule_row": 1,
+        "mode": "illustrative",
+        "blockers": [
+          "capacity"
+        ],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    },
+    {
+      "case": "12_opsi_operasional_unggul",
+      "note": "opsi operasional memberi >= θ manfaat dengan biaya lebih rendah",
+      "input": {
+        "relocation": false,
+        "evidence": {
+          "capacity": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "land_status": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "housing": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "opex": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "budget": {
+            "status": "terverifikasi",
+            "class": "observation"
+          },
+          "vulnerable_route": {
+            "status": "terverifikasi",
+            "class": "observation"
+          }
+        },
+        "cost": "12000000000",
+        "budget_ceiling": "15000000000",
+        "financial_feasibility": "computed",
+        "vulnerable_impact": "within_limit",
+        "benefit_beyond_tolerance": true,
+        "operational_option": {
+          "benefit_ratio": 0.9,
+          "cost_lower": true
+        },
+        "theta": 0.8
+      },
+      "expected": {
+        "status": "ubah_usulan",
+        "rule_row": 3,
+        "mode": "keputusan",
+        "blockers": [],
+        "safe_next_steps_nonempty": false,
+        "status_basis_nonempty": true
+      }
+    }
+  ],
+  "pair_explanation": {
+    "from": "1_lengkap",
+    "to": "2_kapasitas_kosong",
+    "expected_status_basis_mentions": "capacity"
+  }
+}

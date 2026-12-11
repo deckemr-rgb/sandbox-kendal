@@ -1,0 +1,119 @@
+{
+  "fixture_id": "F-PORT",
+  "label": "sintetis",
+  "provenance": "dibuat_agen: peringkat rasio dan enumerasi seluruh kombinasi",
+  "entry": "kendal.regional.combinations.rank_package(input) -> dict",
+  "tolerance": {
+    "kind": "exact"
+  },
+  "ceiling_bn_idr": 9,
+  "cases": [
+    {
+      "case": "dasar",
+      "input": {
+        "ceiling": 9,
+        "projects": [
+          {
+            "id": "P1",
+            "cost": 6,
+            "benefit": 54
+          },
+          {
+            "id": "P2",
+            "cost": 5,
+            "benefit": 40
+          },
+          {
+            "id": "P3",
+            "cost": 4,
+            "benefit": 31
+          },
+          {
+            "id": "P4",
+            "cost": 3,
+            "benefit": 15
+          }
+        ]
+      },
+      "expected": {
+        "unit_ratio": {
+          "P1": "9",
+          "P2": "8",
+          "P3": "31/4",
+          "P4": "5"
+        },
+        "unit_order": [
+          "P1",
+          "P2",
+          "P3",
+          "P4"
+        ],
+        "greedy_chosen": [
+          "P1",
+          "P4"
+        ],
+        "greedy_cost": 9,
+        "greedy_benefit": "69",
+        "optimal_chosen": [
+          "P2",
+          "P3"
+        ],
+        "optimal_cost": 9,
+        "optimal_benefit": "71",
+        "unit_ranking_suboptimal_for_package": true
+      }
+    },
+    {
+      "case": "permintaan_p1_turun_30_persen",
+      "input": {
+        "ceiling": 9,
+        "projects": [
+          {
+            "id": "P1",
+            "cost": 6,
+            "benefit": "37.8"
+          },
+          {
+            "id": "P2",
+            "cost": 5,
+            "benefit": "40"
+          },
+          {
+            "id": "P3",
+            "cost": 4,
+            "benefit": "31"
+          },
+          {
+            "id": "P4",
+            "cost": 3,
+            "benefit": "15"
+          }
+        ]
+      },
+      "expected": {
+        "unit_ratio": {
+          "P1": "63/10",
+          "P2": "8",
+          "P3": "31/4",
+          "P4": "5"
+        },
+        "unit_order": [
+          "P2",
+          "P3",
+          "P1",
+          "P4"
+        ],
+        "order_changed_vs_dasar": true,
+        "greedy_chosen": [
+          "P2",
+          "P3"
+        ],
+        "optimal_chosen": [
+          "P2",
+          "P3"
+        ],
+        "optimal_benefit": "71"
+      }
+    }
+  ]
+}

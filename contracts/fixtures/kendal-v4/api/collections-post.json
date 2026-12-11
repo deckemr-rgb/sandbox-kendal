@@ -1,0 +1,16 @@
+{
+  "operation": "collections-post",
+  "label": "sintetis",
+  "http_status": 202,
+  "request_schema": "CollectionRequest",
+  "response_schema": "RunAccepted",
+  "request": {
+    "group": "fasilitas",
+    "period": null
+  },
+  "response": {
+    "run_id": "koleksi-sintetis-1",
+    "status": "queued",
+    "idempotent_replay": false
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "operation": "error-409-revision_conflict",
+  "label": "sintetis",
+  "http_status": 409,
+  "request_schema": null,
+  "response_schema": "ErrorEnvelope",
+  "request": null,
+  "response": {
+    "code": "revision_conflict",
+    "message": "Revisi lembar sudah berubah.",
+    "fields": {
+      "expected_revision": "stale"
+    },
+    "run_id": null
+  }
+}

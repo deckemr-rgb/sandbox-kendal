@@ -1,0 +1,31 @@
+{
+  "operation": "facilities",
+  "label": "sintetis",
+  "http_status": 200,
+  "request_schema": null,
+  "response_schema": "FacilitiesResponse",
+  "request": null,
+  "response": {
+    "items": [
+      {
+        "asset_id": "aset-sintetis-1",
+        "snapshot_id": "snap-sintetis-0001",
+        "name": "Fasilitas Sintetis A",
+        "entrance_points": [
+          {
+            "lon": 110.0,
+            "lat": -7.0,
+            "geocode_confidence": 0.9
+          }
+        ],
+        "admin_code": "33.24.01.2001",
+        "observed_status": "asumsi",
+        "geo_status": "di_dalam_batas",
+        "source_ids": [
+          "src-sintetis-1"
+        ]
+      }
+    ],
+    "total": 1
+  }
+}
