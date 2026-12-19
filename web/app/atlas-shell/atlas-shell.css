@@ -169,6 +169,7 @@ html:has(.atlas-sandbox) { font-size: 16px; }
 }
 
 .atlas-sandbox .grup-menu a[aria-current="page"] { border-color: var(--amber); font-weight: 650; }
+.atlas-sandbox .studio-nav :focus-visible { outline-color: #fff; }
 .atlas-sandbox .sidebar :focus-visible,
 .atlas-sandbox .drawer :focus-visible { outline-color: var(--gold); }
 
@@ -317,11 +318,21 @@ html:has(.atlas-sandbox) { font-size: 16px; }
 .isi-utama :is(.sp-header,.sp-selection) .sp-primary, .pf-workspace a.portfolio-open { background: #a9421f; border: 1px solid #913916; color: white; font: 600 .88rem/1.2 var(--font-ui); padding: .8rem 1rem; border-radius: 7px; text-decoration: none; display: inline-flex; align-items: center; gap: .55rem; }
 .isi-utama :is(.sp-header,.sp-selection) .sp-primary:hover, .pf-workspace a.portfolio-open:hover { background: #883218; }
 .studio-foot { color: var(--redam); margin: 1.3rem 0 0; padding: 1rem 0; border-top: 1px solid var(--garis); font-size: .74rem; }
+/* 641–900 px: menu tidak boleh melewati tepi kanan (luapan horizontal pada semua halaman Atlas) */
+@media(min-width:641px) and (max-width:900px) {
+  .studio-nav { gap: .75rem; }
+  .studio-nav nav a { padding: 0 .7rem; gap: .35rem; }
+  .studio-nav .merek small { display: none; }
+}
 @media(max-width:640px) {
   .studio-nav { flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 0 16px; }
   .studio-nav .merek { padding: 11px 0; }
   .studio-nav nav { order: 3; width: 100%; }
-  .studio-nav nav a { justify-content: center; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 .35rem; gap: .3rem; font-size: .85rem; }
+  .studio-nav nav a { justify-content: center; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 .35rem; gap: .3rem; font-size: .85rem; }
   .studio-menu { font-size: .8rem; }
   .atlas-sandbox .isi-utama { padding: 20px 14px 0; }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .studio-nav nav a, .studio-menu { min-height: 44px; }
+  .studio-nav nav a { white-space: nowrap; }
 }

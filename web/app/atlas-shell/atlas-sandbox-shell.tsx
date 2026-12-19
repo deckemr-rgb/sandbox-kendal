@@ -67,7 +67,7 @@ function Merek({ query }: { query: string }) {
   );
 }
 
-type ActivePage = "simulasi" | "simulasi/portofolio" | "simulasi/data" | "simulasi/diagnosis" | "simulasi/diagnosis/tapak" | "simulasi/diagnosis/hunian" | "simulasi/impor" | "simulasi/versi" | "simulasi/lembar";
+type ActivePage = "ikhtisar" | "luar-sandbox" | "simulasi" | "simulasi/portofolio" | "simulasi/data" | "simulasi/diagnosis" | "simulasi/diagnosis/tapak" | "simulasi/diagnosis/hunian" | "simulasi/impor" | "simulasi/versi" | "simulasi/lembar";
 
 function Navigasi({ query, active, tutup }: { query: string; active: ActivePage; tutup?: () => void }) {
   return (

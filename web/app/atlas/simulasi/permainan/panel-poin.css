@@ -1,0 +1,43 @@
+/* Poin yang dapat dibuka (13 Des 2026): satu kalimat per butir, perhitungannya muncul saat butir diketuk. Dipakai kartu keputusan, "Agar bisa layak", dan "Dampak bagi Kendal". */
+.rs .rsc-poin-daftar { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.rs .rsc-poin { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .045); color: var(--ink); }
+.rs .rsc-poin[data-tanda="belum_layak"] { border-left: 4px solid #ff8d7f; }
+.rs .rsc-poin[data-tanda="layak_bersyarat"] { border-left: 4px solid var(--warm); }
+.rs .rsc-poin[data-tanda="layak"] { border-left: 4px solid var(--accent); }
+.rs .rsc-poin[data-tanda="data_kurang"] { border-left: 4px solid #9fb0c4; }
+.rs .rsc-poin-detail { display: block; min-width: 0; }
+
+/* baris kalimat poin: seluruhnya dapat diketuk, tinggi minimal 44 px */
+/* font-weight dan warna ditetapkan di sini: aturan global `details summary` (styles.css) menebalkan (650) dan mewarnai semua ringkasan lipatan */
+.rs .rsc-poin-baris { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 10px 10px 12px; box-sizing: border-box; font-size: 15px; font-weight: 400; line-height: 1.4; color: var(--ink); }
+.rs .rsc-poin-detail > summary { list-style: none; cursor: pointer; border-radius: 9px; }
+.rs .rsc-poin-detail > summary::-webkit-details-marker { display: none; }
+.rs .rsc-poin-detail > summary:hover { background: rgba(255, 255, 255, .07); }
+.rs .rsc-poin-detail > summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.rs .rsc-poin-detail[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.rs .rsc-poin-teks { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.rs .rsc-poin-teks b { font-weight: 700; }
+.rs .rsc-poin-titik { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--accent); }
+.rs .rsc-poin-ikon { flex: none; margin-top: 1px; }
+.rs .rsc-poin[data-tanda="belum_layak"] .rsc-poin-ikon { color: #ff8d7f; }
+.rs .rsc-poin[data-tanda="layak_bersyarat"] .rsc-poin-ikon { color: var(--warm); }
+.rs .rsc-poin[data-tanda="layak"] .rsc-poin-ikon { color: var(--accent); }
+.rs .rsc-poin[data-tanda="data_kurang"] .rsc-poin-ikon { color: #9fb0c4; }
+.rs .rsc-poin-chev { flex: none; margin-top: 2px; color: var(--accent); transition: transform .15s; }
+.rs .rsc-poin-detail[open] > summary .rsc-poin-chev { transform: rotate(180deg); }
+
+/* perhitungan: sejajar dengan teks kalimat (8 titik + 10 jarak + 12 bantalan = 30) */
+.rs .rsc-poin-hitung { display: grid; gap: 8px; min-width: 0; padding: 10px 12px 12px 30px; border-top: 1px dashed var(--line); }
+.rs .rsc-poin-judul { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--mute); }
+.rs .rsc-poin-dl { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.rs .rsc-poin-dl > div { display: grid; gap: 1px; min-width: 0; }
+.rs .rsc-poin-dl dt { font-size: 13px; line-height: 1.35; color: var(--mute); }
+.rs .rsc-poin-dl dd { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.rs .rsc-poin-status { margin: 0; font-size: 13px; color: var(--mute); }
+.rs .rsc-poin-status b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 420px) {
+  .rs .rsc-poin-baris { padding: 10px 8px 10px 10px; gap: 8px; }
+  .rs .rsc-poin-hitung { padding-left: 26px; padding-right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .rs .rsc-poin-chev { transition: none; } }

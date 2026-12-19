@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Anchor, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Database, Layers, MapPinned } from "lucide-react";
 import { CountySpatialMap } from "../kabupaten/map-county";
 import type { Geography } from "../kabupaten/projection";
@@ -84,7 +84,7 @@ function SnapshotEvidence({snapshot}: {snapshot: Snapshot}) {
   </>;
 }
 
-export function KondisiKendal() {
+export function KondisiKendal({sisipan}: {sisipan?: ReactNode} = {}) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [geography, setGeography] = useState<Geography>();
   const [error, setError] = useState("");
@@ -119,6 +119,7 @@ export function KondisiKendal() {
       <div><h1>Kondisi Kendal</h1><p>Peta wilayah, objek terpetakan, dan indikator ekonomi kabupaten.</p></div>
       <div className="kd-date"><CalendarDays size={19} /><div><small>Snapshot kondisi awal</small><strong>{cutoffLabel}</strong></div></div>
     </header>
+    {sisipan}
     <div className="kd-overview">
       <div className="kd-kpi-strip" aria-label="Ringkasan kondisi">
         <div className="kd-kpi"><span className="kd-icon"><MapPinned size={18} /></span><div>

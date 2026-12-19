@@ -1,0 +1,67 @@
+/* Dampak ekonomi makro dengan dan tanpa proyek (13 Des 2026). Kelas rsm-*. Warna fase tidak sendirian: tiap fase juga ditulis dengan kata (legenda, tabel, judul panel). */
+.rs .rsm-kartu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin: 0 0 10px; padding: 12px; border: 1px solid var(--line, rgba(190, 230, 214, .22)); border-left: 4px solid var(--warm, #f2c14e); border-radius: 10px; background: rgba(255, 255, 255, .05); color: var(--ink, #eaf3ee); overflow-wrap: anywhere; }
+.rs .rsm-kartu > * { min-width: 0; margin: 0; }
+.rs .rsm-kartu h3 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink, #eaf3ee); }
+.rs .rsm-kartu h4 { margin: 0 0 6px; font-size: 14px; line-height: 1.3; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink, #eaf3ee); }
+.rs .rsm-kartu h5 { margin: 10px 0 4px; font-size: 13px; line-height: 1.3; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink, #eaf3ee); }
+.rs .rsm-kartu p { margin: 0; }
+.rs .rsm-kecil { font-size: 13px; line-height: 1.45; color: var(--mute, #bcd2c8); }
+.rs .rsm-kecil b { color: var(--ink, #eaf3ee); }
+.rs .rsm-bagian { display: grid; gap: 6px; min-width: 0; }
+.rs .rsm-kesimpulan { font-size: 14px; line-height: 1.5; margin-top: 6px; }
+.rs .rsm-gulir { min-width: 0; max-width: 100%; overflow-x: auto; }
+.rs .rsm-tabel { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; }
+.rs .rsm-tabel th, .rs .rsm-tabel td { padding: 6px 8px; border-bottom: 1px solid var(--line, rgba(190, 230, 214, .22)); text-align: left; vertical-align: top; font-weight: 400; }
+.rs .rsm-tabel thead th { font-weight: 700; color: var(--ink, #eaf3ee); white-space: nowrap; }
+.rs .rsm-tabel tbody th { font-weight: 600; color: var(--ink, #eaf3ee); }
+.rs .rsm-tabel td b { color: var(--ink, #eaf3ee); }
+.rs .rsm-tabel-rapat th, .rs .rsm-tabel-rapat td { white-space: normal; }
+.rs .rsm-status { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; line-height: 1.4; border: 1px solid var(--line, rgba(190, 230, 214, .35)); color: var(--ink, #eaf3ee); }
+.rs .rsm-status[data-status="teramati"] { border-color: var(--accent, #55e6c1); }
+.rs .rsm-status[data-status="asumsi"] { border-style: dashed; }
+.rs .rsm-status[data-status="belum_tersedia"] { border-style: dotted; color: var(--mute, #bcd2c8); }
+.rs .rsm-daftar { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
+.rs .rsm-blok { display: grid; gap: 6px; min-width: 0; padding: 8px 0 0; }
+.rs .rsm-lipat { margin: 0; }
+.rs .rsm-lipat > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* grafik */
+.rs .rsm-grafik { margin: 0; display: grid; gap: 6px; }
+.rs .rsm-svg { width: 100%; height: auto; display: block; }
+.rs .rsm-teks { font-size: 9px; fill: var(--mute, #bcd2c8); }
+.rs .rsm-teks-tebal { font-weight: 700; fill: var(--ink, #eaf3ee); }
+.rs .rsm-sumbu { stroke: var(--line, rgba(190, 230, 214, .45)); stroke-width: 1; }
+.rs .rsm-area { fill: rgba(242, 193, 78, .45); stroke: none; }
+.rs .rsm-garis-tanpa { stroke: #b7c4bd; stroke-width: 1.6; stroke-dasharray: 4 3; }
+.rs .rsm-garis-dengan { stroke: var(--accent, #55e6c1); stroke-width: 2.4; }
+.rs .rsm-fase-persiapan { fill: #8b9a93; background: #8b9a93; }
+.rs .rsm-fase-pembangunan { fill: var(--warm, #f2c14e); background: var(--warm, #f2c14e); }
+.rs .rsm-fase-masa_naik { fill: #86d6a6; background: #86d6a6; }
+.rs .rsm-fase-operasi { fill: var(--accent, #55e6c1); background: var(--accent, #55e6c1); }
+.rs .rsm-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
+.rs .rsm-kotak { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+
+/* dua panel fase */
+.rs .rsm-dua { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 560px) { .rs .rsm-dua { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rs .rsm-fase-panel { min-width: 0; padding: 8px 10px; border: 1px solid var(--line, rgba(190, 230, 214, .22)); border-radius: 8px; }
+.rs .rsm-fase-panel-pembangunan { border-top: 4px solid var(--warm, #f2c14e); }
+.rs .rsm-fase-panel-operasi { border-top: 4px solid var(--accent, #55e6c1); }
+.rs .rsm-fase-panel h5 { margin: 0 0 4px; }
+.rs .rsm-dl { margin: 0; display: grid; gap: 6px; }
+.rs .rsm-dl > div { display: grid; gap: 1px; }
+.rs .rsm-dl dt { font-size: 12px; color: var(--mute, #bcd2c8); }
+.rs .rsm-dl dd { margin: 0; font-size: 13px; line-height: 1.4; }
+
+/* tabel indikator sebagai kartu kecil (kolom kartu sempit): label baris di atas, tiga angka berdampingan dengan keterangan kolom, status di bawah */
+.rs .rsm-tabel-kartu thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.rs .rsm-tabel-kartu, .rs .rsm-tabel-kartu tbody { display: block; }
+.rs .rsm-tabel-kartu tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--line, rgba(190, 230, 214, .22)); }
+.rs .rsm-tabel-kartu tr > th { grid-column: 1 / -1; padding: 0; border: 0; }
+.rs .rsm-tabel-kartu tr > td { padding: 0; border: 0; min-width: 0; font-size: 13px; overflow-wrap: normal; word-break: normal; }
+.rs .rsm-tabel-kartu tr > td::before { content: attr(data-l); display: block; font-size: 11px; color: var(--mute, #bcd2c8); }
+.rs .rsm-tabel-kartu .rsm-td-status { grid-column: 1 / -1; }
+.rs .rsm-persen { color: var(--mute, #bcd2c8); white-space: nowrap; }
+.rs .rsm-tabel-rapat { table-layout: fixed; }
+.rs .rsm-tabel-rapat th { width: 32%; }
+.rs .rsm-tabel-rapat th, .rs .rsm-tabel-rapat td { overflow-wrap: anywhere; word-break: normal; }

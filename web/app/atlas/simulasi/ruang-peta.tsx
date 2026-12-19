@@ -145,6 +145,7 @@ export function RuangPeta() {
           <span className="rp-door-kicker">Sistem 2 · Simulasi proyek</span>
           <a className="rp-door-main rp-door-alt" href="#simulasi-proyek">Mulai dari sebuah usulan <ArrowRight size={16} aria-hidden="true" /></a>
           <span className="rp-door-links">
+            <a href="/atlas/simulasi/permainan">ruang simulasi (permainan)</a>
             <a href="/atlas/simulasi/portofolio">portofolio pembangunan</a>
             <a href="/atlas/simulasi/lembar">lembar pertimbangan</a>
           </span>

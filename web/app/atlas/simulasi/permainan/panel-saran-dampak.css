@@ -1,0 +1,51 @@
+/* "Agar bisa layak" (panel-saran-layak.tsx) dan "Dampak bagi Kendal" (panel-dampak-daerah.tsx) dalam bentuk POIN. Butirnya memakai DaftarPoin dan PoinBerhitung (panel-poin.tsx/.css, tidak diubah di sini); berkas ini hanya
+   mengatur bingkai bagian, judul, kalimat pembuka, keadaan memuat, dan isi lipatan dampak. Prefix rsd- agar tidak bentrok dengan rsc- (panel-tambahan.css, panel-poin.css) dan rs- (ruang-simulasi.css).
+   Variabel --ink, --mute, --line, --accent, --warm berasal dari .rs (ruang-simulasi.css); nilai cadangan disertakan agar komponen tetap terbaca bila dipasang di luar .rs.
+   Aturan mutu: teks >= 12 px, kontras >= 4,5:1 di atas latar panel gelap, tombol buka-tutup >= 44 px, tanpa gulir mendatar pada 360 px (min-width: 0 dan overflow-wrap), fokus papan ketik terlihat. */
+
+/* ===== Bingkai bagian (Agar bisa layak, kotak jujur dampak kosong) ===== */
+.rs .rsd-kartu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; margin: 0 0 10px; padding: 12px; border: 1px solid var(--line, rgba(190, 230, 214, .22)); border-left: 4px solid var(--accent, #55e6c1); border-radius: 10px; background: rgba(255, 255, 255, .05); color: var(--ink, #eaf3ee); overflow-wrap: anywhere; }
+.rs .rsd-kartu > * { min-width: 0; margin: 0; }
+.rs .rsd-kartu h3 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink, #eaf3ee); }
+.rs .rsd-kartu h4, .rs .rsd-dampak h4 { margin: 0; font-size: 14px; line-height: 1.3; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink, #eaf3ee); }
+.rs .rsd-kartu p, .rs .rsd-dampak p { margin: 0; }
+.rs .rsd-kecil { font-size: 13px; line-height: 1.45; color: var(--mute, #bcd2c8); }
+.rs .rsd-kecil b { color: var(--ink, #eaf3ee); }
+
+/* ===== Agar bisa layak ===== */
+.rs .rsd-saran { min-height: 132px; align-content: start; }
+.rs .rsd-saran[data-ada-jalan="tidak"] { border-left-color: var(--warm, #ffb84d); }
+.rs .rsd-saran-ringkas { font-size: 15px; line-height: 1.45; font-weight: 600; color: var(--ink, #eaf3ee); }
+.rs .rsd-tanpa-jalan, .rs .rsd-langkah-blok { display: grid; gap: 6px; min-width: 0; }
+.rs .rsd-tanpa-jalan > h4 { color: #ffe2b0; }
+.rs .rsd-saran-kaki { padding-top: 8px; border-top: 1px solid var(--line, rgba(190, 230, 214, .22)); }
+/* keadaan memuat: tinggi tetap, tanpa animasi; blok kerangka hanya hiasan */
+.rs .rsd-saran-memuat { min-height: 132px; }
+.rs .rsd-memuat-teks { font-size: 15px; line-height: 1.4; color: var(--ink, #eaf3ee); }
+.rs .rsd-rangka { display: grid; gap: 8px; height: 56px; align-content: start; }
+.rs .rsd-rangka > i { display: block; height: 14px; border-radius: 6px; background: rgba(255, 255, 255, .1); }
+.rs .rsd-rangka > i:nth-child(2) { width: 78%; }
+.rs .rsd-rangka > i:nth-child(3) { width: 56%; }
+
+/* ===== Dampak bagi Kendal: satu lipatan tertutup bawaan (gaya .rsc-detail), isinya rujukan lengkap ===== */
+.rs .rsd-dampak { display: block; min-width: 0; margin: 0 0 10px; color: var(--ink, #eaf3ee); }
+.rs .rsd-dampak.rsc-detail > summary { min-height: 44px; padding-top: 4px; padding-bottom: 4px; font-size: 14px; line-height: 1.3; }
+.rs .rsd-dampak.rsc-detail > summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.rs .rsd-dampak-isi { display: grid; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.rs .rsd-dampak-judul { color: var(--ink, #eaf3ee); }
+.rs .rsd-periode { font-size: 13px; line-height: 1.45; color: var(--mute, #bcd2c8); }
+.rs .rsd-periode b { color: var(--ink, #eaf3ee); }
+.rs .rsd-kesimpulan { display: grid; gap: 6px; padding: 8px 12px; border-left: 3px solid var(--accent, #55e6c1); border-radius: 0 8px 8px 0; background: rgba(85, 230, 193, .08); font-size: 15px; line-height: 1.45; color: var(--ink, #eaf3ee); }
+.rs .rsd-kelompok { display: grid; gap: 6px; min-width: 0; }
+.rs .rsd-kelompok > h4 { padding-bottom: 3px; border-bottom: 1px solid var(--line, rgba(190, 230, 214, .22)); }
+.rs .rsd-rentang { font-size: 14px; font-weight: 400; color: var(--mute, #bcd2c8); }
+.rs .rsd-blok { display: grid; gap: 6px; min-width: 0; }
+.rs .rsd-daftar { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.45; color: var(--mute, #bcd2c8); }
+.rs .rsd-kosong-isi { font-size: 15px; line-height: 1.45; color: var(--ink, #eaf3ee); }
+.rs .rsd-dampak-kosong { border-left-color: #9fb0c4; border-style: dashed; border-left-style: solid; }
+
+/* Layar sempit: bingkai lebih rapat, tetap satu kolom */
+@media (max-width: 420px) {
+  .rs .rsd-kartu { padding: 10px 8px; }
+  .rs .rsd-kesimpulan { padding: 8px 10px; }
+}

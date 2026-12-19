@@ -1,0 +1,709 @@
+{
+ "skema": "ikhtisar-arsip/1",
+ "paket": {
+  "id": "arsip-nilai-a1e504c17702aecf",
+  "sha256": "a1e504c17702aecf9a51d1e4447b194aff880a9cb5f5e11331ed30cdcae138c1",
+  "jumlah_rekaman": 31531,
+  "jumlah_indikator": 523,
+  "kelompok_bertentangan": 47,
+  "per_label": {
+   "Data-OPD": 28983,
+   "Lainnya": 174,
+   "Olahan-Atlas": 589,
+   "Resmi": 1785
+  }
+ },
+ "wilayah": {
+  "id": "33.24",
+  "nama": "Kabupaten Kendal"
+ },
+ "kebijakan": "Hanya Kabupaten Kendal pada dimensi total. Nilai berbeda antar sumber ditandai, tidak dipilih diam-diam. Satuan yang tidak dikenal dilewati.",
+ "dibuat_dengan": "scripts/bangun-ikhtisar-arsip.py",
+ "indikator": [
+  {
+   "id": "jumlah-penduduk",
+   "kelompok": "Kependudukan dan sosial",
+   "judul": "Jumlah penduduk",
+   "satuan": "jiwa",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 1094214.0,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 1093675.0,
+     "label": "Data-OPD",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 1093675.0,
+    "label": "Data-OPD",
+    "penerbit": "Disdukcapil Kabupaten Kendal",
+    "locator": "data-2026/bps-2026/dl/jumlah-penduduk-menurut-kecamatan-di-kabupaten-kendal-tahun-2025.xlsx#Sheet1!R23C1",
+    "status_mesin": "teramati",
+    "cara": "langsung",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "indeks-pembangunan-manusia",
+   "kelompok": "Kependudukan dan sosial",
+   "judul": "Indeks Pembangunan Manusia (IPM)",
+   "satuan": "indeks",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 74.34,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 75.07,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026",
+     "nilai": 75.6,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026",
+    "nilai": 75.6,
+    "label": "Resmi",
+    "penerbit": "BPS Kabupaten Kendal",
+    "locator": "data-2026/bps-2026/dl/ipm-2026.xlsx#Sheet1!R3C1",
+    "status_mesin": "teramati",
+    "cara": "langsung",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "angka-harapan-hidup",
+   "kelompok": "Kependudukan dan sosial",
+   "judul": "Angka harapan hidup",
+   "satuan": "tahun",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2023",
+     "nilai": 74.58,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2024",
+     "nilai": 74.73,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 74.96,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2026",
+     "nilai": 75.11,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026",
+    "nilai": 75.11,
+    "label": "Resmi",
+    "penerbit": "BPS Kabupaten Kendal",
+    "locator": "data-2026/sosial-desa/ipm-2026.xlsx#Sheet1!R7C0",
+    "status_mesin": "teramati",
+    "cara": "langsung",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "rata-rata-lama-sekolah",
+   "kelompok": "Kependudukan dan sosial",
+   "judul": "Rata-rata lama sekolah",
+   "satuan": "tahun",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2022",
+     "nilai": 7.71,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2023",
+     "nilai": 7.73,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2024",
+     "nilai": 7.74,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 7.97,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026",
+     "nilai": 7.98,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026",
+    "nilai": 7.98,
+    "label": "Resmi",
+    "penerbit": "BPS Kabupaten Kendal",
+    "locator": "data-2026/bps-2026/dl/ipm-2026.xlsx#Sheet1!R7C2",
+    "status_mesin": "teramati",
+    "cara": "langsung",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "pengangguran-terbuka",
+   "kelompok": "Kependudukan dan sosial",
+   "judul": "Jumlah pengangguran",
+   "satuan": "orang",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 32194.0,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 29801.0,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 29801.0,
+    "label": "Resmi",
+    "penerbit": "BPS Kabupaten Kendal",
+    "locator": "data-2026/bps-2026/dl/ketenagakerjaan-2025-1.xlsx#Sheet1!R5C2",
+    "status_mesin": "teramati",
+    "cara": "langsung",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "angka-kematian-bayi",
+   "kelompok": "Kependudukan dan sosial",
+   "judul": "Angka kematian bayi",
+   "satuan": "per 1.000 kelahiran hidup",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2023",
+     "nilai": 9.79,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2024",
+     "nilai": 13.0,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 8.87,
+     "label": "Data-OPD",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 8.87,
+    "label": "Data-OPD",
+    "penerbit": "Satu Data Kabupaten Kendal (OPD penerbit tidak tertulis di berkas)",
+    "locator": "data-2026/sosial-desa/akb-aki-2023-2025.xlsx#Sheet1!R3C3",
+    "status_mesin": "teramati",
+    "cara": "langsung",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "pdrb-adhk",
+   "kelompok": "Ekonomi daerah",
+   "judul": "PDRB harga konstan (ADHK)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 37201.45,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 40192.08,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 40192.08,
+    "label": "Resmi",
+    "penerbit": "BPS Provinsi Jawa Tengah",
+    "locator": "data-2026/regional/pdrb_kabkota_jateng_2024_2025.csv#pdrb_kabkota_jateng_2024_2025.csv!R2C4",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "pdrb-adhb",
+   "kelompok": "Ekonomi daerah",
+   "judul": "PDRB harga berlaku (ADHB)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 58836.99,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 64590.8,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 64590.8,
+    "label": "Resmi",
+    "penerbit": "BPS Provinsi Jawa Tengah",
+    "locator": "data-2026/regional/pdrb_kabkota_jateng_2024_2025.csv#pdrb_kabkota_jateng_2024_2025.csv!R2C7",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "anggaran-pendapatan-daerah",
+   "kelompok": "Keuangan daerah",
+   "judul": "Anggaran pendapatan daerah (APBD murni)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 2611.3376,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 2599.15,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026",
+     "nilai": 2574.36,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026",
+    "nilai": 2574.36,
+    "label": "Resmi",
+    "penerbit": "Direktorat Jenderal Perimbangan Keuangan, Kementerian Keuangan (SIKD)",
+    "locator": "data-2026/fiskal/djpk_jateng_apbd_2025_2026.csv#djpk_jateng_apbd_2025_2026.csv!R14C10",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "anggaran-belanja-daerah",
+   "kelompok": "Keuangan daerah",
+   "judul": "Anggaran belanja daerah (APBD murni)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 2749.4669,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 2709.95,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026",
+     "nilai": 2705.65,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026",
+    "nilai": 2705.65,
+    "label": "Resmi",
+    "penerbit": "Direktorat Jenderal Perimbangan Keuangan, Kementerian Keuangan (SIKD)",
+    "locator": "data-2026/fiskal/djpk_jateng_apbd_2025_2026.csv#djpk_jateng_apbd_2025_2026.csv!R14C0",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "anggaran-pad",
+   "kelompok": "Keuangan daerah",
+   "judul": "Anggaran PAD (APBD murni)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2024",
+     "nilai": 558.5816,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 636.84,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026",
+     "nilai": 800.24,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026",
+    "nilai": 800.24,
+    "label": "Resmi",
+    "penerbit": "Direktorat Jenderal Perimbangan Keuangan, Kementerian Keuangan (SIKD)",
+    "locator": "data-2026/fiskal/djpk_jateng_apbd_2025_2026.csv#djpk_jateng_apbd_2025_2026.csv!R14C6",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "realisasi-pad",
+   "kelompok": "Keuangan daerah",
+   "judul": "Realisasi PAD",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2022",
+     "nilai": 437.9,
+     "label": "Olahan-Atlas",
+     "konflik": false
+    },
+    {
+     "periode": "2023",
+     "nilai": 487.81,
+     "label": "Olahan-Atlas",
+     "konflik": false
+    },
+    {
+     "periode": "2024",
+     "nilai": 517.1082,
+     "label": "Data-OPD",
+     "konflik": false
+    },
+    {
+     "periode": "2025",
+     "nilai": 701.76,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 701.76,
+    "label": "Resmi",
+    "penerbit": "Direktorat Jenderal Perimbangan Keuangan, Kementerian Keuangan (SIKD)",
+    "locator": "data-2026/fiskal/djpk_jateng_apbd_2025_2026.csv#djpk_jateng_apbd_2025_2026.csv!R49C7",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "realisasi-investasi",
+   "kelompok": "Investasi dan kawasan",
+   "judul": "Realisasi investasi (PMA + PMDN)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2025",
+     "nilai": 15857.3959,
+     "label": "Data-OPD",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 15857.3959,
+    "label": "Data-OPD",
+    "penerbit": "Dinas Penanaman Modal dan PTSP Provinsi Jawa Tengah (CJIP Jawa Tengah), Paparan Rilis Triwulan III 2026 dan Jan-Sept 2026",
+    "locator": "data-2026/regional/investasi_kabkota_jateng_2025_janSep2026.csv#investasi_kabkota_jateng_2025_janSep2026.csv!R2C7",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "jumlah-proyek-investasi",
+   "kelompok": "Investasi dan kawasan",
+   "judul": "Jumlah proyek investasi",
+   "satuan": "proyek",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2025",
+     "nilai": 3259.0,
+     "label": "Data-OPD",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2025",
+    "nilai": 3259.0,
+    "label": "Data-OPD",
+    "penerbit": "Dinas Penanaman Modal dan PTSP Provinsi Jawa Tengah (CJIP Jawa Tengah), Paparan Rilis Triwulan III 2026 dan Jan-Sept 2026",
+    "locator": "data-2026/regional/investasi_kabkota_jateng_2025_janSep2026.csv#investasi_kabkota_jateng_2025_janSep2026.csv!R2C10",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "tenaga-kerja-terserap-kek",
+   "kelompok": "Investasi dan kawasan",
+   "judul": "Tenaga kerja terserap di KEK/KIK Kendal (bupp kek (definisi berbeda))",
+   "satuan": "orang",
+   "varian": "bupp kek (definisi berbeda)",
+   "catatan": "Dua penyedia data memakai definisi berbeda; keduanya ditampilkan terpisah.",
+   "titik": [
+    {
+     "periode": "2026-T3",
+     "nilai": 128809.0,
+     "label": "Lainnya",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026-T3",
+    "nilai": 128809.0,
+    "label": "Lainnya",
+    "penerbit": "BUPP KEK Kendal via IDX Channel",
+    "locator": "data-2026/kek-2026/kek_kendal_rekonsiliasi_indikator.csv#kek_kendal_rekonsiliasi_indikator.csv!R24C3",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "tenaga-kerja-terserap-kek",
+   "kelompok": "Investasi dan kawasan",
+   "judul": "Tenaga kerja terserap di KEK/KIK Kendal (pengelola kik)",
+   "satuan": "orang",
+   "varian": "pengelola kik",
+   "catatan": "Dua penyedia data memakai definisi berbeda; keduanya ditampilkan terpisah.",
+   "titik": [
+    {
+     "periode": "2026-T2",
+     "nilai": 64788.0,
+     "label": "Lainnya",
+     "konflik": false
+    },
+    {
+     "periode": "2026-T3",
+     "nilai": 74835.0,
+     "label": "Lainnya",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026-T3",
+    "nilai": 74835.0,
+    "label": "Lainnya",
+    "penerbit": "Industry.co.id (pengelola KIK)",
+    "locator": "data-2026/kek-2026/kek_kendal_rekonsiliasi_indikator.csv#kek_kendal_rekonsiliasi_indikator.csv!R21C3",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "dpk-perbankan",
+   "kelompok": "Investasi dan kawasan",
+   "judul": "Dana pihak ketiga perbankan (menurut lokasi kantor)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2026-05",
+     "nilai": 10291.3676,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-06",
+     "nilai": 10572.7933,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-07",
+     "nilai": 11666.0887,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-08",
+     "nilai": 11220.9167,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-09",
+     "nilai": 11043.9961,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026-09",
+    "nilai": 11043.9961,
+    "label": "Resmi",
+    "penerbit": "Bank Indonesia (SEKDA)",
+    "locator": "data-2026/fiskal/bi_sekda_kendal_dpk_kredit_sep2025_sep2026.csv#bi_sekda_kendal_dpk_kredit_sep2025_sep2026.csv!R2C13",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  },
+  {
+   "id": "kredit-perbankan",
+   "kelompok": "Investasi dan kawasan",
+   "judul": "Kredit perbankan (menurut lokasi proyek)",
+   "satuan": "miliar Rp",
+   "varian": null,
+   "catatan": null,
+   "titik": [
+    {
+     "periode": "2026-05",
+     "nilai": 17154.5851,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-06",
+     "nilai": 17267.8092,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-07",
+     "nilai": 19464.8142,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-08",
+     "nilai": 19862.7672,
+     "label": "Resmi",
+     "konflik": false
+    },
+    {
+     "periode": "2026-09",
+     "nilai": 21043.4958,
+     "label": "Resmi",
+     "konflik": false
+    }
+   ],
+   "terbaru": {
+    "periode": "2026-09",
+    "nilai": 21043.4958,
+    "label": "Resmi",
+    "penerbit": "Bank Indonesia (SEKDA)",
+    "locator": "data-2026/fiskal/bi_sekda_kendal_dpk_kredit_sep2025_sep2026.csv#bi_sekda_kendal_dpk_kredit_sep2025_sep2026.csv!R6C13",
+    "status_mesin": "teramati",
+    "cara": "teks_en",
+    "konflik": false,
+    "pembanding": []
+   }
+  }
+ ],
+ "dilewati": []
+}
