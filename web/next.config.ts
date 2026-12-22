@@ -9,6 +9,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
   devIndicators: false,
+  // Hanya berlaku di `next dev`: halaman yang dibuka lewat 127.0.0.1 (bukan localhost) dulu macet karena soket HMR-nya diblokir.
+  allowedDevOrigins: ["127.0.0.1"],
   turbopack: { root: resolve(__dirname, "..") },
   experimental: { proxyTimeout: 180_000 },
   async rewrites() {
