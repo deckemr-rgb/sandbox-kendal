@@ -1,7 +1,7 @@
 import { test, expect } from "../../web/node_modules/@playwright/test";
 
 test("peta proyek menampilkan contoh, menyimpan titik, dan memperbarui hasil", async ({ page }, info) => {
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi/klasik");
   const map = page.getByRole("region", {name:"Peta lokasi proyek Kabupaten Kendal"});
   const markers = map.locator("button[data-project-id]");
   await expect(markers).toHaveCount(1);

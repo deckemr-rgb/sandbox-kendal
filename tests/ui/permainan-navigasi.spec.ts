@@ -52,3 +52,18 @@ test("Semua tautan menu Atlas membuka halaman yang punya kerangka Atlas", async 
     await expect(page.locator("#isi-utama"), h).not.toContainText("could not be found");
   }
 });
+
+test("Simulasi membuka ruang simulasi permainan sebagai tampilan utama, parameter ikut terbawa", async ({ page }) => {
+  await page.goto("/atlas/simulasi?periode=2025");
+  await expect(page).toHaveURL(/\/atlas\/simulasi\/permainan\?periode=2025$/);
+  await expect(page.getByTestId("ruang-simulasi").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("header nav[aria-label='Ruang kerja Kendal'] a", { hasText: "Simulasi" }).first()).toHaveAttribute("aria-current", "page");
+});
+
+test("Simulator peta proyek yang lama tetap terbuka di Simulasi klasik dan ada di menu", async ({ page }) => {
+  const r = await page.goto("/atlas/simulasi/klasik");
+  expect(r?.status()).toBe(200);
+  await expect(page.getByRole("region", { name: "Peta lokasi proyek Kabupaten Kendal" })).toBeVisible({ timeout: 30_000 });
+  const nav = await bukaMenu(page);
+  await expect(nav.getByRole("link", { name: "Simulasi klasik (peta proyek)" })).toHaveAttribute("aria-current", "page");
+});

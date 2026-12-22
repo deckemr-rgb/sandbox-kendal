@@ -312,7 +312,7 @@ export function PortfolioWorkspace() {
       <Layers3 size={21} aria-hidden="true"/></header>
       {!shown.projects.length && !shown.facilities.length && <div className="portfolio-empty"><div><h3>{archived ? "Portofolio kosong" : "Pilih proyek pertama"}</h3>
         <p>{archived ? "Versi ini tersimpan tanpa proyek atau fasilitas." : "Gunakan hasil skenario yang sudah dihitung di Simulasi, atau masukkan lokasi, jadwal dan asumsi proyek baru di sini."}</p>
-        {!archived && <a className="portfolio-open" href="/atlas/simulasi">Pilih skenario di simulasi <ArrowRight size={16}/></a>}</div>
+        {!archived && <a className="portfolio-open" href="/atlas/simulasi/klasik">Pilih skenario di simulasi <ArrowRight size={16}/></a>}</div>
         <figure><img src="/wilayah-data/visual/pesisir.webp" alt="Citra satelit pesisir Kaliwungu, Kendal"/><figcaption>Pesisir Kaliwungu · Copernicus Sentinel 2024–2025</figcaption></figure></div>}
       <div className="pf-assets">{[...shown.projects.map(value=>({kind:"project" as const,value})),...shown.facilities.map(value=>({kind:"facility" as const,value}))].map(({kind,value})=><article key={value.id}>
         <div><p className="pf-eyebrow">{kind==="project" ? (value as Project).kind : (value as Facility).selected ? "Fasilitas aktif" : "Opsi fasilitas"}</p>
@@ -322,7 +322,7 @@ export function PortfolioWorkspace() {
         {archived ? <details><summary>Asumsi tersimpan</summary><pre>{JSON.stringify(value,null,2)}</pre></details> : <div className="pf-actions">
           {!(kind==="project" && value.simulation) && <button type="button" disabled={locked || !!editing} onClick={()=>openEditor(kind==="project" ? {kind,asset:value as Project} : {kind,asset:value as Facility})}>Ubah {value.name}</button>}
           <button type="button" className="pf-remove" disabled={locked || !!editing} aria-label={"Keluarkan "+value.name+" dari draf"} onClick={()=>modify(kind==="project" ? {...draft,projects:draft.projects.filter(p=>p.id!==value.id)} : {...draft,facilities:draft.facilities.filter(p=>p.id!==value.id)})}>Keluarkan</button></div>}</article>)}</div>
-      {!archived && <><div className="pf-actions">{(shown.projects.length > 0 || shown.facilities.length > 0) && <a className="portfolio-open" href="/atlas/simulasi">Pilih skenario di simulasi <ArrowRight size={15}/></a>}
+      {!archived && <><div className="pf-actions">{(shown.projects.length > 0 || shown.facilities.length > 0) && <a className="portfolio-open" href="/atlas/simulasi/klasik">Pilih skenario di simulasi <ArrowRight size={15}/></a>}
         </div>
         {editing && <div ref={formRef}><AssetForm key={editing.kind+(editing.asset?.id ?? "new")} editing={editing} year={year ?? resultYear ?? snapshot?.year ?? new Date().getFullYear()} onCancel={()=>setEditing(null)} onSave={saveAsset}/></div>}
         {!draft.snapshot_id && <p className="pf-note">Anda bisa menyiapkan draf sekarang. <a href="#pf-baseline">Siapkan data Badan Pusat Statistik</a> untuk menghitung dampaknya.</p>}

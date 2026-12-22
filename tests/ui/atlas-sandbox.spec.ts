@@ -121,7 +121,7 @@ async function enterPortIndirect(page: import("../../web/node_modules/@playwrigh
 
 test("rincian Pelabuhan Kendal memperbarui dampak dan sebaran wilayah", async ({ page }, info) => {
   test.setTimeout(100000);
-  await page.goto("/atlas/simulasi#simulasi-makro");
+  await page.goto("/atlas/simulasi/klasik#simulasi-makro");
   const panel = page.getByRole("region", { name: "Dampak makro langsung", exact: true });
   const table = panel.getByRole("region", { name: "Tabel dampak kecamatan dan desa" });
   const sources = page.getByRole("region", {name: "Data dan asumsi Pelabuhan Kendal PH1"});
@@ -161,7 +161,7 @@ test("rincian Pelabuhan Kendal memperbarui dampak dan sebaran wilayah", async ({
 });
 
 test("kebijakan titik menghitung ulang sebaran tanpa menyimpan simulasi", async ({ page }) => {
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi/klasik");
   await page.getByRole("button", { name: "Simulasi kebijakan", exact: true }).click();
   await page.getByLabel("Nama kebijakan", { exact: true }).fill("Skenario layanan uji");
   await page.getByRole("combobox", { name: "Lapangan usaha terdampak", exact: true }).selectOption("P");
@@ -182,7 +182,7 @@ test("kebijakan titik menghitung ulang sebaran tanpa menyimpan simulasi", async 
 
 test("rincian Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah tangga", async ({ page }, info) => {
   test.setTimeout(100000);
-  await page.goto("/atlas/simulasi#simulasi-makro");
+  await page.goto("/atlas/simulasi/klasik#simulasi-makro");
   await enterPortIndirect(page);
   const indirect = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const metrics = indirect.locator("dl");
@@ -206,7 +206,7 @@ test("rincian Pelabuhan Kendal menampilkan pemasok, UMKM, dan pendapatan rumah t
 
 test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan", async ({ page }, info) => {
   test.setTimeout(95000);
-  await page.goto("/atlas/simulasi#simulasi-makro");
+  await page.goto("/atlas/simulasi/klasik#simulasi-makro");
   await enterPortIndirect(page, true);
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const selectLayer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil", exact: true});
@@ -233,7 +233,7 @@ test("kalibrasi Pelabuhan Kendal menampilkan nilai, sumber, dan keyakinan", asyn
 });
 
 test("audit Atlas dan FS menunjukkan cakupan bukti Pelabuhan Kendal per desa dan kecamatan", async ({page}) => {
-  await page.goto("/atlas/simulasi#simulasi-makro");
+  await page.goto("/atlas/simulasi/klasik#simulasi-makro");
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const layer = panel.getByRole("combobox", {name: "Lapisan bukti dan hasil"});
   await layer.selectOption("audit", {timeout: 15000});
@@ -256,7 +256,7 @@ test("audit Atlas dan FS menunjukkan cakupan bukti Pelabuhan Kendal per desa dan
 
 test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan", async ({page, request}) => {
   test.setTimeout(95000);
-  await page.goto("/atlas/simulasi#simulasi-makro");
+  await page.goto("/atlas/simulasi/klasik#simulasi-makro");
   const form = page.getByRole("group", {name: "Impor bukti Pelabuhan Kendal"});
   const panel = page.getByRole("region", {name: "Sebaran dampak tidak langsung"});
   const table = panel.getByRole("region", {name: "Tabel dampak tidak langsung"});
@@ -308,7 +308,7 @@ test("impor Pelabuhan Kendal memperbarui dampak desa dan kecamatan", async ({pag
 });
 
 test("kebijakan menghitung dampak pelaku usaha dan PDRB pada run yang sama", async ({ page, request }, info) => {
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi/klasik");
   await page.getByRole("button", { name: "Simulasi kebijakan", exact: true }).click();
   await page.getByLabel("Nama kebijakan", { exact: true }).fill("Tarif layanan pendidikan uji");
   await page.getByRole("button", { name: "Pilih lokasi kebijakan", exact: true }).click();

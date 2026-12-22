@@ -102,7 +102,7 @@ test.describe("perbaikan UX", () => {
     await page.goto("/atlas/simulasi/data");
     await expect(page.getByTestId("catatan-status")).toContainText("Asumsi = belum diverifikasi lapangan");
     await expect(page.getByTestId("catatan-status")).toContainText("Apa yang nyata");
-    await page.goto("/atlas/simulasi");
+    await page.goto("/atlas/simulasi/klasik");
     const door = page.getByTestId("pintu-diagnosis");
     await expect(door).toContainText("Sistem 1");
     await expect(door).toContainText("Sistem 2");

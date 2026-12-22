@@ -102,7 +102,7 @@ export function LiveMacroImpact({ result, pending, message, inCalculator = false
     {row && result && spatial && <>
       <p>{result.input.scenario_name || (result.scenario_origin === "built_in_example" ? "Pelabuhan Kendal · data kajian" : "Asumsi skenario")}
         {result.status === "partial" && " · hasil parsial"}</p>
-      {example && <p className="live-macro-note">Kalender kegiatan dari studi kelayakan dan baseline dari BPS. Dampak muncul setelah input yang dibutuhkan tersedia. <a href="/atlas/simulasi#simulasi-makro">Buka dasar angka dan asumsi</a></p>}
+      {example && <p className="live-macro-note">Kalender kegiatan dari studi kelayakan dan baseline dari BPS. Dampak muncul setelah input yang dibutuhkan tersedia. <a href="/atlas/simulasi/klasik#simulasi-makro">Buka dasar angka dan asumsi</a></p>}
       <div className="live-macro-select">
         <label>Tahun dampak wilayah<select value={row.year} onChange={event => setSelectedYear(Number(event.target.value))}>
           {spatial.years.map(item => <option key={item.year}>{item.year}</option>)}
@@ -174,6 +174,6 @@ export function LinkedMacroImpact({ loadExample }: { loadExample: (signal: Abort
     {state.kind === "unavailable" && <button type="button" onClick={() => {
       setState({ kind: "pending" }); setAttempt(value => value + 1);
     }}>Muat ulang pratinjau PH1</button>}
-    <p><a href="/atlas/simulasi">Buka Simulasi proyek dan kebijakan</a></p>
+    <p><a href="/atlas/simulasi/klasik">Buka Simulasi proyek dan kebijakan</a></p>
   </div>;
 }

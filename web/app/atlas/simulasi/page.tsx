@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
-import { AtlasSandboxShell } from "../../atlas-shell/atlas-sandbox-shell";
-import { SimulatorWorkspace } from "./workspace";
-import { RuangPeta } from "./ruang-peta";
-import "../../kondisi/kendal.css";
-import "./simulasi.css";
-import "./peta-proyek-gaya.css";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Simulasi · Simulator Ekonomi Daerah Kabupaten Kendal",
-  description: "Petakan usulan di Kendal dan lihat proyeksi dampaknya pada PDRB, pekerjaan, UMKM, dan pendapatan rumah tangga.",
-};
-
-export default function SimulatorPage() {
-  return <AtlasSandboxShell><RuangPeta/><div id="simulasi-proyek"><SimulatorWorkspace/></div></AtlasSandboxShell>;
+// Tampilan utama Simulasi adalah ruang simulasi permainan.
+// Simulator peta proyek yang lama dipindah ke /atlas/simulasi/klasik.
+export default async function SimulasiPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const parameter = new URLSearchParams();
+  for (const [kunci, nilai] of Object.entries(await searchParams)) {
+    for (const isi of Array.isArray(nilai) ? nilai : nilai === undefined ? [] : [nilai]) parameter.append(kunci, isi);
+  }
+  const query = parameter.toString();
+  redirect(`/atlas/simulasi/permainan${query ? `?${query}` : ""}`);
 }

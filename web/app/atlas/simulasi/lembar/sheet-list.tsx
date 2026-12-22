@@ -52,7 +52,7 @@ export function SheetList() {
 
     <section className="s2-panel" aria-labelledby="lembar-baru">
       <h2 id="lembar-baru">Susun lembar baru</h2>
-      <p className="s2-muted">Lembar disusun dari sebuah run hasil simulasi. Belum punya ID run? Jalankan simulasi di <a href="/atlas/simulasi">halaman Simulasi</a>, lalu salin ID run-nya ke sini. Peran yang boleh menyusun lembar: perencana, analis, penelaah, wali data, dan fasilitator.</p>
+      <p className="s2-muted">Lembar disusun dari sebuah run hasil simulasi. Belum punya ID run? Jalankan simulasi di <a href="/atlas/simulasi/klasik">halaman Simulasi</a>, lalu salin ID run-nya ke sini. Peran yang boleh menyusun lembar: perencana, analis, penelaah, wali data, dan fasilitator.</p>
       <form onSubmit={e => void submit(e)} className="s2-form" noValidate>
         <label className="s2-field">ID run hasil simulasi<input aria-required="true" aria-invalid={!!error && !runId.trim()} value={runId} onChange={e => setRunId(e.target.value)} autoComplete="off" /></label>
         <label className="s2-field">Keputusan yang diminta<input aria-required="true" value={decision} onChange={e => setDecision(e.target.value)} placeholder="Contoh: apakah usulan dilanjutkan ke studi kelayakan?" /></label>

@@ -4,7 +4,7 @@ import { expect, test } from "../../web/node_modules/@playwright/test";
 const api = "/api/v3/kendal";
 
 test("belanja konstruksi PH1 mempertahankan sumber FS saat porsi lokal diisi", async ({page}) => {
-  await page.goto("/atlas/simulasi#simulasi-makro");
+  await page.goto("/atlas/simulasi/klasik#simulasi-makro");
   const construction = page.getByRole("group", {name: "Konstruksi", exact: true});
   const source = construction.getByTitle(/Sumber Belanja konstruksi · PH1 · 2027/i);
   await expect(source).toBeVisible();

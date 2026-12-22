@@ -120,7 +120,7 @@ function RegionalProduct({ data }: { data: Snapshot }) {
     </div>
     {last ? <>
       <p className="calc-result">Pada {last.year}, PDRB riil skenario <EvidenceValue evidence={realScenario}>{format(last.realScenario)}</EvidenceValue> Rp miliar dengan selisih <EvidenceValue evidence={realDifference}>{format(last.realDifference)}</EvidenceValue> Rp miliar terhadap jalur acuan.</p>
-      <p><a href={`/atlas/simulasi?acuan=${baselineGrowth}&akhir=${last.year}#simulasi-makro`}>Pakai acuan dan horizon ini di Simulasi</a></p>
+      <p><a href={`/atlas/simulasi/klasik?acuan=${baselineGrowth}&akhir=${last.year}#simulasi-makro`}>Pakai acuan dan horizon ini di Simulasi</a></p>
       <div className="calc-scroll" role="region" aria-label="Lintasan PDRB" tabIndex={0}><table>
         <caption>Hasil proyeksi skenario · Rp miliar. Deflator berupa indeks.</caption>
         <thead><tr>{["Tahun", "Riil acuan", "Riil skenario", "Selisih riil", "Nominal skenario", "Deflator skenario"].map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>

@@ -1,7 +1,7 @@
 import { test, expect } from "../../web/node_modules/@playwright/test";
 
 test("peta Pelabuhan membedakan data penduduk terbitan dan dampak yang belum terbukti", async ({page}) => {
-  await page.goto("/atlas/simulasi");
+  await page.goto("/atlas/simulasi/klasik");
   const map = page.getByRole("region", {name:"Peta lokasi proyek Kabupaten Kendal"});
   await map.getByRole("button", {name:"Pelabuhan Kendal",exact:true}).click();
   await expect(map.getByLabel("Kecamatan dampak")).toHaveValue("33.24.08");
@@ -39,7 +39,7 @@ test("klik Pelabuhan langsung memusatkan dan memperbesar peta sebelum proyeksi t
     if (route.request().postDataJSON()?.project_type === "pelabuhan") await gate;
     await route.continue();
   });
-  await page.goto("/atlas/simulasi?wilayah=33.24.15.1019");
+  await page.goto("/atlas/simulasi/klasik?wilayah=33.24.15.1019");
   const map = page.getByRole("region", {name:"Peta lokasi proyek Kabupaten Kendal"});
   const marker = map.getByRole("button", {name:"Pelabuhan Kendal", exact:true});
   const stage = map.locator(".sim-project-map__stage");

@@ -124,6 +124,6 @@ export function PortReference({ example }: { example?: Snapshot["example"] }) {
       ]}/>
       <SourceLine source={example.source} label="Metadata kajian"/>
     </> : <p className="calc-meta">Kalender dan kapasitas kajian belum tersedia.</p>}
-    <p><a href="/atlas/simulasi#simulasi-makro">Buka simulasi makro Pelabuhan Kendal</a></p>
+    <p><a href="/atlas/simulasi/klasik#simulasi-makro">Buka simulasi makro Pelabuhan Kendal</a></p>
   </section>;
 }
